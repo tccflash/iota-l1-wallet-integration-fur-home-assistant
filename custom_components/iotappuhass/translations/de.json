@@ -33,6 +33,7 @@
           "rate_amount": "Betrag",
           "time_per_iota": "Laufzeit für diesen Betrag",
           "time_unit": "Einheit der Laufzeit",
+          "minimum_amount": "Mindestbetrag",
           "timer_mode": "Zahlung bei laufendem Timer",
           "scan_interval": "Abfrageintervall",
           "incoming_hold": "Dauer „Transaktion eingehend“",
@@ -42,6 +43,7 @@
           "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen IOTA-Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
           "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "time_per_iota": "Mehr oder weniger IOTA ergeben anteilig mehr oder weniger Laufzeit.",
+          "minimum_amount": "Kleinere Zahlungen starten keinen Timer. In der oben gewählten Währung, 0 schaltet den Mindestbetrag aus.",
           "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
           "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
@@ -89,6 +91,42 @@
           },
           "amount": {
             "name": "Bezahlt (IOTA)"
+          }
+        }
+      }
+    },
+    "event": {
+      "payment": {
+        "name": "Zahlung",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "payment": "Zahlung eingegangen"
+            }
+          },
+          "amount": {
+            "name": "Betrag (IOTA)"
+          },
+          "value_eur": {
+            "name": "Wert in Euro"
+          },
+          "value_usd": {
+            "name": "Wert in Dollar"
+          },
+          "below_minimum": {
+            "name": "Unter Mindestbetrag"
+          },
+          "sender": {
+            "name": "Absender"
+          },
+          "timestamp": {
+            "name": "Zeitpunkt"
+          },
+          "digest": {
+            "name": "Transaktions-ID"
+          },
+          "explorer_url": {
+            "name": "Explorer-Link"
           }
         }
       }
@@ -171,6 +209,33 @@
       },
       "value_usd": {
         "name": "Wert in Dollar"
+      },
+      "income_day_iota": {
+        "name": "Einnahmen heute in IOTA"
+      },
+      "income_day_eur": {
+        "name": "Einnahmen heute in Euro"
+      },
+      "income_day_usd": {
+        "name": "Einnahmen heute in Dollar"
+      },
+      "income_month_iota": {
+        "name": "Einnahmen dieser Monat in IOTA"
+      },
+      "income_month_eur": {
+        "name": "Einnahmen dieser Monat in Euro"
+      },
+      "income_month_usd": {
+        "name": "Einnahmen dieser Monat in Dollar"
+      },
+      "income_year_iota": {
+        "name": "Einnahmen dieses Jahr in IOTA"
+      },
+      "income_year_eur": {
+        "name": "Einnahmen dieses Jahr in Euro"
+      },
+      "income_year_usd": {
+        "name": "Einnahmen dieses Jahr in Dollar"
       }
     }
   },

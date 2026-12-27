@@ -3,8 +3,8 @@
 <img src="custom_components/iotappuhass/brand/logo.png" alt="IOTAppuHASS Logo" width="160">
 
 Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
-Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen
-und mit eingehenden Zahlungen Timer starten.
+Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen,
+Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
 
 Es genügt die öffentliche Adresse (`0x` und 64 Zeichen). IOTAppuHASS liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
@@ -64,6 +64,8 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 | IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
 | IOTA-Preis Änderung 24 h | Prozent, bezogen auf den Euro-Preis | – |
 | Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis | – |
+| Zahlung | Ereignis, eines je Zahlung | Betrag, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
+| Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
@@ -77,6 +79,7 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 | Betrag | 1 | in der gewählten Währung, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
 | Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
+| Mindestbetrag | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
 | Timer-Namen | Timer 1 … Timer 10 | frei wählbar, aber alle verschieden |
 | Abfrageintervall | 60 s | 10 bis 3600 s |
@@ -113,6 +116,10 @@ Gut zu wissen:
 - Geänderte Einstellungen gelten für neue Zahlungen, nicht für laufende Timer.
 - Ist bei Euro oder Dollar kein Preis bekannt, wartet die Zahlung. Der Timer startet,
   sobald der Preis wieder da ist, auch nach einem Neustart.
+- Der Mindestbetrag gilt in der Währung von „Timer auslösen nach“ und für jede Zahlung
+  einzeln. Zu kleine Zahlungen werden nicht zusammengezählt. Bei Euro und Dollar den
+  Mindestbetrag etwas niedriger als den Preis wählen, weil sich der Kurs zwischen
+  Bezahlen und Eingang ändern kann.
 - Ein umbenannter Timer behält seine Entitäts-ID.
 - Ein Timer läuft höchstens 365 Tage.
 
@@ -125,6 +132,8 @@ triggers:
   - trigger: state
     entity_id: binary_sensor.iotappuhass_timer_1  # eigene Entitäts-ID eintragen
     to: ["on", "off"]
+  - trigger: homeassistant  # falls der Timer während eines Neustarts begann oder endete
+    event: start
 actions:
   - if:
       - condition: state
@@ -141,6 +150,19 @@ actions:
 mode: queued
 ```
 
+### Einnahmen
+
+- Gezählt wird ab der Einrichtung, bei bestehenden Wallets ab Version 0.4.0. Frühere
+  Zahlungen fehlen, weil ihr damaliger Preis nicht bekannt ist.
+- Jede Zahlung wird mit dem Preis beim Eingang in Euro und Dollar umgerechnet. Spätere
+  Kursänderungen ändern die Summe nicht. Fehlt der Preis, wird die Zahlung umgerechnet,
+  sobald er wieder da ist.
+- Alle Zahlungen zählen, auch solche unter dem Mindestbetrag und Überweisungen von einer
+  anderen eigenen Wallet.
+- Tag, Monat und Jahr richten sich nach der Zeitzone von Home Assistant. Es zählt der
+  Tag, an dem bezahlt wurde.
+- Die Summen sind eine Übersicht und kein Beleg für die Steuer.
+
 ### IOTA-Preis
 
 Der Preis kommt alle 5 Minuten von [CoinGecko](https://www.coingecko.com), einmal für
@@ -148,6 +170,35 @@ alle Wallets zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreic
 gilt der letzte Preis bis zu 6 Stunden weiter. Danach sind Preis und Wert „nicht
 verfügbar“. Guthaben, Transaktionen und Timer mit Preis in IOTA sind davon nicht
 betroffen.
+
+### Beispiel: Nachricht bei jeder Zahlung
+
+```yaml
+alias: IOTAppuHASS Zahlung melden
+description: Meldet jede eingegangene Zahlung mit Betrag und Wert.
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.iotappuhass_zahlung  # eigene Entitäts-ID eintragen
+    options:
+      event_type:
+        - payment
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Zahlung erhalten
+      message: >-
+        {% set zahlung = trigger.to_state.attributes %}
+        {{ zahlung.amount }} IOTA
+        {% if zahlung.value_eur is not none %}
+        ({{ zahlung.value_eur | round(2) }} €)
+        {% endif %}
+mode: queued
+max: 50
+```
+
+`mode: queued` ist wichtig, damit bei mehreren Zahlungen kurz hintereinander keine
+verloren geht. Der Wert ist leer, wenn der Preis beim Eingang nicht bekannt war.
 
 ### Beispiel: Nachricht, wenn der IOTA-Preis steigt
 
@@ -182,8 +233,7 @@ Die Adresse wird an den eingestellten Node gesendet. Der Betreiber sieht damit
 Adresse und IP.
 
 Für den Preis wird CoinGecko abgefragt. CoinGecko sieht die IP, aber nicht die
-Wallet-Adresse. Sind alle Preis- und Wert-Entitäten deaktiviert und die Timer in
-IOTA eingestellt, gibt es nur noch eine Abfrage beim Laden der Integration.
+Wallet-Adresse.
 
 ## Tests
 

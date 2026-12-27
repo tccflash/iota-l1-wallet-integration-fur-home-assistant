@@ -32,6 +32,7 @@ from .api import InvalidAddressError, IotaApiError, IotaClient, normalize_addres
 from .const import (
     CONF_ADDRESS,
     CONF_INCOMING_HOLD,
+    CONF_MINIMUM,
     CONF_NODE_URL,
     CONF_RATE_AMOUNT,
     CONF_RATE_CURRENCY,
@@ -44,6 +45,7 @@ from .const import (
     CURRENCY_IOTA,
     CURRENCY_USD,
     DEFAULT_INCOMING_HOLD,
+    DEFAULT_MINIMUM,
     DEFAULT_NODE_URL,
     DEFAULT_RATE_AMOUNT,
     DEFAULT_RATE_CURRENCY,
@@ -112,6 +114,11 @@ OPTIONS_SCHEMA = vol.Schema(
             CONF_TIME_UNIT,
             [UNIT_MILLISECONDS, UNIT_SECONDS, UNIT_MINUTES],
             SelectSelectorMode.DROPDOWN,
+        ),
+        vol.Required(CONF_MINIMUM, default=DEFAULT_MINIMUM): NumberSelector(
+            NumberSelectorConfig(
+                min=0, max=1_000_000, step="any", mode=NumberSelectorMode.BOX
+            )
         ),
         vol.Required(CONF_TIMER_MODE, default=DEFAULT_TIMER_MODE): _choice(
             CONF_TIMER_MODE, [MODE_ADD, MODE_PARALLEL], SelectSelectorMode.LIST

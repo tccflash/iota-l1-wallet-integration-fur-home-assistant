@@ -27,13 +27,14 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
-from .price import price_coordinator
+from .income import Income, Period, Totals, add_income
+from .price import Price, price_coordinator
 from .timers import (
     NO_TIMERS,
     Timer,
     Timers,
     add_payment,
-    needs_price,
+    is_below_minimum,
     seconds_per_iota,
 )
 
@@ -113,6 +114,15 @@ class Progress:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Payment:
+    """A newly received payment."""
+
+    transaction: Transaction
+    price: Price | None  # when it was noticed
+    below_minimum: bool | None  # None if that depends on an unknown price
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class WalletData:
     """Everything the entities show."""
 
@@ -122,6 +132,8 @@ class WalletData:
     last_incoming: Transaction | None
     incoming_until: datetime | None
     timers: Timers
+    income: Income
+    payments: tuple[Payment, ...]  # new since the previous update
 
 
 class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
@@ -154,6 +166,10 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         self._timers: Timers = NO_TIMERS
         # Received amounts that cannot become time yet because the price is missing.
         self._waiting: tuple[Decimal, ...] = ()
+        self._income: Income = {}
+        # Time and amount of payments not yet counted in euro and dollar, because
+        # the price is missing.
+        self._unvalued: tuple[tuple[datetime, Decimal], ...] = ()
         self.price = price_coordinator(hass)
 
     async def _async_setup(self) -> None:
@@ -167,31 +183,49 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 Timer.from_json(timer) if timer else None for timer in stored["timers"]
             )
             self._waiting = tuple(map(Decimal, stored.get("waiting", ())))
-
-    @callback
-    def async_follow_price(self) -> None:
-        """Keep the price up to date if the timers depend on it."""
-        if needs_price(self.config_entry.options):
-            self.config_entry.async_on_unload(
-                self.price.async_add_listener(self._price_updated)
+            self._income = {
+                Period(period): Totals.from_json(totals)
+                for period, totals in stored.get("income", {}).items()
+            }
+            self._unvalued = tuple(
+                (datetime.fromisoformat(when), Decimal(amount))
+                for when, amount in stored.get("unvalued", ())
             )
 
     @callback
+    def async_follow_price(self) -> None:
+        """Keep the price up to date: any payment is valued when it arrives."""
+        self.config_entry.async_on_unload(
+            self.price.async_add_listener(self._price_updated)
+        )
+
+    @callback
     def _price_updated(self) -> None:
-        if self._waiting and self.price.price:
+        if (self._waiting or self._unvalued) and self.price.price:
             self.config_entry.async_create_task(
-                self.hass, self.async_request_refresh(), "start waiting timers"
+                self.hass, self.async_request_refresh(), "process waiting payments"
             )
 
     def _start_timers(self, now: datetime) -> None:
         """Turn the waiting payments into running time if possible."""
-        options = self.config_entry.options
-        rate = seconds_per_iota(options, self.price.price)
+        options, price = self.config_entry.options, self.price.price
+        rate = seconds_per_iota(options, price)
         if rate is None:
             return
         for amount in self._waiting:
-            self._timers = add_payment(self._timers, amount, rate, options, now)
+            if not is_below_minimum(amount, options, price):
+                self._timers = add_payment(self._timers, amount, rate, options, now)
         self._waiting = ()
+
+    def _value_income(self) -> None:
+        """Count waiting payments in euro and dollar if possible."""
+        if (price := self.price.price) is None:
+            return
+        for when, amount in self._unvalued:
+            self._income = add_income(
+                self._income, when, eur=amount * price.eur, usd=amount * price.usd
+            )
+        self._unvalued = ()
 
     async def _scan(self, direction: Direction) -> tuple[Progress, list[Transaction]]:
         """Return the new progress and unhandled transactions, oldest first."""
@@ -269,19 +303,28 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         except IotaApiError as err:
             raise UpdateFailed(f"IOTA node error: {err}") from err
 
-        # From here on nothing can fail halfway: payments, timers and progress are
-        # stored together, so that each payment counts exactly once.
+        # From here on nothing can fail halfway: payments, timers, income and progress
+        # are stored together, so that each payment counts exactly once.
         now = dt_util.utcnow()
+        price = self.price.price
         incoming_until = self.data.incoming_until if self.data else None
-        if self._progress is not None and payments:
+        if self._progress is None:
+            payments = []
+        if payments:
             incoming_until = now + self._hold
             self._waiting += tuple(payment.amount for payment in payments)
+            self._unvalued += tuple((p.timestamp, p.amount) for p in payments)
+            for payment in payments:
+                self._income = add_income(
+                    self._income, payment.timestamp, iota=payment.amount
+                )
         elif self.data is None and incoming.last:
             # First update after a start: only a recent payment counts.
             incoming_until = incoming.last.timestamp + self._hold
 
-        waiting = self._waiting
-        if waiting:
+        before = (self._waiting, self._unvalued)
+        self._value_income()
+        if self._waiting:
             self._start_timers(now)
             if payments and self._waiting:
                 _LOGGER.warning(
@@ -290,13 +333,18 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 )
 
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}
-        if progress != self._progress or waiting != self._waiting:
+        if progress != self._progress or before != (self._waiting, self._unvalued):
             self._progress = progress
             await self._store.async_save(
                 {
                     "progress": {k: v.to_json() for k, v in progress.items()},
                     "timers": [timer and timer.to_json() for timer in self._timers],
                     "waiting": [str(amount) for amount in self._waiting],
+                    "income": {k: v.to_json() for k, v in self._income.items()},
+                    "unvalued": [
+                        (when.isoformat(), str(amount))
+                        for when, amount in self._unvalued
+                    ],
                 }
             )
 
@@ -307,4 +355,15 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             last_incoming=incoming.last,
             incoming_until=incoming_until,
             timers=self._timers,
+            income=self._income,
+            payments=tuple(
+                Payment(
+                    transaction=payment,
+                    price=price,
+                    below_minimum=is_below_minimum(
+                        payment.amount, self.config_entry.options, price
+                    ),
+                )
+                for payment in payments
+            ),
         )

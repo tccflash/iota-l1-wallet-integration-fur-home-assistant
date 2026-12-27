@@ -15,12 +15,15 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import PERCENTAGE
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
+from homeassistant.util import dt as dt_util
 
 from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
 from .const import TIMER_COUNT
 from .entity import IotappuhassEntity, TimerEntity, transaction_attributes
+from .income import Period, Totals, current_totals
 from .price import ATTRIBUTION, Price
 
 PARALLEL_UPDATES = 0
@@ -123,6 +126,48 @@ PRICE_SENSORS = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class IncomeSensorDescription(SensorEntityDescription):
+    """Describes the income of one period in one currency."""
+
+    period: Period
+    value_fn: Callable[[Totals], Decimal]
+
+
+INCOME_SENSORS = tuple(
+    description
+    for period in Period
+    for description in (
+        IncomeSensorDescription(
+            key=f"income_{period}_iota",
+            native_unit_of_measurement="IOTA",
+            state_class=SensorStateClass.TOTAL,
+            suggested_display_precision=2,
+            period=period,
+            value_fn=lambda totals: totals.iota,
+        ),
+        IncomeSensorDescription(
+            key=f"income_{period}_eur",
+            device_class=SensorDeviceClass.MONETARY,
+            native_unit_of_measurement="EUR",
+            state_class=SensorStateClass.TOTAL,
+            suggested_display_precision=2,
+            period=period,
+            value_fn=lambda totals: totals.eur,
+        ),
+        IncomeSensorDescription(
+            key=f"income_{period}_usd",
+            device_class=SensorDeviceClass.MONETARY,
+            native_unit_of_measurement="USD",
+            state_class=SensorStateClass.TOTAL,
+            suggested_display_precision=2,
+            period=period,
+            value_fn=lambda totals: totals.usd,
+        ),
+    )
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IotappuhassConfigEntry,
@@ -134,6 +179,7 @@ async def async_setup_entry(
         [
             *(IotappuhassSensor(coordinator, description) for description in SENSORS),
             *(PriceSensor(coordinator, description) for description in PRICE_SENSORS),
+            *(IncomeSensor(coordinator, description) for description in INCOME_SENSORS),
             *(TimerEndSensor(coordinator, index) for index in range(TIMER_COUNT)),
         ]
     )
@@ -196,6 +242,56 @@ class PriceSensor(IotappuhassEntity, SensorEntity):
         if (price := self.coordinator.price.price) is None:
             return None
         return self.entity_description.value_fn(price, self.coordinator.data)
+
+
+class IncomeSensor(IotappuhassEntity, SensorEntity):
+    """What was received today, this month or this year."""
+
+    entity_description: IncomeSensorDescription
+
+    def __init__(
+        self, coordinator: IotappuhassCoordinator, description: IncomeSensorDescription
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        if description.device_class is SensorDeviceClass.MONETARY:
+            self._attr_attribution = ATTRIBUTION
+
+    async def async_added_to_hass(self) -> None:
+        """Start again from zero when a new day begins."""
+        await super().async_added_to_hass()
+
+        @callback
+        def midnight(_: datetime) -> None:
+            self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_track_time_change(self.hass, midnight, hour=0, minute=0, second=0)
+        )
+
+    @property
+    def available(self) -> bool:
+        """Stay available: the income is known even while the node cannot be reached."""
+        return True
+
+    @property
+    def _totals(self) -> Totals:
+        return current_totals(
+            self.coordinator.data.income,
+            self.entity_description.period,
+            dt_util.utcnow(),
+        )
+
+    @property
+    def native_value(self) -> Decimal:
+        """Return the sum."""
+        return self.entity_description.value_fn(self._totals)
+
+    @property
+    def last_reset(self) -> datetime:
+        """Return when the period began."""
+        return self._totals.start
 
 
 class TimerEndSensor(TimerEntity, SensorEntity):

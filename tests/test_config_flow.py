@@ -71,6 +71,7 @@ async def test_options(hass, node, entry):
         "rate_currency": "eur",
         "time_per_iota": 500,
         "time_unit": "ms",
+        "minimum_amount": 0,
         "timer_mode": "parallel",
         "timer_names": names,
         "scan_interval": 120,

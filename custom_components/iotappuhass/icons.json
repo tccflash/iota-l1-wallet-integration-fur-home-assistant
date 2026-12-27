@@ -44,6 +44,38 @@
       },
       "value_usd": {
         "default": "mdi:cash"
+      },
+      "income_day_iota": {
+        "default": "mdi:calendar-today"
+      },
+      "income_day_eur": {
+        "default": "mdi:calendar-today"
+      },
+      "income_day_usd": {
+        "default": "mdi:calendar-today"
+      },
+      "income_month_iota": {
+        "default": "mdi:calendar-month"
+      },
+      "income_month_eur": {
+        "default": "mdi:calendar-month"
+      },
+      "income_month_usd": {
+        "default": "mdi:calendar-month"
+      },
+      "income_year_iota": {
+        "default": "mdi:calendar-star"
+      },
+      "income_year_eur": {
+        "default": "mdi:calendar-star"
+      },
+      "income_year_usd": {
+        "default": "mdi:calendar-star"
+      }
+    },
+    "event": {
+      "payment": {
+        "default": "mdi:cash-plus"
       }
     }
   }

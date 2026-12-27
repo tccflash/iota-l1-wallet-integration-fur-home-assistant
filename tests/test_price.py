@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -190,14 +191,8 @@ async def test_old_price_is_not_used_for_timers(hass, node, entry, price, freeze
     assert running(hass) == []
 
 
-async def test_price_is_polled_for_timers_with_disabled_sensors(
-    hass, node, entry, price, freezer
-):
-    options(hass, entry, **EURO_RATE)
-    entry_pref = entry.options
+async def test_price_is_polled_with_disabled_sensors(hass, node, entry, price, freezer):
     await setup(hass, entry)
-    from homeassistant.helpers import entity_registry as er
-
     registry = er.async_get(hass)
     for entity_id in (EUR, USD, CHANGE, VALUE_EUR, VALUE_USD):
         registry.async_update_entity(
@@ -207,15 +202,6 @@ async def test_price_is_polled_for_timers_with_disabled_sensors(
     before = price.requests
     await poll(hass, freezer, 301)
     assert price.requests == before + 1
-    # Without need for it nothing is sent.
-    hass.config_entries.async_update_entry(
-        entry, options={**entry_pref, "rate_currency": "iota"}
-    )
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
-    before = price.requests
-    await poll(hass, freezer, 301)
-    assert price.requests == before
 
 
 async def test_storage_of_previous_version(hass, node, entry, hass_storage):

@@ -33,6 +33,7 @@
           "rate_amount": "Amount",
           "time_per_iota": "Running time for this amount",
           "time_unit": "Unit of the running time",
+          "minimum_amount": "Minimum amount",
           "timer_mode": "Payment while a timer is running",
           "scan_interval": "Polling interval",
           "incoming_hold": "Duration of \"Incoming transaction\"",
@@ -42,6 +43,7 @@
           "rate_currency": "With euro and dollar each payment is converted at the current IOTA price from CoinGecko. If the price is missing, the timer starts once it is available again.",
           "rate_amount": "Example: euro, amount 0.10 and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
           "time_per_iota": "More or less IOTA gives proportionally more or less time.",
+          "minimum_amount": "Smaller payments start no timer. In the currency chosen above, 0 turns the minimum off.",
           "timer_mode": "Adding always uses the first timer. Otherwise each payment starts the next free timer; if all ten are running, the one that ends first is extended.",
           "scan_interval": "How often the wallet is read.",
           "incoming_hold": "How long the sensor stays on after a payment arrives.",
@@ -89,6 +91,42 @@
           },
           "amount": {
             "name": "Paid (IOTA)"
+          }
+        }
+      }
+    },
+    "event": {
+      "payment": {
+        "name": "Payment",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "payment": "Payment received"
+            }
+          },
+          "amount": {
+            "name": "Amount (IOTA)"
+          },
+          "value_eur": {
+            "name": "Value in euro"
+          },
+          "value_usd": {
+            "name": "Value in dollar"
+          },
+          "below_minimum": {
+            "name": "Below minimum"
+          },
+          "sender": {
+            "name": "Sender"
+          },
+          "timestamp": {
+            "name": "Time"
+          },
+          "digest": {
+            "name": "Transaction ID"
+          },
+          "explorer_url": {
+            "name": "Explorer link"
           }
         }
       }
@@ -171,6 +209,33 @@
       },
       "value_usd": {
         "name": "Value in dollar"
+      },
+      "income_day_iota": {
+        "name": "Income today in IOTA"
+      },
+      "income_day_eur": {
+        "name": "Income today in euro"
+      },
+      "income_day_usd": {
+        "name": "Income today in dollar"
+      },
+      "income_month_iota": {
+        "name": "Income this month in IOTA"
+      },
+      "income_month_eur": {
+        "name": "Income this month in euro"
+      },
+      "income_month_usd": {
+        "name": "Income this month in dollar"
+      },
+      "income_year_iota": {
+        "name": "Income this year in IOTA"
+      },
+      "income_year_eur": {
+        "name": "Income this year in euro"
+      },
+      "income_year_usd": {
+        "name": "Income this year in dollar"
       }
     }
   },

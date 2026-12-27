@@ -20,6 +20,7 @@ EXPLORER_TX_URL: Final = "https://explorer.iota.org/txblock/{digest}"
 # CONF_TIME_PER_IOTA (named when only IOTA was possible) of CONF_TIME_UNIT.
 CONF_RATE_AMOUNT: Final = "rate_amount"
 CONF_RATE_CURRENCY: Final = "rate_currency"
+CONF_MINIMUM: Final = "minimum_amount"  # in CONF_RATE_CURRENCY, 0 = off
 CONF_TIME_PER_IOTA: Final = "time_per_iota"
 CONF_TIME_UNIT: Final = "time_unit"
 CONF_TIMER_MODE: Final = "timer_mode"
@@ -36,9 +37,12 @@ MODE_PARALLEL: Final = "parallel"
 
 DEFAULT_RATE_AMOUNT: Final = 1
 DEFAULT_RATE_CURRENCY: Final = CURRENCY_IOTA
+DEFAULT_MINIMUM: Final = 0
 DEFAULT_TIME_PER_IOTA: Final = 1
 DEFAULT_TIME_UNIT: Final = UNIT_SECONDS
 DEFAULT_TIMER_MODE: Final = MODE_ADD
+
+EVENT_PAYMENT: Final = "payment"
 
 TIMER_COUNT: Final = 10
 DEFAULT_TIMER_NAMES: Final = {

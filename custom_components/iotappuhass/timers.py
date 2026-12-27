@@ -9,12 +9,14 @@ from decimal import Decimal
 from typing import Any
 
 from .const import (
+    CONF_MINIMUM,
     CONF_RATE_AMOUNT,
     CONF_RATE_CURRENCY,
     CONF_TIME_PER_IOTA,
     CONF_TIME_UNIT,
     CONF_TIMER_MODE,
     CURRENCY_IOTA,
+    DEFAULT_MINIMUM,
     DEFAULT_RATE_AMOUNT,
     DEFAULT_RATE_CURRENCY,
     DEFAULT_TIME_PER_IOTA,
@@ -84,6 +86,20 @@ def seconds_per_iota(options: Mapping[str, Any], price: Price | None) -> Decimal
             return None
         seconds *= price.in_currency(options[CONF_RATE_CURRENCY])
     return seconds
+
+
+def is_below_minimum(
+    amount: Decimal, options: Mapping[str, Any], price: Price | None
+) -> bool | None:
+    """Return whether a payment is too small for a timer, None if not known yet."""
+    minimum = Decimal(str(options.get(CONF_MINIMUM, DEFAULT_MINIMUM)))
+    if not minimum:
+        return False
+    if needs_price(options):
+        if price is None:
+            return None
+        amount *= price.in_currency(options[CONF_RATE_CURRENCY])
+    return amount < minimum
 
 
 def add_payment(
