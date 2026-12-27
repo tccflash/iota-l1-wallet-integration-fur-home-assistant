@@ -33,13 +33,20 @@ from .const import (
     CONF_ADDRESS,
     CONF_INCOMING_HOLD,
     CONF_NODE_URL,
+    CONF_RATE_AMOUNT,
+    CONF_RATE_CURRENCY,
     CONF_SCAN_INTERVAL,
     CONF_TIME_PER_IOTA,
     CONF_TIME_UNIT,
     CONF_TIMER_MODE,
     CONF_TIMER_NAMES,
+    CURRENCY_EUR,
+    CURRENCY_IOTA,
+    CURRENCY_USD,
     DEFAULT_INCOMING_HOLD,
     DEFAULT_NODE_URL,
+    DEFAULT_RATE_AMOUNT,
+    DEFAULT_RATE_CURRENCY,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TIME_PER_IOTA,
     DEFAULT_TIME_UNIT,
@@ -50,6 +57,7 @@ from .const import (
     MODE_ADD,
     MODE_PARALLEL,
     UNIT_MILLISECONDS,
+    UNIT_MINUTES,
     UNIT_SECONDS,
 )
 from .coordinator import IotappuhassConfigEntry
@@ -85,6 +93,16 @@ def _choice(key: str, options: list[str], mode: SelectSelectorMode) -> SelectSel
 
 OPTIONS_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_RATE_AMOUNT, default=DEFAULT_RATE_AMOUNT): NumberSelector(
+            NumberSelectorConfig(
+                min=0.0001, max=1_000_000, step="any", mode=NumberSelectorMode.BOX
+            )
+        ),
+        vol.Required(CONF_RATE_CURRENCY, default=DEFAULT_RATE_CURRENCY): _choice(
+            CONF_RATE_CURRENCY,
+            [CURRENCY_IOTA, CURRENCY_EUR, CURRENCY_USD],
+            SelectSelectorMode.DROPDOWN,
+        ),
         vol.Required(CONF_TIME_PER_IOTA, default=DEFAULT_TIME_PER_IOTA): NumberSelector(
             NumberSelectorConfig(
                 min=0.001, max=86_400_000, step="any", mode=NumberSelectorMode.BOX
@@ -92,7 +110,7 @@ OPTIONS_SCHEMA = vol.Schema(
         ),
         vol.Required(CONF_TIME_UNIT, default=DEFAULT_TIME_UNIT): _choice(
             CONF_TIME_UNIT,
-            [UNIT_MILLISECONDS, UNIT_SECONDS],
+            [UNIT_MILLISECONDS, UNIT_SECONDS, UNIT_MINUTES],
             SelectSelectorMode.DROPDOWN,
         ),
         vol.Required(CONF_TIMER_MODE, default=DEFAULT_TIMER_MODE): _choice(

@@ -14,12 +14,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
+from homeassistant.const import PERCENTAGE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
 from .const import TIMER_COUNT
 from .entity import IotappuhassEntity, TimerEntity, transaction_attributes
+from .price import ATTRIBUTION, Price
 
 PARALLEL_UPDATES = 0
 
@@ -66,6 +68,61 @@ SENSORS = (
 )
 
 
+@dataclass(frozen=True, kw_only=True)
+class PriceSensorDescription(SensorEntityDescription):
+    """Describes a sensor that depends on the market price."""
+
+    value_fn: Callable[[Price, WalletData], Decimal | None]
+    uses_wallet: bool = False
+
+
+def _holdings(data: WalletData) -> Decimal:
+    return data.balance + data.stakes.total
+
+
+PRICE_SENSORS = (
+    PriceSensorDescription(
+        key="price_eur",
+        native_unit_of_measurement="EUR/IOTA",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=5,
+        value_fn=lambda price, _: price.eur,
+    ),
+    PriceSensorDescription(
+        key="price_usd",
+        native_unit_of_measurement="USD/IOTA",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=5,
+        value_fn=lambda price, _: price.usd,
+    ),
+    PriceSensorDescription(
+        key="price_change_24h",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value_fn=lambda price, _: price.change_24h,
+    ),
+    PriceSensorDescription(
+        key="value_eur",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="EUR",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        value_fn=lambda price, data: price.eur * _holdings(data),
+        uses_wallet=True,
+    ),
+    PriceSensorDescription(
+        key="value_usd",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="USD",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        value_fn=lambda price, data: price.usd * _holdings(data),
+        uses_wallet=True,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IotappuhassConfigEntry,
@@ -76,6 +133,7 @@ async def async_setup_entry(
     async_add_entities(
         [
             *(IotappuhassSensor(coordinator, description) for description in SENSORS),
+            *(PriceSensor(coordinator, description) for description in PRICE_SENSORS),
             *(TimerEndSensor(coordinator, index) for index in range(TIMER_COUNT)),
         ]
     )
@@ -103,6 +161,41 @@ class IotappuhassSensor(IotappuhassEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return details."""
         return self.entity_description.attributes_fn(self.coordinator.data)
+
+
+class PriceSensor(IotappuhassEntity, SensorEntity):
+    """The market price, or what the wallet is worth."""
+
+    entity_description: PriceSensorDescription
+    _attr_attribution = ATTRIBUTION
+
+    def __init__(
+        self, coordinator: IotappuhassCoordinator, description: PriceSensorDescription
+    ) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+
+    async def async_added_to_hass(self) -> None:
+        """Follow the price as well as the wallet."""
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            self.coordinator.price.async_add_listener(self.async_write_ha_state)
+        )
+
+    @property
+    def available(self) -> bool:
+        """Return whether everything needed is known."""
+        return self.coordinator.price.price is not None and (
+            super().available or not self.entity_description.uses_wallet
+        )
+
+    @property
+    def native_value(self) -> Decimal | None:
+        """Return the price or value."""
+        if (price := self.coordinator.price.price) is None:
+            return None
+        return self.entity_description.value_fn(price, self.coordinator.data)
 
 
 class TimerEndSensor(TimerEntity, SensorEntity):

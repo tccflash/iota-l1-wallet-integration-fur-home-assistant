@@ -29,15 +29,19 @@
       "init": {
         "title": "IOTA wallet settings",
         "data": {
-          "time_per_iota": "Running time per 1 IOTA",
-          "time_unit": "Unit",
+          "rate_amount": "Price: amount",
+          "rate_currency": "Price: currency",
+          "time_per_iota": "Running time for this amount",
+          "time_unit": "Unit of the running time",
           "timer_mode": "Payment while a timer is running",
           "scan_interval": "Polling interval",
           "incoming_hold": "Duration of \"Incoming transaction\"",
           "node_url": "Node URL"
         },
         "data_description": {
-          "time_per_iota": "Example: 500 with unit milliseconds – 1 IOTA gives 0.5 seconds.",
+          "rate_amount": "Example: 0.10 with currency euro and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
+          "rate_currency": "With euro and dollar each payment is converted at the current IOTA price from CoinGecko. If the price is missing, the timer starts once it is available again.",
+          "time_per_iota": "More or less IOTA gives proportionally more or less time.",
           "timer_mode": "Adding always uses the first timer. Otherwise each payment starts the next free timer; if all ten are running, the one that ends first is extended.",
           "scan_interval": "How often the wallet is read.",
           "incoming_hold": "How long the sensor stays on after a payment arrives.",
@@ -152,14 +156,37 @@
       },
       "timer_end": {
         "name": "{timer} end"
+      },
+      "price_eur": {
+        "name": "IOTA price in euro"
+      },
+      "price_usd": {
+        "name": "IOTA price in dollar"
+      },
+      "price_change_24h": {
+        "name": "IOTA price change 24 h"
+      },
+      "value_eur": {
+        "name": "Value in euro"
+      },
+      "value_usd": {
+        "name": "Value in dollar"
       }
     }
   },
   "selector": {
+    "rate_currency": {
+      "options": {
+        "iota": "IOTA",
+        "eur": "Euro (€)",
+        "usd": "US dollar ($)"
+      }
+    },
     "time_unit": {
       "options": {
         "ms": "Milliseconds",
-        "s": "Seconds"
+        "s": "Seconds",
+        "min": "Minutes"
       }
     },
     "timer_mode": {

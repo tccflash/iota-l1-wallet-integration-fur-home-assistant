@@ -9,16 +9,30 @@ from decimal import Decimal
 from typing import Any
 
 from .const import (
+    CONF_RATE_AMOUNT,
+    CONF_RATE_CURRENCY,
     CONF_TIME_PER_IOTA,
     CONF_TIME_UNIT,
     CONF_TIMER_MODE,
+    CURRENCY_IOTA,
+    DEFAULT_RATE_AMOUNT,
+    DEFAULT_RATE_CURRENCY,
     DEFAULT_TIME_PER_IOTA,
     DEFAULT_TIME_UNIT,
     DEFAULT_TIMER_MODE,
     MODE_PARALLEL,
     TIMER_COUNT,
     UNIT_MILLISECONDS,
+    UNIT_MINUTES,
+    UNIT_SECONDS,
 )
+from .price import Price
+
+_SECONDS = {
+    UNIT_MILLISECONDS: Decimal("0.001"),
+    UNIT_SECONDS: Decimal(1),
+    UNIT_MINUTES: Decimal(60),
+}
 
 # Keeps dates valid even if someone sends an enormous amount.
 MAX_REMAINING = timedelta(days=365)
@@ -55,21 +69,33 @@ type Timers = tuple[Timer | None, ...]
 NO_TIMERS: Timers = (None,) * TIMER_COUNT
 
 
-def _duration(amount: Decimal, options: Mapping[str, Any]) -> timedelta:
-    rate = Decimal(str(options.get(CONF_TIME_PER_IOTA, DEFAULT_TIME_PER_IOTA)))
-    seconds = amount * rate
-    if options.get(CONF_TIME_UNIT, DEFAULT_TIME_UNIT) == UNIT_MILLISECONDS:
-        seconds /= 1000
-    return timedelta(
-        seconds=float(min(seconds, Decimal(MAX_REMAINING.total_seconds())))
-    )
+def needs_price(options: Mapping[str, Any]) -> bool:
+    """Return whether the running time depends on the market price."""
+    return options.get(CONF_RATE_CURRENCY, DEFAULT_RATE_CURRENCY) != CURRENCY_IOTA
+
+
+def seconds_per_iota(options: Mapping[str, Any], price: Price | None) -> Decimal | None:
+    """Return the running time one IOTA buys, or None if the price is missing."""
+    seconds = Decimal(str(options.get(CONF_TIME_PER_IOTA, DEFAULT_TIME_PER_IOTA)))
+    seconds *= _SECONDS[options.get(CONF_TIME_UNIT, DEFAULT_TIME_UNIT)]
+    seconds /= Decimal(str(options.get(CONF_RATE_AMOUNT, DEFAULT_RATE_AMOUNT)))
+    if needs_price(options):
+        if price is None:
+            return None
+        seconds *= price.in_currency(options[CONF_RATE_CURRENCY])
+    return seconds
 
 
 def add_payment(
-    timers: Timers, amount: Decimal, options: Mapping[str, Any], now: datetime
+    timers: Timers,
+    amount: Decimal,
+    rate: Decimal,
+    options: Mapping[str, Any],
+    now: datetime,
 ) -> Timers:
-    """Return the timers after a payment."""
-    duration = _duration(amount, options)
+    """Return the timers after a payment, with `rate` in seconds per IOTA."""
+    seconds = min(amount * rate, Decimal(MAX_REMAINING.total_seconds()))
+    duration = timedelta(seconds=float(seconds))
     if not duration:
         return timers
     running = {

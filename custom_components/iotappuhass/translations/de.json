@@ -16,7 +16,7 @@
     },
     "error": {
       "invalid_address": "Das ist keine gültige IOTA-L1-Adresse (0x gefolgt von 64 Zeichen).",
-      "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTAppuHASS verwenden.",
+      "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTA-Wallet verwenden.",
       "evm_address": "Das ist eine IOTA-EVM-Adresse (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
       "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet."
     },
@@ -29,15 +29,19 @@
       "init": {
         "title": "IOTAppuHASS Einstellungen",
         "data": {
-          "time_per_iota": "Laufzeit pro 1 IOTA",
-          "time_unit": "Einheit",
+          "rate_amount": "Preis: Betrag",
+          "rate_currency": "Preis: Währung",
+          "time_per_iota": "Laufzeit für diesen Betrag",
+          "time_unit": "Einheit der Laufzeit",
           "timer_mode": "Zahlung bei laufendem Timer",
           "scan_interval": "Abfrageintervall",
           "incoming_hold": "Dauer „Transaktion eingehend“",
           "node_url": "Node-URL"
         },
         "data_description": {
-          "time_per_iota": "Beispiel: 500 mit Einheit Millisekunden – 1 IOTA ergibt 0,5 Sekunden Laufzeit.",
+          "rate_amount": "Beispiel: 0,10 mit Währung Euro und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
+          "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen IOTA-Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
+          "time_per_iota": "Mehr oder weniger IOTA ergeben anteilig mehr oder weniger Laufzeit.",
           "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
           "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
@@ -152,14 +156,37 @@
       },
       "timer_end": {
         "name": "{timer} Ende"
+      },
+      "price_eur": {
+        "name": "IOTA-Preis in Euro"
+      },
+      "price_usd": {
+        "name": "IOTA-Preis in Dollar"
+      },
+      "price_change_24h": {
+        "name": "IOTA-Preis Änderung 24 h"
+      },
+      "value_eur": {
+        "name": "Wert in Euro"
+      },
+      "value_usd": {
+        "name": "Wert in Dollar"
       }
     }
   },
   "selector": {
+    "rate_currency": {
+      "options": {
+        "iota": "IOTA",
+        "eur": "Euro (€)",
+        "usd": "US-Dollar ($)"
+      }
+    },
     "time_unit": {
       "options": {
         "ms": "Millisekunden",
-        "s": "Sekunden"
+        "s": "Sekunden",
+        "min": "Minuten"
       }
     },
     "timer_mode": {

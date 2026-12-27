@@ -29,6 +29,21 @@
       },
       "timer_end": {
         "default": "mdi:timer-sand-complete"
+      },
+      "price_eur": {
+        "default": "mdi:currency-eur"
+      },
+      "price_usd": {
+        "default": "mdi:currency-usd"
+      },
+      "price_change_24h": {
+        "default": "mdi:chart-line-variant"
+      },
+      "value_eur": {
+        "default": "mdi:cash"
+      },
+      "value_usd": {
+        "default": "mdi:cash"
       }
     }
   }

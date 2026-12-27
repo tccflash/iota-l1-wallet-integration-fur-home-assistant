@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -27,7 +27,15 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
-from .timers import NO_TIMERS, Timer, Timers, add_payment
+from .price import price_coordinator
+from .timers import (
+    NO_TIMERS,
+    Timer,
+    Timers,
+    add_payment,
+    needs_price,
+    seconds_per_iota,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -144,6 +152,9 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         # None until the wallet was read once: what it holds then is no new payment.
         self._progress: dict[Direction, Progress] | None = None
         self._timers: Timers = NO_TIMERS
+        # Received amounts that cannot become time yet because the price is missing.
+        self._waiting: tuple[Decimal, ...] = ()
+        self.price = price_coordinator(hass)
 
     async def _async_setup(self) -> None:
         """Load progress and timers."""
@@ -155,6 +166,32 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             self._timers = tuple(
                 Timer.from_json(timer) if timer else None for timer in stored["timers"]
             )
+            self._waiting = tuple(map(Decimal, stored.get("waiting", ())))
+
+    @callback
+    def async_follow_price(self) -> None:
+        """Keep the price up to date if the timers depend on it."""
+        if needs_price(self.config_entry.options):
+            self.config_entry.async_on_unload(
+                self.price.async_add_listener(self._price_updated)
+            )
+
+    @callback
+    def _price_updated(self) -> None:
+        if self._waiting and self.price.price:
+            self.config_entry.async_create_task(
+                self.hass, self.async_request_refresh(), "start waiting timers"
+            )
+
+    def _start_timers(self, now: datetime) -> None:
+        """Turn the waiting payments into running time if possible."""
+        options = self.config_entry.options
+        rate = seconds_per_iota(options, self.price.price)
+        if rate is None:
+            return
+        for amount in self._waiting:
+            self._timers = add_payment(self._timers, amount, rate, options, now)
+        self._waiting = ()
 
     async def _scan(self, direction: Direction) -> tuple[Progress, list[Transaction]]:
         """Return the new progress and unhandled transactions, oldest first."""
@@ -238,21 +275,28 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         incoming_until = self.data.incoming_until if self.data else None
         if self._progress is not None and payments:
             incoming_until = now + self._hold
-            for payment in payments:
-                self._timers = add_payment(
-                    self._timers, payment.amount, self.config_entry.options, now
-                )
+            self._waiting += tuple(payment.amount for payment in payments)
         elif self.data is None and incoming.last:
             # First update after a start: only a recent payment counts.
             incoming_until = incoming.last.timestamp + self._hold
 
+        waiting = self._waiting
+        if waiting:
+            self._start_timers(now)
+            if payments and self._waiting:
+                _LOGGER.warning(
+                    "Payment received, but the IOTA price is unknown. "
+                    "The timer starts once it is available"
+                )
+
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}
-        if progress != self._progress:
+        if progress != self._progress or waiting != self._waiting:
             self._progress = progress
             await self._store.async_save(
                 {
                     "progress": {k: v.to_json() for k, v in progress.items()},
                     "timers": [timer and timer.to_json() for timer in self._timers],
+                    "waiting": [str(amount) for amount in self._waiting],
                 }
             )
 

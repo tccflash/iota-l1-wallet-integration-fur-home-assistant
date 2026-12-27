@@ -67,6 +67,8 @@ async def test_options(hass, node, entry):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     names = DEFAULT_TIMER_NAMES | {"timer_1": " Wallbox "}
     good = {
+        "rate_amount": 0.1,
+        "rate_currency": "eur",
         "time_per_iota": 500,
         "time_unit": "ms",
         "timer_mode": "parallel",

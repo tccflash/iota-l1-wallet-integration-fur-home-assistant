@@ -1,11 +1,14 @@
 """Fixtures: an in-memory IOTA node behind Home Assistant's HTTP mock."""
 
 import json
+import re
 
+from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.iotappuhass.const import DEFAULT_NODE_URL, DOMAIN
+from custom_components.iotappuhass.price import PRICE_URL
 
 ME = "0x" + "a1" * 32
 OTHER = "0x" + "b2" * 32
@@ -90,6 +93,42 @@ class FakeNode:
             "nextCursor": page[-1]["digest"] if page else cursor,
             "hasNextPage": start + limit < len(data),
         }
+
+
+class FakePrice:
+    """Answers price requests."""
+
+    def __init__(self):
+        self.eur = 0.02
+        self.age = 60
+        self.status = 200
+        self.body = None
+        self.requests = 0
+
+    async def handle(self, method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import (
+            AiohttpClientMockResponse,
+        )
+
+        self.requests += 1
+        body = self.body or {
+            "iota": {
+                "eur": self.eur,
+                "eur_24h_change": -1.45,
+                "usd": 0.025,
+                "usd_24h_change": -1.53,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            }
+        }
+        return AiohttpClientMockResponse(method, url, status=self.status, json=body)
+
+
+@pytest.fixture(autouse=True)
+def price(aioclient_mock):
+    """Fake price service."""
+    fake = FakePrice()
+    aioclient_mock.get(re.compile(re.escape(PRICE_URL)), side_effect=fake.handle)
+    return fake
 
 
 @pytest.fixture(autouse=True)

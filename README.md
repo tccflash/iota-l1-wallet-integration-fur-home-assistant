@@ -3,7 +3,8 @@
 <img src="custom_components/iotappuhass/brand/logo.png" alt="IOTAppuHASS Logo" width="160">
 
 Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
-Transaktionen anzeigen und mit eingehenden Zahlungen Timer starten.
+Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen
+und mit eingehenden Zahlungen Timer starten.
 
 Es genügt die öffentliche Adresse (`0x` und 64 Zeichen). IOTAppuHASS liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
@@ -60,6 +61,9 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 | Letzte Transaktion abgehend | Betrag ohne Gebühr | Zeitpunkt, Empfänger, Gebühr, Staking ja/nein, ID, Explorer-Link |
 | Letzte Transaktion eingehend | Betrag | Zeitpunkt, Absender, ID, Explorer-Link |
 | Transaktion eingehend | an/aus | – |
+| IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
+| IOTA-Preis Änderung 24 h | Prozent, bezogen auf den Euro-Preis | – |
+| Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis | – |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
@@ -69,8 +73,10 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Laufzeit pro 1 IOTA | 1 | Zahl, auch mit Nachkommastellen |
-| Einheit | Sekunden | Millisekunden oder Sekunden |
+| Preis: Betrag | 1 | Zahl, auch mit Nachkommastellen |
+| Preis: Währung | IOTA | IOTA, Euro oder US-Dollar |
+| Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
+| Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
 | Timer-Namen | Timer 1 … Timer 10 | frei wählbar, aber alle verschieden |
 | Abfrageintervall | 60 s | 10 bis 3600 s |
@@ -79,8 +85,16 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 ### Timer
 
-Laufzeit = Betrag × Laufzeit pro IOTA. Bei 500 ms pro IOTA ergeben 200 IOTA
-100 Sekunden.
+Der Preis legt fest, wie viel Laufzeit es für welchen Betrag gibt. Andere Beträge
+ergeben anteilig mehr oder weniger.
+
+| Betrag | Währung | Laufzeit | Einheit | Ergebnis |
+|---|---|---|---|---|
+| 1 | IOTA | 500 | Millisekunden | 200 IOTA ergeben 100 Sekunden |
+| 0,10 | Euro | 10 | Minuten | Zahlung im Wert von 0,05 € ergibt 5 Minuten |
+
+Bei Euro und Dollar gilt der Preis in dem Moment, in dem Home Assistant die Zahlung
+verarbeitet. Bezahlt wird weiterhin in IOTA.
 
 - **Zeit addieren:** Es läuft immer nur Timer 1. Jede weitere Zahlung verlängert ihn.
 - **Weiteren Timer starten:** Jede Zahlung startet den ersten freien Timer. Laufen
@@ -96,6 +110,8 @@ Gut zu wissen:
 - Timer überstehen Neustarts und laufen dabei weiter. Sie laufen auch ab, wenn der
   Node gerade nicht erreichbar ist.
 - Geänderte Einstellungen gelten für neue Zahlungen, nicht für laufende Timer.
+- Ist bei Euro oder Dollar kein Preis bekannt, wartet die Zahlung. Der Timer startet,
+  sobald der Preis wieder da ist, auch nach einem Neustart.
 - Ein umbenannter Timer behält seine Entitäts-ID.
 - Ein Timer läuft höchstens 365 Tage.
 
@@ -124,6 +140,31 @@ actions:
 mode: queued
 ```
 
+### IOTA-Preis
+
+Der Preis kommt alle 5 Minuten von [CoinGecko](https://www.coingecko.com), einmal für
+alle Wallets zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
+gilt der letzte Preis bis zu 6 Stunden weiter. Danach sind Preis und Wert „nicht
+verfügbar“. Guthaben, Transaktionen und Timer mit Preis in IOTA sind davon nicht
+betroffen.
+
+### Beispiel: Nachricht, wenn der IOTA-Preis steigt
+
+```yaml
+alias: IOTAppuHASS Preisalarm
+description: Meldet, wenn 1 IOTA mehr als 0,05 € kostet.
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.iotappuhass_iota_preis_in_euro  # eigene Entitäts-ID eintragen
+    above: 0.05
+actions:
+  - action: persistent_notification.create
+    data:
+      title: IOTA-Preis
+      message: "1 IOTA kostet jetzt {{ trigger.to_state.state }} €."
+mode: single
+```
+
 ## Was als Zahlung zählt
 
 - Nur IOTA, das eine andere Adresse gesendet hat. Eigenes Unstaking, andere Token
@@ -138,6 +179,10 @@ mode: queued
 
 Die Adresse wird an den eingestellten Node gesendet. Der Betreiber sieht damit
 Adresse und IP.
+
+Für den Preis wird CoinGecko abgefragt. CoinGecko sieht die IP, aber nicht die
+Wallet-Adresse. Sind alle Preis- und Wert-Entitäten deaktiviert und die Timer in
+IOTA eingestellt, gibt es nur noch eine Abfrage beim Laden der Integration.
 
 ## Tests
 
