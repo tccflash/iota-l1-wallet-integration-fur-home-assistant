@@ -9,7 +9,7 @@
 <meta property="og:description" content="Zahlung kommt an, Timer läuft, Gerät geht an. Kostenlos und quelloffen.">
 <meta property="og:image" content="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/preview.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=d5e24d5d">
 </head>
 <body>
 <header class="band top">
@@ -46,12 +46,20 @@
       </div>
     </div>
     <form id="form">
-      <label for="cur">Timer auslösen nach<select id="cur"><option value="iota">IOTA</option><option value="eur">Euro</option></select></label>
-      <label for="rate">Betrag<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
-      <label for="mins">Laufzeit in Minuten<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
-      <label for="min">Mindestbetrag<input id="min" type="text" inputmode="decimal" autocomplete="off" value="0" required></label>
-      <label for="pay" class="wide">Testzahlung in IOTA<input id="pay" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
-      <button class="btn" type="submit">Testzahlung senden</button>
+      <fieldset>
+        <legend>1. Einstellungen wie in Home Assistant</legend>
+        <label for="cur">Timer auslösen nach<select id="cur"><option value="iota">IOTA</option><option value="eur">Euro</option></select></label>
+        <label for="rate">Betrag in dieser Währung<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
+        <label for="mins">Laufzeit dafür in Minuten<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
+        <label for="min">Mindestbetrag (0 = aus)<input id="min" type="text" inputmode="decimal" autocomplete="off" value="0" required></label>
+      </fieldset>
+      <fieldset class="pay">
+        <legend>2. Testzahlung senden</legend>
+        <label for="pay" class="wide">So viel IOTA wird gezahlt<input id="pay" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
+        <p id="rule" class="rule">1 IOTA ergibt 10:00 Minuten Laufzeit.</p>
+        <button class="btn" type="submit">Testzahlung senden</button>
+        <button class="btn plain" type="button" id="clear">Zurücksetzen</button>
+      </fieldset>
     </form>
     <p class="fine">Vorführung nur in deinem Browser, ohne echte Zahlung. Beispielpreis: 1 IOTA = 0,0224 €. Einnahmen heute: <b id="sum">0 IOTA</b></p>
   </div>
@@ -170,6 +178,6 @@ max: 50
     <p><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases">Versionen</a> · <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/issues">Fehler melden</a></p>
   </div>
 </footer>
-<script src="script.js"></script>
+<script src="script.js?v=f8e7d6fb"></script>
 </body>
 </html>
