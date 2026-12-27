@@ -36,6 +36,10 @@ Home Assistant beim Hinzufügen dazu auf.
 **Updates** zeigt der Marketplace an. Nach dem Aktualisieren Home Assistant neu
 starten. Vorher empfiehlt sich ein Backup.
 
+Stehen danach in den Einstellungen interne Namen wie `rate_amount`, hat der Browser
+oder die App noch alte Texte geladen. Die Seite neu laden (Strg + F5) oder die App ganz
+schließen und neu öffnen.
+
 **Ältere Versionen ohne Marketplace** (ab Home Assistant 2026.10): In HACS über
 das Drei-Punkte-Menü **Benutzerdefinierte Repositories** öffnen, den Link
 einfügen, als Typ **Integration** wählen und hinzufügen. Danach IOTAppuHASS
@@ -76,10 +80,10 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
 | Timer auslösen nach | IOTA | IOTA, Euro oder US-Dollar |
-| Betrag | 1 | in der gewählten Währung, auch mit Nachkommastellen |
+| Betrag in dieser Währung | 1 | Zahl, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
 | Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
-| Mindestbetrag | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
+| Mindestbetrag (0 = aus) | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
 | Timer-Namen | Timer 1 … Timer 10 | frei wählbar, aber alle verschieden |
 | Abfrageintervall | 60 s | 10 bis 3600 s |

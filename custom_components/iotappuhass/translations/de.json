@@ -30,10 +30,10 @@
         "title": "IOTAppuHASS Einstellungen",
         "data": {
           "rate_currency": "Timer auslösen nach",
-          "rate_amount": "Betrag",
+          "rate_amount": "Betrag in dieser Währung",
           "time_per_iota": "Laufzeit für diesen Betrag",
           "time_unit": "Einheit der Laufzeit",
-          "minimum_amount": "Mindestbetrag",
+          "minimum_amount": "Mindestbetrag (0 = aus)",
           "timer_mode": "Zahlung bei laufendem Timer",
           "scan_interval": "Abfrageintervall",
           "incoming_hold": "Dauer „Transaktion eingehend“",

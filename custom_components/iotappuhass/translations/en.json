@@ -30,10 +30,10 @@
         "title": "IOTA wallet settings",
         "data": {
           "rate_currency": "Trigger timers by",
-          "rate_amount": "Amount",
+          "rate_amount": "Amount in this currency",
           "time_per_iota": "Running time for this amount",
           "time_unit": "Unit of the running time",
-          "minimum_amount": "Minimum amount",
+          "minimum_amount": "Minimum amount (0 = off)",
           "timer_mode": "Payment while a timer is running",
           "scan_interval": "Polling interval",
           "incoming_hold": "Duration of \"Incoming transaction\"",
