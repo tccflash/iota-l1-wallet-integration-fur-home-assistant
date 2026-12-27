@@ -34,6 +34,9 @@ input,select{font:16px Archivo,system-ui,sans-serif;width:100%;height:46px;paddi
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px 48px}
 article{border-top:3px solid var(--rule);padding-top:14px}article p{margin:0}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:32px 56px;margin-bottom:24px}.two p{margin-bottom:0}
+.soft{background:var(--soft)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),380px));gap:40px 64px;justify-content:center;align-items:start}
+figure{margin:0}figure img{display:block;border:8px solid #000;border-radius:28px}figcaption{margin-top:14px}figcaption b{display:block;font-size:18px}
 .dark{background:#000;color:#fff}
 .bars{display:grid;border-left:2px solid #fff;padding-block:12px;margin:14px 0;gap:6px}
 .bars p{margin:0 0 0 var(--l);width:var(--w);grid-row:1;grid-column:1;background:#fff;color:#000;font-weight:700;font-size:15px;padding:12px 10px;white-space:nowrap}

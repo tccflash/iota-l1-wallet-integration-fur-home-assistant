@@ -87,6 +87,12 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
+<p align="center">
+  <img src="docs/screenshot-integration.png" alt="Integration mit zwei Wallets" width="320">
+  &nbsp;
+  <img src="docs/screenshot-werte.png" alt="Werte einer Wallet mit laufendem Timer" width="320">
+</p>
+
 ## Einstellungen
 
 Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
