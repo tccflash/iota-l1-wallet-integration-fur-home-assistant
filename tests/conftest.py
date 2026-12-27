@@ -1,0 +1,116 @@
+"""Fixtures: an in-memory IOTA node behind Home Assistant's HTTP mock."""
+
+import json
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.iotappuhass.const import DEFAULT_NODE_URL, DOMAIN
+
+ME = "0x" + "a1" * 32
+OTHER = "0x" + "b2" * 32
+IOTA = "0x2::iota::IOTA"
+
+
+def tx(digest, sender, changes, *, when=1_700_000_000_000, fee=1_000_000, calls=()):
+    """Build a transaction block as the node returns it."""
+    return {
+        "digest": digest,
+        "timestampMs": str(when),
+        "transaction": {
+            "data": {
+                "sender": sender,
+                "gasData": {"owner": sender},
+                "transaction": {
+                    "kind": "ProgrammableTransaction",
+                    "transactions": [{"MoveCall": call} for call in calls],
+                },
+            }
+        },
+        "effects": {
+            "gasUsed": {
+                "computationCost": str(fee),
+                "storageCost": "2000",
+                "storageRebate": "2000",
+            }
+        },
+        "balanceChanges": [
+            {"owner": {"AddressOwner": owner}, "coinType": coin, "amount": str(amount)}
+            for owner, coin, amount in changes
+        ],
+    }
+
+
+class FakeNode:
+    """Answers the JSON-RPC methods the integration uses."""
+
+    def __init__(self):
+        self.balance = "1234567890123"
+        self.stakes = []
+        self.timelocked = []
+        self.outgoing = []  # newest first
+        self.incoming = []
+        self.failing = set()
+        self.queries = 0
+
+    async def handle(self, method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import (
+            AiohttpClientMockResponse,
+        )
+
+        request = data if isinstance(data, dict) else json.loads(data)
+        name, params = request["method"], request["params"]
+        if name in self.failing:
+            body = {"error": {"code": -32000, "message": "boom"}}
+        else:
+            body = {"result": self.result(name, params)}
+        return AiohttpClientMockResponse(method, url, json={"jsonrpc": "2.0", **body})
+
+    def result(self, name, params):
+        if name == "iotax_getBalance":
+            return {
+                "coinType": IOTA,
+                "coinObjectCount": 1,
+                "totalBalance": self.balance,
+            }
+        if name == "iotax_getStakes":
+            return self.stakes
+        if name == "iotax_getTimelockedStakes":
+            return self.timelocked
+        assert name == "iotax_queryTransactionBlocks"
+        self.queries += 1
+        query, cursor, limit, descending = params
+        assert descending is True
+        data = self.outgoing if "FromAddress" in query["filter"] else self.incoming
+        digests = [t["digest"] for t in data]
+        start = digests.index(cursor) + 1 if cursor else 0
+        page = data[start : start + limit]
+        return {
+            "data": page,
+            "nextCursor": page[-1]["digest"] if page else cursor,
+            "hasNextPage": start + limit < len(data),
+        }
+
+
+@pytest.fixture(autouse=True)
+def _custom_integrations(enable_custom_integrations):
+    """Load custom_components."""
+
+
+@pytest.fixture
+def node(aioclient_mock):
+    """Fake node at the default URL."""
+    fake = FakeNode()
+    aioclient_mock.post(DEFAULT_NODE_URL, side_effect=fake.handle)
+    return fake
+
+
+@pytest.fixture
+async def entry(hass):
+    """Wallet entry, not yet set up."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Wallet", unique_id=ME, data={"address": ME}
+    )
+    entry.add_to_hass(hass)
+    return entry

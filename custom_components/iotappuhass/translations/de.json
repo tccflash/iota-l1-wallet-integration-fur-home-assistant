@@ -1,0 +1,172 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "IOTAppuHASS hinzufügen",
+        "description": "Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
+        "data": {
+          "address": "Wallet-Adresse",
+          "name": "Name"
+        },
+        "data_description": {
+          "address": "IOTA-L1-Adresse: 0x gefolgt von 64 Zeichen.",
+          "name": "Optional, zum Beispiel „Sparwallet“."
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Das ist keine gültige IOTA-L1-Adresse (0x gefolgt von 64 Zeichen).",
+      "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTAppuHASS verwenden.",
+      "evm_address": "Das ist eine IOTA-EVM-Adresse (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
+      "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet."
+    },
+    "abort": {
+      "already_configured": "Diese Wallet ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "IOTAppuHASS Einstellungen",
+        "data": {
+          "time_per_iota": "Laufzeit pro 1 IOTA",
+          "time_unit": "Einheit",
+          "timer_mode": "Zahlung bei laufendem Timer",
+          "scan_interval": "Abfrageintervall",
+          "incoming_hold": "Dauer „Transaktion eingehend“",
+          "node_url": "Node-URL"
+        },
+        "data_description": {
+          "time_per_iota": "Beispiel: 500 mit Einheit Millisekunden – 1 IOTA ergibt 0,5 Sekunden Laufzeit.",
+          "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
+          "scan_interval": "Wie oft die Wallet abgefragt wird.",
+          "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
+          "node_url": "JSON-RPC-Adresse eines IOTA-L1-Nodes."
+        },
+        "sections": {
+          "timer_names": {
+            "name": "Timer-Namen",
+            "description": "Zehn feste Timer. Die Namen können angepasst werden und müssen verschieden sein.",
+            "data": {
+              "timer_1": "Timer 1",
+              "timer_2": "Timer 2",
+              "timer_3": "Timer 3",
+              "timer_4": "Timer 4",
+              "timer_5": "Timer 5",
+              "timer_6": "Timer 6",
+              "timer_7": "Timer 7",
+              "timer_8": "Timer 8",
+              "timer_9": "Timer 9",
+              "timer_10": "Timer 10"
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Bitte eine vollständige http(s)-Adresse eingeben.",
+      "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet.",
+      "invalid_timer_names": "Jeder Timer braucht einen eigenen Namen."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "incoming_transaction": {
+        "name": "Transaktion eingehend"
+      },
+      "timer": {
+        "name": "{timer}",
+        "state_attributes": {
+          "ends": {
+            "name": "Ende"
+          },
+          "duration": {
+            "name": "Gesamtdauer (Sekunden)"
+          },
+          "amount": {
+            "name": "Bezahlt (IOTA)"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "balance": {
+        "name": "Guthaben"
+      },
+      "staked_balance": {
+        "name": "Gestaktes Guthaben",
+        "state_attributes": {
+          "active": {
+            "name": "Aktiv"
+          },
+          "pending": {
+            "name": "Ausstehend"
+          },
+          "timelocked": {
+            "name": "Davon zeitgesperrt"
+          },
+          "estimated_reward": {
+            "name": "Geschätzte Belohnung"
+          }
+        }
+      },
+      "last_outgoing": {
+        "name": "Letzte Transaktion abgehend",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitpunkt"
+          },
+          "counterparties": {
+            "name": "Gegenseite"
+          },
+          "digest": {
+            "name": "Transaktions-ID"
+          },
+          "explorer_url": {
+            "name": "Explorer-Link"
+          },
+          "fee": {
+            "name": "Netzwerkgebühr"
+          },
+          "is_stake": {
+            "name": "Staking"
+          }
+        }
+      },
+      "last_incoming": {
+        "name": "Letzte Transaktion eingehend",
+        "state_attributes": {
+          "timestamp": {
+            "name": "Zeitpunkt"
+          },
+          "counterparties": {
+            "name": "Gegenseite"
+          },
+          "digest": {
+            "name": "Transaktions-ID"
+          },
+          "explorer_url": {
+            "name": "Explorer-Link"
+          }
+        }
+      },
+      "timer_end": {
+        "name": "{timer} Ende"
+      }
+    }
+  },
+  "selector": {
+    "time_unit": {
+      "options": {
+        "ms": "Millisekunden",
+        "s": "Sekunden"
+      }
+    },
+    "timer_mode": {
+      "options": {
+        "add": "Zeit zum laufenden Timer addieren",
+        "parallel": "Weiteren Timer mit anderem Namen starten"
+      }
+    }
+  }
+}

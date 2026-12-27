@@ -1,0 +1,35 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "incoming_transaction": {
+        "default": "mdi:bell-outline",
+        "state": {
+          "on": "mdi:bell-ring"
+        }
+      },
+      "timer": {
+        "default": "mdi:timer-off-outline",
+        "state": {
+          "on": "mdi:timer-play"
+        }
+      }
+    },
+    "sensor": {
+      "balance": {
+        "default": "mdi:wallet"
+      },
+      "staked_balance": {
+        "default": "mdi:safe"
+      },
+      "last_outgoing": {
+        "default": "mdi:arrow-up-circle-outline"
+      },
+      "last_incoming": {
+        "default": "mdi:arrow-down-circle-outline"
+      },
+      "timer_end": {
+        "default": "mdi:timer-sand-complete"
+      }
+    }
+  }
+}
