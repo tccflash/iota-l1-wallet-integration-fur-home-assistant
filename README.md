@@ -1,6 +1,20 @@
+<div align="center">
+
+<img src="custom_components/iotappuhass/brand/logo@2x.png" alt="IOTAppuHASS Logo" width="180">
+
 # IOTAppuHASS
 
-<img src="custom_components/iotappuhass/brand/logo.png" alt="IOTAppuHASS Logo" width="160">
+**Zahlung kommt an, Gerät geht an**
+
+[![Version](https://img.shields.io/github/v/release/tccflash/iota-l1-wallet-integration-fur-home-assistant?label=Version&color=ff5b36)](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases)
+![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
+[![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
+
+[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [Beispiele](#beispiel-steckdose-für-die-bezahlte-zeit-einschalten)
+
+<a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/"><img src="docs/preview.png" alt="Webseite von IOTAppuHASS: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
+
+</div>
 
 Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
 Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen,
@@ -248,6 +262,9 @@ Wallet-Adresse.
 
 Der Code steht unter der [MIT-Lizenz](LICENSE).
 
-Ausgenommen sind Logo und Icon in `custom_components/iotappuhass/brand/`:
+Ausgenommen sind Logo und Icon in `custom_components/iotappuhass/brand/` und `docs/`:
 © 2026 tccflash, alle Rechte vorbehalten. Sie dürfen unverändert als Teil von
 IOTAppuHASS weitergegeben, aber nicht anderweitig verwendet werden.
+
+Die Schrift der Webseite (`docs/archivo.woff2`) ist Archivo unter der
+[SIL Open Font License](docs/archivo-LICENSE.txt).
