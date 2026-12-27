@@ -10,10 +10,44 @@ Seed-Phrase oder privater Schlüssel werden nie benötigt.
 
 ## Installation
 
-1. Den Ordner `custom_components/iotappuhass` aus dem ZIP nach
-   `/config/custom_components/` kopieren.
-2. Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → Integration hinzufügen → **IOTAppuHASS**.
+### Über den Marketplace (empfohlen)
+
+Voraussetzung: Der Marketplace ist mit GitHub verbunden. Falls nicht, fordert
+Home Assistant beim Hinzufügen dazu auf.
+
+1. Diesen Link kopieren:
+
+   ```
+   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant
+   ```
+
+2. In Home Assistant den **Marketplace** öffnen und **Über Link hinzufügen**
+   wählen.
+3. Den Link in das Feld **GitHub-Link** einfügen. Falls nach dem **Typ** gefragt
+   wird, **Integration** wählen. Dann auf **Hinzufügen** klicken.
+4. **IOTAppuHASS** im Marketplace öffnen und auf **Installieren** klicken. Beim
+   ersten Mal erscheint ein Risikohinweis: lesen und bestätigen.
+5. Home Assistant neu starten.
+6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **IOTAppuHASS**.
+7. Die öffentliche Wallet-Adresse eintragen. Niemals Seed-Phrase oder privaten
+   Schlüssel eingeben.
+
+**Updates** zeigt der Marketplace an. Nach dem Aktualisieren Home Assistant neu
+starten. Vorher empfiehlt sich ein Backup.
+
+**Ältere Versionen ohne Marketplace** (ab Home Assistant 2026.10): In HACS über
+das Drei-Punkte-Menü **Benutzerdefinierte Repositories** öffnen, den Link
+einfügen, als Typ **Integration** wählen und hinzufügen. Danach IOTAppuHASS
+herunterladen und mit Schritt 5 weitermachen.
+
+### Manuell
+
+1. Auf der GitHub-Seite **Code → Download ZIP** wählen und das ZIP entpacken.
+2. Den Ordner `custom_components/iotappuhass` nach `/config/custom_components/`
+   kopieren.
+3. Home Assistant neu starten und mit Schritt 6 oben weitermachen.
+
+### Mehrere Wallets
 
 Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 
