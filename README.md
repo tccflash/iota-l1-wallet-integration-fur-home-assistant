@@ -1,5 +1,7 @@
 # IOTAppuHASS
 
+<img src="custom_components/iotappuhass/brand/logo.png" alt="IOTAppuHASS Logo" width="160">
+
 Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
 Transaktionen anzeigen und mit eingehenden Zahlungen Timer starten.
 
@@ -110,4 +112,8 @@ Adresse und IP.
 
 ## Lizenz
 
-[MIT](LICENSE)
+Der Code steht unter der [MIT-Lizenz](LICENSE).
+
+Ausgenommen sind Logo und Icon in `custom_components/iotappuhass/brand/`:
+© 2026 tccflash, alle Rechte vorbehalten. Sie dürfen unverändert als Teil von
+IOTAppuHASS weitergegeben, aber nicht anderweitig verwendet werden.
