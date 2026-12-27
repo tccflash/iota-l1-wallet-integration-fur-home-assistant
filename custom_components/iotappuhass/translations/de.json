@@ -5,17 +5,24 @@
         "title": "IOTAppuHASS hinzufügen",
         "description": "Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
         "data": {
-          "address": "Wallet-Adresse",
+          "address": "Wallet-Adresse oder IOTA-Name",
           "name": "Name"
         },
         "data_description": {
-          "address": "IOTA-L1-Adresse: 0x gefolgt von 64 Zeichen.",
+          "address": "IOTA-L1-Adresse (0x gefolgt von 64 Zeichen) oder IOTA-Name, zum Beispiel name.iota oder @name.",
           "name": "Optional, zum Beispiel „Sparwallet“."
         }
+      },
+      "confirm": {
+        "title": "Wallet bestätigen",
+        "description": "**{iota_name}** gehört zu dieser Adresse:\n\n`{address}`\n\nBitte vergleiche sie mit der Adresse in deiner Wallet. Gespeichert wird nur die Adresse. Zeigt der Name später auf eine andere Wallet, ändert sich hier nichts."
       }
     },
     "error": {
-      "invalid_address": "Das ist keine gültige IOTA-L1-Adresse (0x gefolgt von 64 Zeichen).",
+      "invalid_address": "Das ist weder eine gültige IOTA-L1-Adresse (0x gefolgt von 64 Zeichen) noch ein IOTA-Name (name.iota oder @name).",
+      "invalid_name": "Das ist kein gültiger IOTA-Name. Erlaubt sind Buchstaben von a bis z, Ziffern und Bindestriche, zum Beispiel mein-name.iota.",
+      "name_not_found": "Diesen IOTA-Namen gibt es nicht oder er ist abgelaufen.",
+      "name_without_address": "Mit diesem IOTA-Namen ist keine Adresse verknüpft. Verknüpfe ihn zuerst mit deiner Wallet oder trage die Adresse direkt ein.",
       "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTA-Wallet verwenden.",
       "evm_address": "Das ist eine IOTA-EVM-Adresse (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
       "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet."

@@ -23,6 +23,8 @@ INCOMPLETE_GRACE = timedelta(hours=1)
 _ADDRESS = re.compile(r"0x[0-9a-f]{64}")
 _LEGACY_ADDRESS = re.compile(r"(iota|smr)1[0-9a-z]+")
 _EVM_ADDRESS = re.compile(r"0x[0-9a-f]{40}")
+_LABEL = re.compile(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?")
+_MAX_NAME_LENGTH = 235
 _IOTA_COIN = re.compile(r"0x0*2::iota::IOTA")
 _STAKE_FUNCTIONS = {
     "request_add_stake",
@@ -36,7 +38,7 @@ class IotaApiError(Exception):
 
 
 class InvalidAddressError(ValueError):
-    """The text is not an IOTA L1 address; `reason` is a config flow error key."""
+    """No usable IOTA L1 address or name; `reason` is a config flow error key."""
 
     def __init__(self, reason: str) -> None:
         """Store the reason."""
@@ -98,6 +100,26 @@ def normalize_address(value: str) -> str:
     if _EVM_ADDRESS.fullmatch(address):
         raise InvalidAddressError("evm_address")
     raise InvalidAddressError("invalid_address")
+
+
+def normalize_name(value: str) -> str | None:
+    """Return an IOTA name as `sub.name.iota`, or None if it is not meant as a name.
+
+    `@name` and `sub@name` are the short forms of `name.iota` and `sub.name.iota`.
+    """
+    name = value.strip().lower()
+    if "@" in name:
+        sub, _, parent = name.partition("@")
+        if "." in parent:
+            raise InvalidAddressError("invalid_name")
+        name = f"{sub}.{parent}.iota" if sub else f"{parent}.iota"
+    elif not name.endswith(".iota"):
+        return None
+    if len(name) > _MAX_NAME_LENGTH or not all(
+        _LABEL.fullmatch(label) for label in name.split(".")
+    ):
+        raise InvalidAddressError("invalid_name")
+    return name
 
 
 def _iota(nanos: str | int) -> Decimal:
@@ -209,6 +231,22 @@ class IotaClient:
         if "result" not in body:
             raise IotaApiError(f"{method}: response without result")
         return body["result"]
+
+    async def resolve_name(self, name: str) -> str:
+        """Return the address an IOTA name points to."""
+        record = await self._call("iotax_iotaNamesLookup", name)
+        # Expired names are unknown to the node, too.
+        if record is None:
+            raise InvalidAddressError("name_not_found")
+        try:
+            target = record["targetAddress"]
+        except (KeyError, TypeError) as err:
+            raise IotaApiError("Unexpected name format") from err
+        if target is None:
+            raise InvalidAddressError("name_without_address")
+        if not isinstance(target, str) or not _ADDRESS.fullmatch(target):
+            raise IotaApiError("Unexpected name format")
+        return target
 
     async def get_balance(self, address: str) -> Decimal:
         """Return the liquid IOTA balance."""

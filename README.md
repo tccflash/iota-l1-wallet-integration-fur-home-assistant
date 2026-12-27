@@ -20,7 +20,8 @@ Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
 Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen,
 Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
 
-Es genügt die öffentliche Adresse (`0x` und 64 Zeichen). IOTAppuHASS liest nur;
+Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein IOTA-Name wie
+`name.iota`. IOTAppuHASS liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
 
 ## Installation
@@ -44,7 +45,7 @@ Home Assistant beim Hinzufügen dazu auf.
    ersten Mal erscheint ein Risikohinweis: lesen und bestätigen.
 5. Home Assistant neu starten.
 6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **IOTAppuHASS**.
-7. Die öffentliche Wallet-Adresse eintragen. Niemals Seed-Phrase oder privaten
+7. Die öffentliche Wallet-Adresse oder den [IOTA-Namen](#iota-name) eintragen. Niemals Seed-Phrase oder privaten
    Schlüssel eingeben.
 
 **Updates** zeigt der Marketplace an. Nach dem Aktualisieren Home Assistant neu
@@ -65,6 +66,18 @@ herunterladen und mit Schritt 5 weitermachen.
 2. Den Ordner `custom_components/iotappuhass` nach `/config/custom_components/`
    kopieren.
 3. Home Assistant neu starten und mit Schritt 6 oben weitermachen.
+
+### IOTA-Name
+
+Statt der Adresse geht auch ein IOTA-Name: `name.iota` oder kurz `@name`, ebenso
+Unternamen wie `kasse.name.iota` oder `kasse@name`. Groß- und Kleinschreibung ist egal.
+
+- Vor dem Speichern zeigt IOTAppuHASS die gefundene Adresse. Bitte mit der Wallet
+  vergleichen, denn ein Tippfehler kann zu einer fremden Wallet führen.
+- Gespeichert wird nur die Adresse. Ein Name kann ablaufen und später jemand anderem
+  gehören. Dessen Zahlungen sollen hier keine Timer starten.
+- Zeigt der Name später auf eine neue Wallet, diese neu hinzufügen.
+- Der Name muss mit einer Adresse verknüpft sein. Nur registriert reicht nicht.
 
 ### Mehrere Wallets
 
@@ -253,7 +266,8 @@ mode: single
 
 ## Datenschutz
 
-Die Adresse wird an den eingestellten Node gesendet. Der Betreiber sieht damit
+Die Adresse wird an den eingestellten Node gesendet, ein IOTA-Name beim Einrichten
+an den offiziellen Node. Der Betreiber sieht damit
 Adresse und IP.
 
 Für den Preis wird CoinGecko abgefragt. CoinGecko sieht die IP, aber nicht die

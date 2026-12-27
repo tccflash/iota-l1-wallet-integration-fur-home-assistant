@@ -28,7 +28,13 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import InvalidAddressError, IotaApiError, IotaClient, normalize_address
+from .api import (
+    InvalidAddressError,
+    IotaApiError,
+    IotaClient,
+    normalize_address,
+    normalize_name,
+)
 from .const import (
     CONF_ADDRESS,
     CONF_INCOMING_HOLD,
@@ -162,9 +168,13 @@ def _is_http_url(value: str) -> bool:
 
 
 class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Add a wallet by address."""
+    """Add a wallet by address or IOTA name."""
 
     VERSION = 1
+
+    _address: str
+    _iota_name: str
+    _title: str
 
     @staticmethod
     @callback
@@ -175,18 +185,29 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Ask for the address."""
+        """Ask for the address or IOTA name."""
         errors: dict[str, str] = {}
         if user_input is not None:
+            client = IotaClient(async_get_clientsession(self.hass), DEFAULT_NODE_URL)
             try:
-                address = normalize_address(user_input[CONF_ADDRESS])
+                if iota_name := normalize_name(user_input[CONF_ADDRESS]):
+                    address = await client.resolve_name(iota_name)
+                else:
+                    address = normalize_address(user_input[CONF_ADDRESS])
             except InvalidAddressError as err:
                 errors[CONF_ADDRESS] = err.reason
+            except IotaApiError:
+                errors["base"] = "cannot_connect"
             else:
                 await self.async_set_unique_id(address)
                 self._abort_if_unique_id_configured()
                 if await _can_read(self.hass, DEFAULT_NODE_URL, address):
                     name = user_input.get(CONF_NAME, "").strip()
+                    if iota_name:
+                        self._address = address
+                        self._iota_name = iota_name
+                        self._title = name or iota_name
+                        return await self.async_step_confirm()
                     return self.async_create_entry(
                         title=name or f"IOTAppuHASS {address[:6]}…{address[-4:]}",
                         data={CONF_ADDRESS: address},
@@ -196,6 +217,26 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=self.add_suggested_values_to_schema(USER_SCHEMA, user_input),
             errors=errors,
+        )
+
+    async def async_step_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the address behind the name.
+
+        Only the address is stored: a name can expire and later belong to someone
+        else, whose payments must not start timers here.
+        """
+        if user_input is not None:
+            return self.async_create_entry(
+                title=self._title, data={CONF_ADDRESS: self._address}
+            )
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders={
+                "iota_name": self._iota_name,
+                "address": self._address,
+            },
         )
 
 

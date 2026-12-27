@@ -5,17 +5,24 @@
         "title": "Add IOTA wallet",
         "description": "Only public data is read. Never enter your seed phrase or a private key.",
         "data": {
-          "address": "Wallet address",
+          "address": "Wallet address or IOTA name",
           "name": "Name"
         },
         "data_description": {
-          "address": "IOTA L1 address: 0x followed by 64 characters.",
+          "address": "IOTA L1 address (0x followed by 64 characters) or IOTA name, for example name.iota or @name.",
           "name": "Optional, for example \"Savings\"."
         }
+      },
+      "confirm": {
+        "title": "Confirm wallet",
+        "description": "**{iota_name}** points to this address:\n\n`{address}`\n\nCompare it with the address in your wallet. Only the address is stored. If the name points to another wallet later, nothing changes here."
       }
     },
     "error": {
-      "invalid_address": "This is not a valid IOTA L1 address (0x followed by 64 characters).",
+      "invalid_address": "This is neither a valid IOTA L1 address (0x followed by 64 characters) nor an IOTA name (name.iota or @name).",
+      "invalid_name": "This is not a valid IOTA name. Letters from a to z, digits and hyphens are allowed, for example my-name.iota.",
+      "name_not_found": "This IOTA name does not exist or has expired.",
+      "name_without_address": "No address is linked to this IOTA name. Link it to your wallet first or enter the address directly.",
       "legacy_address": "This is an old address (iota1… or smr1…). Use the new address from the current IOTA wallet.",
       "evm_address": "This is an IOTA EVM (L2) address. The L1 address with 64 characters after 0x is needed.",
       "cannot_connect": "The IOTA node cannot be reached or did not answer as expected."

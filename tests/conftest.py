@@ -53,6 +53,7 @@ class FakeNode:
         self.timelocked = []
         self.outgoing = []  # newest first
         self.incoming = []
+        self.names = {}  # name: address, or None if not linked
         self.failing = set()
         self.queries = 0
 
@@ -80,6 +81,10 @@ class FakeNode:
             return self.stakes
         if name == "iotax_getTimelockedStakes":
             return self.timelocked
+        if name == "iotax_iotaNamesLookup":
+            if params[0] not in self.names:
+                return None
+            return {"nftId": OTHER, "targetAddress": self.names[params[0]], "data": {}}
         assert name == "iotax_queryTransactionBlocks"
         self.queries += 1
         query, cursor, limit, descending = params

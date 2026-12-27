@@ -45,6 +45,76 @@ async def test_bad_address(hass, node, address, error):
     assert result["errors"] == {"address": error}
 
 
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("wallet.iota", "wallet.iota"),
+        ("  @Wallet ", "wallet.iota"),
+        ("Kasse.my-shop.IOTA", "kasse.my-shop.iota"),
+        ("kasse@my-shop", "kasse.my-shop.iota"),
+    ],
+)
+async def test_iota_name(hass, node, text, name):
+    node.names = {name: ME}
+    result = await submit(hass, address=text)
+    assert result["step_id"] == "confirm"
+    assert result["description_placeholders"] == {"iota_name": name, "address": ME}
+    assert not hass.config_entries.async_entries(DOMAIN)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert (result["title"], result["data"]) == (name, {"address": ME})
+    await hass.async_block_till_done()
+
+
+async def test_iota_name_with_own_title(hass, node):
+    node.names = {"wallet.iota": ME}
+    result = await submit(hass, address="@wallet", name=" Spar ")
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["title"] == "Spar"
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize(
+    ("text", "error"),
+    [
+        ("unknown.iota", "name_not_found"),
+        ("empty.iota", "name_without_address"),
+        ("bad name.iota", "invalid_name"),
+        ("-bad.iota", "invalid_name"),
+        ("müller.iota", "invalid_name"),
+        (".iota", "invalid_name"),
+        ("@", "invalid_name"),
+        ("a@b@c", "invalid_name"),
+        ("someone@example.com", "invalid_name"),
+        ("a" * 64 + ".iota", "invalid_name"),
+        (".".join(["a" * 60] * 4) + ".iota", "invalid_name"),
+    ],
+)
+async def test_bad_iota_name(hass, node, text, error):
+    node.names = {"empty.iota": None}
+    result = await submit(hass, address=text)
+    assert result["errors"] == {"address": error}
+
+
+@pytest.mark.parametrize("target", ["0x12", 5])
+async def test_iota_name_with_unusable_answer(hass, node, target):
+    node.names = {"wallet.iota": target}
+    result = await submit(hass, address="wallet.iota")
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_iota_name_node_down(hass, node):
+    node.failing = {"iotax_iotaNamesLookup"}
+    result = await submit(hass, address="wallet.iota")
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_iota_name_of_known_wallet(hass, node, entry):
+    node.names = {"wallet.iota": ME}
+    result = await submit(hass, address="wallet.iota")
+    assert result["reason"] == "already_configured"
+
+
 async def test_cannot_connect_then_recover(hass, node):
     node.failing = {"iotax_getBalance"}
     result = await submit(hass, address=ME, name="Spar")
