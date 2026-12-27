@@ -93,15 +93,15 @@ def _choice(key: str, options: list[str], mode: SelectSelectorMode) -> SelectSel
 
 OPTIONS_SCHEMA = vol.Schema(
     {
+        vol.Required(CONF_RATE_CURRENCY, default=DEFAULT_RATE_CURRENCY): _choice(
+            CONF_RATE_CURRENCY,
+            [CURRENCY_IOTA, CURRENCY_EUR, CURRENCY_USD],
+            SelectSelectorMode.LIST,
+        ),
         vol.Required(CONF_RATE_AMOUNT, default=DEFAULT_RATE_AMOUNT): NumberSelector(
             NumberSelectorConfig(
                 min=0.0001, max=1_000_000, step="any", mode=NumberSelectorMode.BOX
             )
-        ),
-        vol.Required(CONF_RATE_CURRENCY, default=DEFAULT_RATE_CURRENCY): _choice(
-            CONF_RATE_CURRENCY,
-            [CURRENCY_IOTA, CURRENCY_EUR, CURRENCY_USD],
-            SelectSelectorMode.DROPDOWN,
         ),
         vol.Required(CONF_TIME_PER_IOTA, default=DEFAULT_TIME_PER_IOTA): NumberSelector(
             NumberSelectorConfig(

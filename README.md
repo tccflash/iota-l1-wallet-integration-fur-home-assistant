@@ -73,8 +73,8 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Preis: Betrag | 1 | Zahl, auch mit Nachkommastellen |
-| Preis: Währung | IOTA | IOTA, Euro oder US-Dollar |
+| Timer auslösen nach | IOTA | IOTA, Euro oder US-Dollar |
+| Betrag | 1 | in der gewählten Währung, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
 | Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
@@ -85,13 +85,14 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 ### Timer
 
-Der Preis legt fest, wie viel Laufzeit es für welchen Betrag gibt. Andere Beträge
+**Timer auslösen nach** legt fest, ob die Menge an IOTA zählt oder ihr Wert in Euro
+oder Dollar. Betrag und Laufzeit bestimmen, wie lange der Timer läuft. Andere Beträge
 ergeben anteilig mehr oder weniger.
 
-| Betrag | Währung | Laufzeit | Einheit | Ergebnis |
+| Auslösen nach | Betrag | Laufzeit | Einheit | Ergebnis |
 |---|---|---|---|---|
-| 1 | IOTA | 500 | Millisekunden | 200 IOTA ergeben 100 Sekunden |
-| 0,10 | Euro | 10 | Minuten | Zahlung im Wert von 0,05 € ergibt 5 Minuten |
+| IOTA | 1 | 500 | Millisekunden | 200 IOTA ergeben 100 Sekunden |
+| Euro | 0,10 | 10 | Minuten | Zahlung im Wert von 0,05 € ergibt 5 Minuten |
 
 Bei Euro und Dollar gilt der Preis in dem Moment, in dem Home Assistant die Zahlung
 verarbeitet. Bezahlt wird weiterhin in IOTA.

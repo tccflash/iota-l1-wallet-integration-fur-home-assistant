@@ -29,8 +29,8 @@
       "init": {
         "title": "IOTA wallet settings",
         "data": {
-          "rate_amount": "Price: amount",
-          "rate_currency": "Price: currency",
+          "rate_currency": "Trigger timers by",
+          "rate_amount": "Amount",
           "time_per_iota": "Running time for this amount",
           "time_unit": "Unit of the running time",
           "timer_mode": "Payment while a timer is running",
@@ -39,8 +39,8 @@
           "node_url": "Node URL"
         },
         "data_description": {
-          "rate_amount": "Example: 0.10 with currency euro and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
           "rate_currency": "With euro and dollar each payment is converted at the current IOTA price from CoinGecko. If the price is missing, the timer starts once it is available again.",
+          "rate_amount": "Example: euro, amount 0.10 and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
           "time_per_iota": "More or less IOTA gives proportionally more or less time.",
           "timer_mode": "Adding always uses the first timer. Otherwise each payment starts the next free timer; if all ten are running, the one that ends first is extended.",
           "scan_interval": "How often the wallet is read.",
@@ -177,7 +177,7 @@
   "selector": {
     "rate_currency": {
       "options": {
-        "iota": "IOTA",
+        "iota": "IOTA (fixed quantity)",
         "eur": "Euro (€)",
         "usd": "US dollar ($)"
       }

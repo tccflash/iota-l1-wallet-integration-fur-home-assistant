@@ -29,8 +29,8 @@
       "init": {
         "title": "IOTAppuHASS Einstellungen",
         "data": {
-          "rate_amount": "Preis: Betrag",
-          "rate_currency": "Preis: Währung",
+          "rate_currency": "Timer auslösen nach",
+          "rate_amount": "Betrag",
           "time_per_iota": "Laufzeit für diesen Betrag",
           "time_unit": "Einheit der Laufzeit",
           "timer_mode": "Zahlung bei laufendem Timer",
@@ -39,8 +39,8 @@
           "node_url": "Node-URL"
         },
         "data_description": {
-          "rate_amount": "Beispiel: 0,10 mit Währung Euro und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen IOTA-Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
+          "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "time_per_iota": "Mehr oder weniger IOTA ergeben anteilig mehr oder weniger Laufzeit.",
           "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
@@ -177,7 +177,7 @@
   "selector": {
     "rate_currency": {
       "options": {
-        "iota": "IOTA",
+        "iota": "IOTA (feste Menge)",
         "eur": "Euro (€)",
         "usd": "US-Dollar ($)"
       }
