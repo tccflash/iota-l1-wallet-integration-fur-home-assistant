@@ -39,6 +39,10 @@ _SECONDS = {
 # Keeps dates valid even if someone sends an enormous amount.
 MAX_REMAINING = timedelta(days=365)
 
+# A started timer runs at least this long. Otherwise a tiny payment could be over
+# before its state is written, and no automation would notice it.
+MIN_DURATION = timedelta(seconds=1)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Timer:
@@ -112,8 +116,6 @@ def add_payment(
     """Return the timers after a payment, with `rate` in seconds per IOTA."""
     seconds = min(amount * rate, Decimal(MAX_REMAINING.total_seconds()))
     duration = timedelta(seconds=float(seconds))
-    if not duration:
-        return timers
     running = {
         index: timer
         for index, timer in enumerate(timers)
@@ -132,6 +134,7 @@ def add_payment(
         duration = current.duration + (ends - current.ends)
         amount += current.amount
     else:
+        duration = max(duration, MIN_DURATION)
         ends = now + duration
     timer = Timer(ends=ends, duration=duration, amount=amount)
     return (*timers[:index], timer, *timers[index + 1 :])

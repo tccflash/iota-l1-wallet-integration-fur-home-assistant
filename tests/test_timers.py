@@ -1,7 +1,9 @@
 """Timers started by payments."""
 
 from datetime import timedelta
+from decimal import Decimal
 
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -176,3 +178,49 @@ async def test_payments_before_setup_never_count(hass, node, entry, freezer):
     pay(node, "NEW", 500)
     await poll(hass, freezer)
     assert timer(hass).attributes["amount"] == 500
+
+
+@pytest.mark.parametrize("iota", [Decimal("0.0001"), Decimal("0.000000001")])
+@pytest.mark.parametrize("unit", ["ms", "min"])
+async def test_tiny_payment_starts_visible_timer(
+    hass, node, entry, freezer, iota, unit
+):
+    """A timer is on long enough for automations to notice it."""
+    options(hass, entry, time_per_iota=10, time_unit=unit)
+    await setup(hass, entry)
+    states = []
+    async_track_state_change_event(
+        hass,
+        "binary_sensor.wallet_timer_1",
+        lambda event: states.append(event.data["new_state"].state),
+    )
+    pay(node, "P1", iota)
+    await poll(hass, freezer)
+    assert timer(hass).attributes["duration"] == 1
+    assert timer(hass).attributes["amount"] == float(iota)
+    await poll(hass, freezer, 2)
+    assert states == ["on", "off"]
+
+
+async def test_tiny_payment_extends_exactly(hass, node, entry, freezer):
+    """The shortest running time applies to starting, not to each payment."""
+    options(hass, entry, time_per_iota=10, time_unit="min")
+    await setup(hass, entry)
+    pay(node, "P1", 1)
+    await poll(hass, freezer)
+    pay(node, "P2", Decimal("0.0001"))
+    await poll(hass, freezer)
+    assert timer(hass).attributes["duration"] == 600.06
+    assert timer(hass).attributes["amount"] == 1.0001
+
+
+@pytest.mark.parametrize(
+    ("iota", "seconds"), [("0.1234", 74.04), ("0.05", 30), ("1.2345", 740.7)]
+)
+async def test_decimals(hass, node, entry, freezer, iota, seconds):
+    options(hass, entry, time_per_iota=10, time_unit="min")
+    await setup(hass, entry)
+    pay(node, "P1", Decimal(iota))
+    await poll(hass, freezer)
+    assert timer(hass).attributes["duration"] == seconds
+    assert hass.states.get("sensor.wallet_income_today_in_iota").state == iota

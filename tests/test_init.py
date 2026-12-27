@@ -3,8 +3,11 @@
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.iotappuhass.const import DOMAIN
 
 from .conftest import IOTA, ME, OTHER, tx
 
@@ -224,3 +227,17 @@ async def test_sponsored_fee_rebate_is_no_payment(hass, node, entry):
     node.incoming = [rebate]
     await setup(hass, entry)
     assert hass.states.get(IN).state == "unknown"
+
+
+async def test_existing_entities_get_new_precision(hass, node, entry):
+    """Entities from before 0.5.1 switch from two to four decimals."""
+    registry = er.async_get(hass)
+    old = registry.async_get_or_create(
+        "sensor", DOMAIN, f"{ME}_balance", config_entry=entry
+    )
+    registry.async_update_entity_options(
+        old.entity_id, "sensor", {"suggested_display_precision": 2}
+    )
+    await setup(hass, entry)
+    options = registry.async_get(old.entity_id).options["sensor"]
+    assert options["suggested_display_precision"] == 4

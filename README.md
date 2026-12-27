@@ -106,6 +106,10 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
   <img src="docs/screenshot-werte.png" alt="Werte einer Wallet mit laufendem Timer" width="320">
 </p>
 
+IOTA-Beträge werden mit 4 Nachkommastellen angezeigt. Gespeichert und gerechnet wird
+immer genau. Mehr oder weniger Stellen lassen sich in den Einstellungen der jeweiligen
+Entität wählen.
+
 ## Einstellungen
 
 Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
@@ -158,6 +162,10 @@ Gut zu wissen:
   Mindestbetrag etwas niedriger als den Preis wählen, weil sich der Kurs zwischen
   Bezahlen und Eingang ändern kann.
 - Ein umbenannter Timer behält seine Entitäts-ID.
+- Auch kleine Beträge wie 0,0001 IOTA lösen einen Timer aus. Er läuft mindestens eine
+  Sekunde, damit Automationen ihn bemerken. Ein laufender Timer wird genau um die
+  bezahlte Zeit verlängert. Sollen kleine Beträge nichts auslösen, einen Mindestbetrag
+  einstellen.
 - Ein Timer läuft höchstens 365 Tage.
 
 ### Beispiel: Steckdose für die bezahlte Zeit einschalten

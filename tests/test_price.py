@@ -132,7 +132,7 @@ async def test_everything_offline_makes_price_unavailable(
         (EURO_RATE, 600),
         (EURO_RATE | {"rate_currency": "usd"}, 750),
         (EURO_RATE | {"rate_currency": "iota", "rate_amount": 5}, 600),
-        ({"rate_currency": "eur", "time_per_iota": 500, "time_unit": "ms"}, 0.05),
+        ({"rate_currency": "eur", "time_per_iota": 50_000, "time_unit": "ms"}, 5),
     ],
 )
 async def test_rate(hass, node, entry, freezer, rate, seconds):

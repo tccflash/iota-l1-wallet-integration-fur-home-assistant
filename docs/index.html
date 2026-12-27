@@ -47,10 +47,10 @@
     </div>
     <form id="form">
       <label for="cur">Timer auslösen nach<select id="cur"><option value="iota">IOTA</option><option value="eur">Euro</option></select></label>
-      <label for="rate">Betrag<input id="rate" type="number" min="0.01" step="any" value="1" required></label>
-      <label for="mins">Laufzeit in Minuten<input id="mins" type="number" min="0.1" step="any" value="10" required></label>
-      <label for="min">Mindestbetrag<input id="min" type="number" min="0" step="any" value="0" required></label>
-      <label for="pay" class="wide">Testzahlung in IOTA<input id="pay" type="number" min="0.01" step="any" value="1" required></label>
+      <label for="rate">Betrag<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
+      <label for="mins">Laufzeit in Minuten<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
+      <label for="min">Mindestbetrag<input id="min" type="text" inputmode="decimal" autocomplete="off" value="0" required></label>
+      <label for="pay" class="wide">Testzahlung in IOTA<input id="pay" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
       <button class="btn" type="submit">Testzahlung senden</button>
     </form>
     <p class="fine">Vorführung nur in deinem Browser, ohne echte Zahlung. Beispielpreis: 1 IOTA = 0,0224 €. Einnahmen heute: <b id="sum">0 IOTA</b></p>
@@ -84,7 +84,7 @@
     <div><h3>Zeit addieren</h3><div class="bars"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:50%;--w:50%">+ 10 min</p></div><p>Timer 1 läuft insgesamt 20 Minuten. Gut für ein einzelnes Gerät.</p></div>
     <div><h3>Weiteren Timer starten</h3><div class="bars rows"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:25%;--w:50%">Timer 2: 10 min</p></div><p>Beide laufen nebeneinander. Gut für mehrere Geräte oder Plätze.</p></div>
   </div>
-  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
+  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Schon 0,0001 IOTA reichen für einen Timer, er läuft mindestens eine Sekunde. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
 </section>
 
 <section class="band" id="installation">

@@ -28,6 +28,9 @@ from .price import ATTRIBUTION, Price
 
 PARALLEL_UPDATES = 0
 
+# Small payments must not look like zero. The state itself is always exact.
+IOTA_PRECISION = 4
+
 
 @dataclass(frozen=True, kw_only=True)
 class IotaSensorDescription(SensorEntityDescription):
@@ -41,13 +44,13 @@ SENSORS = (
     IotaSensorDescription(
         key="balance",
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=2,
+        suggested_display_precision=IOTA_PRECISION,
         value_fn=lambda data: data.balance,
     ),
     IotaSensorDescription(
         key="staked_balance",
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=2,
+        suggested_display_precision=IOTA_PRECISION,
         value_fn=lambda data: data.stakes.total,
         attributes_fn=lambda data: {
             "active": float(data.stakes.active),
@@ -58,13 +61,13 @@ SENSORS = (
     ),
     IotaSensorDescription(
         key="last_outgoing",
-        suggested_display_precision=2,
+        suggested_display_precision=IOTA_PRECISION,
         value_fn=lambda data: data.last_outgoing and data.last_outgoing.amount,
         attributes_fn=lambda data: transaction_attributes(data.last_outgoing),
     ),
     IotaSensorDescription(
         key="last_incoming",
-        suggested_display_precision=2,
+        suggested_display_precision=IOTA_PRECISION,
         value_fn=lambda data: data.last_incoming and data.last_incoming.amount,
         attributes_fn=lambda data: transaction_attributes(data.last_incoming),
     ),
@@ -142,7 +145,7 @@ INCOME_SENSORS = tuple(
             key=f"income_{period}_iota",
             native_unit_of_measurement="IOTA",
             state_class=SensorStateClass.TOTAL,
-            suggested_display_precision=2,
+            suggested_display_precision=IOTA_PRECISION,
             period=period,
             value_fn=lambda totals: totals.iota,
         ),
