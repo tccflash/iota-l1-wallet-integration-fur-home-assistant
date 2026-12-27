@@ -107,3 +107,7 @@ Adresse und IP.
 
     pip install pytest-homeassistant-custom-component
     pytest
+
+## Lizenz
+
+[MIT](LICENSE)
