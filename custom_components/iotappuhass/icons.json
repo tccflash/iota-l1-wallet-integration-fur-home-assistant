@@ -77,6 +77,11 @@
       "payment": {
         "default": "mdi:cash-plus"
       }
+    },
+    "image": {
+      "qr_code": {
+        "default": "mdi:qrcode"
+      }
     }
   }
 }

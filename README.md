@@ -10,7 +10,7 @@
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
 
-[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [Beispiele](#beispiel-steckdose-für-die-bezahlte-zeit-einschalten)
+[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
 
 <a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/"><img src="docs/preview.png" alt="Webseite von IOTAppuHASS: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
 
@@ -19,6 +19,7 @@
 Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
 Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen,
 Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
+Ein QR-Code zum Bezahlen und eine fertige Automations-Vorlage sind dabei.
 
 Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein IOTA-Name wie
 `name.iota`. IOTAppuHASS liest nur;
@@ -97,6 +98,7 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 | Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis | – |
 | Zahlung | Ereignis, eines je Zahlung | Betrag, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
+| QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
@@ -109,6 +111,34 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 IOTA-Beträge werden mit 4 Nachkommastellen angezeigt. Gespeichert und gerechnet wird
 immer genau. Mehr oder weniger Stellen lassen sich in den Einstellungen der jeweiligen
 Entität wählen.
+
+## QR-Code zum Bezahlen
+
+Jede Wallet hat ein Bild **QR-Code zum Bezahlen**. Es enthält nur die öffentliche Adresse,
+genau so wie der QR-Code in der offiziellen IOTA-Wallet.
+
+**Im Dashboard:** Karte hinzufügen → **Bild-Entität** → „QR-Code zum Bezahlen“ wählen. Oder
+als YAML:
+
+```yaml
+type: picture-entity
+entity: image.iotappuhass_qr_code_zum_bezahlen  # eigene Entitäts-ID eintragen
+name: 1 IOTA = 10 Minuten
+show_state: false
+```
+
+**Zum Ausdrucken:** Das Bild im Browser öffnen, speichern und mindestens 3 × 3 cm groß
+drucken. Den weißen Rand nicht abschneiden, sonst lässt sich der Code schlecht scannen.
+
+Gut zu wissen:
+
+- Den Betrag gibt der Zahlende in seiner Wallet ein. Einen gemeinsamen Standard für
+  QR-Codes mit Betrag gibt es bei IOTA bisher nicht. Den Preis am besten daneben schreiben.
+- Den ausgedruckten Code vor dem Aushängen einmal mit der eigenen Wallet scannen, die
+  Adresse vergleichen und einen kleinen Betrag senden. Nicht jede Wallet kann QR-Codes
+  scannen.
+- An öffentlichen Orten ab und zu prüfen, ob jemand den Code überklebt hat.
+- Wer die Adresse kennt, kann Guthaben und Zahlungen der Wallet öffentlich einsehen.
 
 ## Einstellungen
 
@@ -168,7 +198,36 @@ Gut zu wissen:
   einstellen.
 - Ein Timer läuft höchstens 365 Tage.
 
-### Beispiel: Steckdose für die bezahlte Zeit einschalten
+### Gerät nach Zahlung einschalten (Vorlage)
+
+Mit der Vorlage (Blueprint) entsteht die Automation ohne YAML:
+
+[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fgeraet_nach_zahlung.yaml)
+
+1. Auf den Knopf klicken und den Import bestätigen. Alternativ unter Einstellungen →
+   Automationen & Szenen → **Blueprints** → **Blueprint importieren** diesen Link einfügen:
+
+   ```
+   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml
+   ```
+
+2. Bei „IOTAppuHASS - Gerät nach Zahlung einschalten“ auf **Automation erstellen** klicken.
+3. **Timer 1** und die Geräte wählen, zum Beispiel eine Steckdose oder Lampe.
+4. Speichern.
+
+Die Geräte sind an, solange der Timer läuft, und gehen danach aus. Unter **Zusätzliche
+Aktionen** lässt sich zum Beispiel eine Nachricht beim Start oder Ende ergänzen.
+
+- Läuft der Timer nicht, schaltet die Automation die Geräte auch nach einem Neustart von
+  Home Assistant aus, und wenn sie nach einem Ausfall wieder erreichbar sind.
+- Wird ein Gerät zwischendurch von Hand geschaltet, greift die Automation nicht ein.
+- Startet oder endet der Timer, während Home Assistant aus ist, werden die Geräte danach
+  richtig geschaltet. Die zusätzlichen Aktionen laufen dann nicht.
+- Für mehrere Timer je eine Automation anlegen.
+- Der Marketplace aktualisiert die Vorlage nicht. Bei einer neuen Version die Vorlage in
+  der Blueprint-Liste über das Menü **erneut importieren**.
+
+### Beispiel: Steckdose ohne Vorlage schalten
 
 ```yaml
 alias: IOTAppuHASS Steckdose nach Zahlung
@@ -283,7 +342,7 @@ Wallet-Adresse.
 
 ## Tests
 
-    pip install pytest-homeassistant-custom-component
+    pip install pytest-homeassistant-custom-component segno pillow zxing-cpp
     pytest
 
 ## Lizenz

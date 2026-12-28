@@ -52,5 +52,6 @@ li::before{content:counter(n);font-size:44px;font-weight:850;line-height:1;grid-
 .safe{background:var(--hot);color:#000}
 pre{background:var(--soft);padding:18px;margin:0 0 12px;overflow:auto;max-height:420px}
 footer{display:flex;flex-wrap:wrap;gap:20px 28px;align-items:center;padding-block:36px}footer div{flex:1 1 300px}footer p{margin:0 0 6px}
+.two .fine{margin-top:12px}.two pre{margin-top:12px}.short{grid-template-columns:1fr;gap:16px;margin:20px 0}.short li::before{font-size:32px}.long{overflow-wrap:anywhere}
 @media(max-width:480px){.pay{grid-template-columns:1fr}.stage{grid-template-columns:110px minmax(0,1fr);gap:16px}.demo{box-shadow:8px 8px 0 var(--hot)}.logo{width:120px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

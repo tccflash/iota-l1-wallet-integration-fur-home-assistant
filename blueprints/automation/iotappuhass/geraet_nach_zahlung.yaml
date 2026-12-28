@@ -1,0 +1,102 @@
+blueprint:
+  name: IOTAppuHASS - Gerät nach Zahlung einschalten
+  description: >-
+    Schaltet ein oder mehrere Geräte ein, solange ein Timer von IOTAppuHASS läuft,
+    und danach wieder aus. Wie lange eine Zahlung den Timer laufen lässt, steht in den
+    Einstellungen der Integration.
+
+
+    Läuft der Timer nicht, wird das Gerät auch nach einem Neustart von Home Assistant
+    ausgeschaltet, und wenn es nach einem Ausfall wieder erreichbar ist.
+  domain: automation
+  author: tccflash
+  source_url: https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml
+  homeassistant:
+    min_version: "2026.10.0"
+  input:
+    timer:
+      name: Timer
+      description: >-
+        Bei „Zeit addieren“ läuft immer Timer 1. Nicht den Sensor „Transaktion eingehend“
+        wählen.
+      selector:
+        entity:
+          filter:
+            - integration: iotappuhass
+              domain: binary_sensor
+              device_class: running
+    devices:
+      name: Geräte
+      description: Was für die bezahlte Zeit eingeschaltet wird.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain:
+                - switch
+                - light
+                - fan
+                - input_boolean
+    extras:
+      name: Zusätzliche Aktionen
+      description: Zum Beispiel eine Nachricht. Beide Felder können leer bleiben.
+      icon: mdi:playlist-plus
+      collapsed: true
+      input:
+        on_start:
+          name: Wenn der Timer startet
+          default: []
+          selector:
+            action: {}
+        on_end:
+          name: Wenn der Timer abgelaufen ist
+          default: []
+          selector:
+            action: {}
+
+# A new start or end must switch at once, even while additional actions still run.
+mode: restart
+
+triggers:
+  - trigger: state
+    entity_id: !input timer
+    to: ["on", "off"]
+    id: timer
+  - trigger: homeassistant
+    event: start
+    note: Der Timer kann während des Neustarts begonnen oder geendet haben.
+  - trigger: state
+    entity_id: !input devices
+    from: ["unavailable", "unknown"]
+    to: ["on", "off"]
+    note: Ein Gerät war nicht erreichbar, als geschaltet wurde.
+
+actions:
+  - variables:
+      # A reload or restart also changes the state, but no timer started or ended.
+      changed: >-
+        {{ trigger.id == 'timer' and trigger.from_state is not none
+           and trigger.from_state.state in ['on', 'off'] }}
+  - if:
+      - condition: state
+        entity_id: !input timer
+        state: "on"
+    then:
+      - action: homeassistant.turn_on
+        target:
+          entity_id: !input devices
+        continue_on_error: true
+      - if: "{{ changed }}"
+        then: !input on_start
+    else:
+      - if:
+          - condition: state
+            entity_id: !input timer
+            state: "off"
+        then:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: !input devices
+            continue_on_error: true
+          - if: "{{ changed }}"
+            then: !input on_end

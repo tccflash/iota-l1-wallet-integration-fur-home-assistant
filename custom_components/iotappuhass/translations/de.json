@@ -138,6 +138,16 @@
         }
       }
     },
+    "image": {
+      "qr_code": {
+        "name": "QR-Code zum Bezahlen",
+        "state_attributes": {
+          "address": {
+            "name": "Adresse"
+          }
+        }
+      }
+    },
     "sensor": {
       "balance": {
         "name": "Guthaben"

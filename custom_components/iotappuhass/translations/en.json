@@ -138,6 +138,16 @@
         }
       }
     },
+    "image": {
+      "qr_code": {
+        "name": "Payment QR code",
+        "state_attributes": {
+          "address": {
+            "name": "Address"
+          }
+        }
+      }
+    },
     "sensor": {
       "balance": {
         "name": "Balance"

@@ -9,7 +9,7 @@
 <meta property="og:description" content="Zahlung kommt an, Timer läuft, Gerät geht an. Kostenlos und quelloffen.">
 <meta property="og:image" content="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/preview.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=d5e24d5d">
+<link rel="stylesheet" href="style.css?v=e5e7f908">
 </head>
 <body>
 <header class="band top">
@@ -68,11 +68,11 @@
 <section class="band" id="funktionen">
   <h2>Was du in Home Assistant bekommst</h2>
   <div class="grid">
+    <article><h3>QR-Code zum Bezahlen</h3><p>Ein Bild mit deiner Wallet-Adresse, fürs Dashboard, ein Tablet oder zum Ausdrucken an der Steckdose. Den Betrag gibt der Zahlende in seiner Wallet ein.</p></article>
     <article><h3>Zahlungs-Ereignis</h3><p>Löst bei jeder Zahlung genau einmal aus, mit Betrag, Wert in Euro und Dollar und Absender. Ideal für Nachrichten und Automationen.</p></article>
     <article><h3>Zehn Timer</h3><p>Zahlungen starten oder verlängern Timer, abgerechnet nach IOTA, Euro oder Dollar. Die Namen wählst du selbst.</p></article>
     <article><h3>Einnahmen</h3><p>Heute, dieser Monat und dieses Jahr, jeweils in IOTA, Euro und Dollar. Es zählt der Preis beim Eingang der Zahlung.</p></article>
-    <article><h3>Guthaben und Stake</h3><p>Freies und gestaktes Guthaben, dazu der Gesamtwert der Wallet in Euro und Dollar.</p></article>
-    <article><h3>Letzte Transaktionen</h3><p>Die letzte ein- und ausgehende Zahlung mit Zeitpunkt, Gegenseite und Link zum Explorer.</p></article>
+    <article><h3>Guthaben und Transaktionen</h3><p>Freies und gestaktes Guthaben, der Gesamtwert in Euro und Dollar und die letzte ein- und ausgehende Zahlung mit Link zum Explorer.</p></article>
     <article><h3>IOTA-Preis</h3><p>Preis in Euro und Dollar und die Änderung in 24 Stunden, alle 5 Minuten aktualisiert. Preisdaten von <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
   </div>
 </section>
@@ -80,7 +80,7 @@
 <section class="band soft" id="einblick">
   <h2>So sieht es in Home Assistant aus</h2>
   <div class="shots">
-    <figure><a href="screenshot-integration.png"><img src="screenshot-integration.png" width="900" height="1501" loading="lazy" alt="Integration IOTAppuHASS in Home Assistant mit zwei Wallets und je 40 Entitäten"></a><figcaption><b>Mehrere Wallets</b>Jede Wallet hat eigene Einstellungen, eigene Timer und 40 Entitäten.</figcaption></figure>
+    <figure><a href="screenshot-integration.png"><img src="screenshot-integration.png" width="900" height="1501" loading="lazy" alt="Integration IOTAppuHASS in Home Assistant mit zwei Wallets und je 40 Entitäten"></a><figcaption><b>Mehrere Wallets</b>Jede Wallet hat eigene Einstellungen, eigene Timer und einen eigenen QR-Code.</figcaption></figure>
     <figure><a href="screenshot-werte.png"><img src="screenshot-werte.png" width="900" height="1814" loading="lazy" alt="Werte einer Wallet: Einnahmen, Guthaben, IOTA-Preis, letzte Transaktionen und laufender Timer"></a><figcaption><b>Alle Werte auf einen Blick</b>Einnahmen, Guthaben, Preis und Transaktionen. Timer 1 läuft hier gerade nach einer Testzahlung über 1 IOTA.</figcaption></figure>
   </div>
 </section>
@@ -119,33 +119,19 @@
 </section>
 
 <section class="band" id="beispiele">
-  <h2>Automationen zum Kopieren</h2>
-  <p>Die Entitäts-IDs durch deine eigenen ersetzen.</p>
+  <h2>Automationen fertig zum Übernehmen</h2>
   <div class="two">
-    <div><h3>Steckdose für die bezahlte Zeit</h3><pre id="y1" tabindex="0">alias: IOTAppuHASS Steckdose nach Zahlung
-description: Schaltet die Steckdose ein, solange Timer 1 läuft.
-triggers:
-  - trigger: state
-    entity_id: binary_sensor.iotappuhass_timer_1  # eigene Entitäts-ID eintragen
-    to: ["on", "off"]
-  - trigger: homeassistant  # falls der Timer während eines Neustarts begann oder endete
-    event: start
-actions:
-  - if:
-      - condition: state
-        entity_id: binary_sensor.iotappuhass_timer_1
-        state: "on"
-    then:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.steckdose
-    else:
-      - action: switch.turn_off
-        target:
-          entity_id: switch.steckdose
-mode: queued
-</pre><button class="btn" type="button" data-copy="y1">Kopieren</button></div>
-    <div><h3>Nachricht bei jeder Zahlung</h3><pre id="y2" tabindex="0">alias: IOTAppuHASS Zahlung melden
+    <div><h3>Gerät für die bezahlte Zeit einschalten</h3>
+      <p>Dafür gibt es eine fertige Vorlage, ganz ohne YAML. Das Gerät ist an, solange der Timer läuft, und geht danach aus. Das klappt auch über einen Neustart hinweg.</p>
+      <ol class="short">
+        <li><b>Vorlage importieren</b>Auf den Knopf klicken und in Home Assistant bestätigen.</li>
+        <li><b>Automation erstellen</b>Timer 1 und deine Steckdose oder Lampe auswählen.</li>
+        <li><b>Speichern</b>Auf Wunsch vorher noch eine Nachricht beim Start oder Ende ergänzen.</li>
+      </ol>
+      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fgeraet_nach_zahlung.yaml">Vorlage importieren</a><button class="btn plain" type="button" data-copy="bp">Link kopieren</button></p>
+      <p class="fine">Falls der Knopf nicht geht: In Home Assistant unter Automationen &amp; Szenen, Blueprints, „Blueprint importieren“ diesen Link einfügen: <span id="bp" class="long">https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml</span></p>
+    </div>
+    <div><h3>Nachricht bei jeder Zahlung</h3><p>Zum Kopieren in eine neue Automation („Als YAML bearbeiten“). Die Entitäts-ID durch deine eigene ersetzen.</p><pre id="y1" tabindex="0">alias: IOTAppuHASS Zahlung melden
 description: Meldet jede eingegangene Zahlung mit Betrag und Wert.
 triggers:
   - trigger: event.received
@@ -166,7 +152,7 @@ actions:
         {% endif %}
 mode: queued
 max: 50
-</pre><button class="btn" type="button" data-copy="y2">Kopieren</button></div>
+</pre><button class="btn" type="button" data-copy="y1">Kopieren</button></div>
   </div>
 </section>
 </main>
