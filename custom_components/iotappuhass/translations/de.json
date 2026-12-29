@@ -3,29 +3,32 @@
     "step": {
       "user": {
         "title": "IOTAppuHASS hinzufügen",
-        "description": "Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
+        "description": "IOTA- und Sui-Adressen sehen gleich aus. Wähle deshalb das Netzwerk, auf dem deine Wallet liegt. Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
         "data": {
-          "address": "Wallet-Adresse oder IOTA-Name",
+          "network": "Netzwerk",
+          "address": "Wallet-Adresse oder Wallet-Name",
           "name": "Name"
         },
         "data_description": {
-          "address": "IOTA-L1-Adresse (0x gefolgt von 64 Zeichen) oder IOTA-Name, zum Beispiel name.iota oder @name.",
+          "network": "Lässt sich später nicht ändern. Zahlungen auf dem anderen Netzwerk werden nicht erkannt.",
+          "address": "L1-Adresse (0x gefolgt von 64 Zeichen) oder Name im gewählten Netzwerk, zum Beispiel name.iota, name.sui oder @name.",
           "name": "Optional, zum Beispiel „Sparwallet“."
         }
       },
       "confirm": {
         "title": "Wallet bestätigen",
-        "description": "**{iota_name}** gehört zu dieser Adresse:\n\n`{address}`\n\nBitte vergleiche sie mit der Adresse in deiner Wallet. Gespeichert wird nur die Adresse. Zeigt der Name später auf eine andere Wallet, ändert sich hier nichts."
+        "description": "**{wallet_name}** gehört im Netzwerk **{network}** zu dieser Adresse:\n\n`{address}`\n\nBitte vergleiche sie mit der Adresse in deiner Wallet. Gespeichert wird nur die Adresse. Zeigt der Name später auf eine andere Wallet, ändert sich hier nichts."
       }
     },
     "error": {
-      "invalid_address": "Das ist weder eine gültige IOTA-L1-Adresse (0x gefolgt von 64 Zeichen) noch ein IOTA-Name (name.iota oder @name).",
-      "invalid_name": "Das ist kein gültiger IOTA-Name. Erlaubt sind Buchstaben von a bis z, Ziffern und Bindestriche, zum Beispiel mein-name.iota.",
-      "name_not_found": "Diesen IOTA-Namen gibt es nicht oder er ist abgelaufen.",
-      "name_without_address": "Mit diesem IOTA-Namen ist keine Adresse verknüpft. Verknüpfe ihn zuerst mit deiner Wallet oder trage die Adresse direkt ein.",
+      "invalid_address": "Das ist weder eine gültige L1-Adresse (0x gefolgt von 64 Zeichen) noch ein Name im gewählten Netzwerk (name.iota, name.sui oder @name).",
+      "invalid_name": "Das ist kein gültiger Name. Erlaubt sind Buchstaben von a bis z, Ziffern und Bindestriche, zum Beispiel mein-name.iota oder mein-name.sui.",
+      "other_network": "Dieser Name gehört zu einem anderen Netzwerk. Wähle oben das passende Netzwerk.",
+      "name_not_found": "Diesen Namen gibt es im gewählten Netzwerk nicht oder er ist abgelaufen.",
+      "name_without_address": "Mit diesem Namen ist keine Adresse verknüpft. Verknüpfe ihn zuerst mit deiner Wallet oder trage die Adresse direkt ein.",
       "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTA-Wallet verwenden.",
-      "evm_address": "Das ist eine IOTA-EVM-Adresse (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
-      "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet."
+      "evm_address": "Das ist eine EVM-Adresse, zum Beispiel von IOTA EVM (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
+      "cannot_connect": "Der Node des Netzwerks ist nicht erreichbar oder antwortet nicht wie erwartet."
     },
     "abort": {
       "already_configured": "Diese Wallet ist bereits eingerichtet."
@@ -44,17 +47,19 @@
           "timer_mode": "Zahlung bei laufendem Timer",
           "scan_interval": "Abfrageintervall",
           "incoming_hold": "Dauer „Transaktion eingehend“",
-          "node_url": "Node-URL"
+          "node_url": "Node-URL",
+          "qr_name": "Name auf dem QR-Code"
         },
         "data_description": {
-          "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen IOTA-Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
+          "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
           "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
-          "time_per_iota": "Mehr oder weniger IOTA ergeben anteilig mehr oder weniger Laufzeit.",
+          "time_per_iota": "Ein höherer oder niedrigerer Betrag ergibt anteilig mehr oder weniger Laufzeit.",
           "minimum_amount": "Kleinere Zahlungen starten keinen Timer. In der oben gewählten Währung, 0 schaltet den Mindestbetrag aus.",
           "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
           "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
-          "node_url": "JSON-RPC-Adresse eines IOTA-L1-Nodes."
+          "node_url": "Bei IOTA die JSON-RPC-Adresse eines L1-Nodes, bei Sui die Adresse eines GraphQL-Dienstes.",
+          "qr_name": "Optional, zum Beispiel „Wallbox Carport“, höchstens 60 Zeichen. Steht im Klartext über dem QR-Code. Das Netzwerk steht immer darunter."
         },
         "sections": {
           "timer_names": {
@@ -78,8 +83,10 @@
     },
     "error": {
       "invalid_url": "Bitte eine vollständige http(s)-Adresse eingeben.",
-      "cannot_connect": "Der IOTA-Node ist nicht erreichbar oder antwortet nicht wie erwartet.",
-      "invalid_timer_names": "Jeder Timer braucht einen eigenen Namen."
+      "cannot_connect": "Der Node ist nicht erreichbar oder antwortet nicht wie erwartet.",
+      "invalid_timer_names": "Jeder Timer braucht einen eigenen Namen.",
+      "qr_name_too_long": "Der Name darf höchstens 60 Zeichen lang sein.",
+      "invalid_qr_name": "Der Name enthält Zeichen, die auf dem QR-Code nicht dargestellt werden können, zum Beispiel Emojis."
     }
   },
   "entity": {
@@ -97,7 +104,7 @@
             "name": "Gesamtdauer (Sekunden)"
           },
           "amount": {
-            "name": "Bezahlt (IOTA)"
+            "name": "Bezahlter Betrag"
           }
         }
       }
@@ -112,7 +119,10 @@
             }
           },
           "amount": {
-            "name": "Betrag (IOTA)"
+            "name": "Betrag"
+          },
+          "coin": {
+            "name": "Währung"
           },
           "value_eur": {
             "name": "Wert in Euro"
@@ -144,6 +154,12 @@
         "state_attributes": {
           "address": {
             "name": "Adresse"
+          },
+          "network": {
+            "name": "Netzwerk"
+          },
+          "qr_name": {
+            "name": "Name auf dem QR-Code"
           }
         }
       }
@@ -213,13 +229,13 @@
         "name": "{timer} Ende"
       },
       "price_eur": {
-        "name": "IOTA-Preis in Euro"
+        "name": "{coin}-Preis in Euro"
       },
       "price_usd": {
-        "name": "IOTA-Preis in Dollar"
+        "name": "{coin}-Preis in Dollar"
       },
       "price_change_24h": {
-        "name": "IOTA-Preis Änderung 24 h"
+        "name": "{coin}-Preis Änderung 24 h"
       },
       "value_eur": {
         "name": "Wert in Euro"
@@ -228,7 +244,7 @@
         "name": "Wert in Dollar"
       },
       "income_day_iota": {
-        "name": "Einnahmen heute in IOTA"
+        "name": "Einnahmen heute in {coin}"
       },
       "income_day_eur": {
         "name": "Einnahmen heute in Euro"
@@ -237,7 +253,7 @@
         "name": "Einnahmen heute in Dollar"
       },
       "income_month_iota": {
-        "name": "Einnahmen dieser Monat in IOTA"
+        "name": "Einnahmen dieser Monat in {coin}"
       },
       "income_month_eur": {
         "name": "Einnahmen dieser Monat in Euro"
@@ -246,7 +262,7 @@
         "name": "Einnahmen dieser Monat in Dollar"
       },
       "income_year_iota": {
-        "name": "Einnahmen dieses Jahr in IOTA"
+        "name": "Einnahmen dieses Jahr in {coin}"
       },
       "income_year_eur": {
         "name": "Einnahmen dieses Jahr in Euro"
@@ -261,7 +277,8 @@
       "options": {
         "iota": "IOTA (feste Menge)",
         "eur": "Euro (€)",
-        "usd": "US-Dollar ($)"
+        "usd": "US-Dollar ($)",
+        "sui": "SUI (feste Menge)"
       }
     },
     "time_unit": {
@@ -275,6 +292,12 @@
       "options": {
         "add": "Zeit zum laufenden Timer addieren",
         "parallel": "Weiteren Timer mit anderem Namen starten"
+      }
+    },
+    "network": {
+      "options": {
+        "iota": "IOTA",
+        "sui": "Sui"
       }
     }
   }

@@ -11,13 +11,16 @@ from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .api import Transaction
-from .const import CONF_TIMER_NAMES, DEFAULT_TIMER_NAMES, DOMAIN, EXPLORER_TX_URL
+from .client import Transaction
+from .const import CONF_TIMER_NAMES, DEFAULT_TIMER_NAMES, DOMAIN
 from .coordinator import IotappuhassCoordinator
+from .networks import Network
 from .timers import Timer
 
 
-def transaction_attributes(transaction: Transaction | None) -> dict[str, Any] | None:
+def transaction_attributes(
+    transaction: Transaction | None, network: Network
+) -> dict[str, Any] | None:
     """Describe a transaction."""
     if transaction is None:
         return None
@@ -25,7 +28,7 @@ def transaction_attributes(transaction: Transaction | None) -> dict[str, Any] | 
         "timestamp": transaction.timestamp,
         "counterparties": list(transaction.counterparties),
         "digest": transaction.digest,
-        "explorer_url": EXPLORER_TX_URL.format(digest=transaction.digest),
+        "explorer_url": network.explorer_url(transaction.digest),
     }
     if transaction.fee is not None:
         attributes["fee"] = float(transaction.fee)
@@ -42,11 +45,12 @@ class IotappuhassEntity(CoordinatorEntity[IotappuhassCoordinator]):
         """Initialize the entity."""
         super().__init__(coordinator)
         self._attr_translation_key = key
-        self._attr_unique_id = f"{coordinator.address}_{key}"
+        self._attr_translation_placeholders = {"coin": coordinator.network.coin}
+        self._attr_unique_id = f"{coordinator.wallet_id}_{key}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.address)},
+            identifiers={(DOMAIN, coordinator.wallet_id)},
             name=coordinator.config_entry.title,
-            manufacturer="IOTA",
+            manufacturer=coordinator.network.name,
             model="L1 Wallet",
             entry_type=DeviceEntryType.SERVICE,
         )
@@ -108,7 +112,7 @@ class TimerEntity(ExpiringEntity):
         key = f"timer_{index + 1}"
         super().__init__(coordinator, translation_key)
         self._index = index
-        self._attr_unique_id = f"{coordinator.address}_{translation_key}_{index + 1}"
+        self._attr_unique_id = f"{coordinator.wallet_id}_{translation_key}_{index + 1}"
         names = coordinator.config_entry.options.get(CONF_TIMER_NAMES, {})
         self._attr_translation_placeholders = {
             "timer": names.get(key) or DEFAULT_TIMER_NAMES[key]

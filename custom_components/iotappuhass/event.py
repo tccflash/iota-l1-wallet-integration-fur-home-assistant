@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.start import async_at_started
 
-from .const import EVENT_PAYMENT, EXPLORER_TX_URL
+from .const import EVENT_PAYMENT
 from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
 from .entity import IotappuhassEntity
 from .price import ATTRIBUTION
@@ -68,14 +68,15 @@ class PaymentEvent(IotappuhassEntity, EventEntity):
                 EVENT_PAYMENT,
                 {
                     "amount": float(amount),
+                    "coin": self.coordinator.network.coin,
                     "value_eur": float(amount * price.eur) if price else None,
                     "value_usd": float(amount * price.usd) if price else None,
                     "below_minimum": payment.below_minimum,
                     "sender": payment.transaction.counterparties[0],
                     "timestamp": payment.transaction.timestamp.isoformat(),
                     "digest": payment.transaction.digest,
-                    "explorer_url": EXPLORER_TX_URL.format(
-                        digest=payment.transaction.digest
+                    "explorer_url": self.coordinator.network.explorer_url(
+                        payment.transaction.digest
                     ),
                 },
             )

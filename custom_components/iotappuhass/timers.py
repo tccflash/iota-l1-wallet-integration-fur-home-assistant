@@ -1,4 +1,4 @@
-"""Turn received IOTA into running time."""
+"""Turn received coins into running time."""
 
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ from .const import (
     CONF_TIME_PER_IOTA,
     CONF_TIME_UNIT,
     CONF_TIMER_MODE,
-    CURRENCY_IOTA,
+    CURRENCY_EUR,
+    CURRENCY_USD,
     DEFAULT_MINIMUM,
     DEFAULT_RATE_AMOUNT,
-    DEFAULT_RATE_CURRENCY,
     DEFAULT_TIME_PER_IOTA,
     DEFAULT_TIME_UNIT,
     DEFAULT_TIMER_MODE,
@@ -77,11 +77,11 @@ NO_TIMERS: Timers = (None,) * TIMER_COUNT
 
 def needs_price(options: Mapping[str, Any]) -> bool:
     """Return whether the running time depends on the market price."""
-    return options.get(CONF_RATE_CURRENCY, DEFAULT_RATE_CURRENCY) != CURRENCY_IOTA
+    return options.get(CONF_RATE_CURRENCY) in (CURRENCY_EUR, CURRENCY_USD)
 
 
-def seconds_per_iota(options: Mapping[str, Any], price: Price | None) -> Decimal | None:
-    """Return the running time one IOTA buys, or None if the price is missing."""
+def seconds_per_coin(options: Mapping[str, Any], price: Price | None) -> Decimal | None:
+    """Return the running time one coin buys, or None if the price is missing."""
     seconds = Decimal(str(options.get(CONF_TIME_PER_IOTA, DEFAULT_TIME_PER_IOTA)))
     seconds *= _SECONDS[options.get(CONF_TIME_UNIT, DEFAULT_TIME_UNIT)]
     seconds /= Decimal(str(options.get(CONF_RATE_AMOUNT, DEFAULT_RATE_AMOUNT)))
@@ -113,7 +113,7 @@ def add_payment(
     options: Mapping[str, Any],
     now: datetime,
 ) -> Timers:
-    """Return the timers after a payment, with `rate` in seconds per IOTA."""
+    """Return the timers after a payment, with `rate` in seconds per coin."""
     seconds = min(amount * rate, Decimal(MAX_REMAINING.total_seconds()))
     duration = timedelta(seconds=float(seconds))
     running = {

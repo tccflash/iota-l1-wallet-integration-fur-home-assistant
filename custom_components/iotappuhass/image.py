@@ -3,16 +3,16 @@
 from __future__ import annotations
 
 from functools import cached_property
-from io import BytesIO
 from typing import Any
 
 from homeassistant.components.image import ImageEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-import segno
 
+from .const import CONF_QR_NAME
 from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator
 from .entity import IotappuhassEntity
+from .qr import draw
 
 PARALLEL_UPDATES = 0
 
@@ -29,8 +29,9 @@ async def async_setup_entry(
 class AddressQrCode(IotappuhassEntity, ImageEntity):
     """The address as a QR code to pay to.
 
-    Only the address, exactly as the official IOTA wallet shows it: there is no
-    common format that includes an amount.
+    The code holds only the address, exactly as the official IOTA wallet shows it:
+    there is no common format that includes an amount. Addresses look the same on all
+    networks, so the network is written below.
     """
 
     _attr_content_type = "image/png"
@@ -41,8 +42,14 @@ class AddressQrCode(IotappuhassEntity, ImageEntity):
         """Initialize the image."""
         IotappuhassEntity.__init__(self, coordinator, "qr_code")
         ImageEntity.__init__(self, hass)
-        # The picture never changes, so neither should the state after a restart.
-        self._attr_image_last_updated = coordinator.config_entry.created_at
+        # Only new settings change the picture. A restart does not, so the state must
+        # stay the same then.
+        self._attr_image_last_updated = coordinator.config_entry.modified_at
+        self._name: str = coordinator.config_entry.options.get(CONF_QR_NAME, "")
+        german = hass.config.language.startswith("de")
+        self._network_label = (
+            f"{'Netzwerk' if german else 'Network'}: {coordinator.network.name}"
+        )
 
     @property
     def available(self) -> bool:
@@ -51,16 +58,16 @@ class AddressQrCode(IotappuhassEntity, ImageEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        """Return the address, to compare or show it."""
-        return {"address": self.coordinator.address}
+        """Return what the picture shows, to compare it."""
+        return {
+            "address": self.coordinator.address,
+            "network": self.coordinator.network.name,
+            "qr_name": self._name or None,
+        }
 
     @cached_property
     def _png(self) -> bytes:
-        png = BytesIO()
-        segno.make(self.coordinator.address, error="m", micro=False).save(
-            png, kind="png", scale=20, border=4
-        )
-        return png.getvalue()
+        return draw(self.coordinator.address, self._name, self._network_label)
 
     def image(self) -> bytes:
         """Return the picture."""

@@ -16,18 +16,18 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import Direction, IotaApiError, IotaClient, StakeSummary, Transaction
+from .client import Direction, NodeError, StakeSummary, Transaction
 from .const import (
     CONF_ADDRESS,
     CONF_INCOMING_HOLD,
     CONF_NODE_URL,
     CONF_SCAN_INTERVAL,
     DEFAULT_INCOMING_HOLD,
-    DEFAULT_NODE_URL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
 from .income import Income, Period, Totals, add_income
+from .networks import network_of
 from .price import Price, price_coordinator
 from .timers import (
     NO_TIMERS,
@@ -35,7 +35,7 @@ from .timers import (
     Timers,
     add_payment,
     is_below_minimum,
-    seconds_per_iota,
+    seconds_per_coin,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -154,11 +154,14 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             ),
         )
         self.address: str = entry.data[CONF_ADDRESS]
+        self.network = network_of(entry.data)
+        self.wallet_id = self.network.wallet_id(self.address)
         self._hold = timedelta(
             seconds=options.get(CONF_INCOMING_HOLD, DEFAULT_INCOMING_HOLD)
         )
-        self._client = IotaClient(
-            async_get_clientsession(hass), options.get(CONF_NODE_URL, DEFAULT_NODE_URL)
+        self._client = self.network.client(
+            async_get_clientsession(hass),
+            options.get(CONF_NODE_URL, self.network.node_url),
         )
         self._store = wallet_store(hass, entry.entry_id)
         # None until the wallet was read once: what it holds then is no new payment.
@@ -170,7 +173,12 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         # Time and amount of payments not yet counted in euro and dollar, because
         # the price is missing.
         self._unvalued: tuple[tuple[datetime, Decimal], ...] = ()
-        self.price = price_coordinator(hass)
+        self.prices = price_coordinator(hass)
+
+    @property
+    def price(self) -> Price | None:
+        """Return the price of the wallet's coin, or None if it is not known."""
+        return self.prices.get(self.network.key)
 
     async def _async_setup(self) -> None:
         """Load progress and timers."""
@@ -196,20 +204,20 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
     def async_follow_price(self) -> None:
         """Keep the price up to date: any payment is valued when it arrives."""
         self.config_entry.async_on_unload(
-            self.price.async_add_listener(self._price_updated)
+            self.prices.async_add_listener(self._price_updated)
         )
 
     @callback
     def _price_updated(self) -> None:
-        if (self._waiting or self._unvalued) and self.price.price:
+        if (self._waiting or self._unvalued) and self.price:
             self.config_entry.async_create_task(
                 self.hass, self.async_request_refresh(), "process waiting payments"
             )
 
     def _start_timers(self, now: datetime) -> None:
         """Turn the waiting payments into running time if possible."""
-        options, price = self.config_entry.options, self.price.price
-        rate = seconds_per_iota(options, price)
+        options, price = self.config_entry.options, self.price
+        rate = seconds_per_coin(options, price)
         if rate is None:
             return
         for amount in self._waiting:
@@ -219,7 +227,7 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
 
     def _value_income(self) -> None:
         """Count waiting payments in euro and dollar if possible."""
-        if (price := self.price.price) is None:
+        if (price := self.price) is None:
             return
         for when, amount in self._unvalued:
             self._income = add_income(
@@ -300,13 +308,13 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 self._scan(Direction.OUTGOING),
                 self._scan(Direction.INCOMING),
             )
-        except IotaApiError as err:
-            raise UpdateFailed(f"IOTA node error: {err}") from err
+        except NodeError as err:
+            raise UpdateFailed(f"{self.network.name} node error: {err}") from err
 
         # From here on nothing can fail halfway: payments, timers, income and progress
         # are stored together, so that each payment counts exactly once.
         now = dt_util.utcnow()
-        price = self.price.price
+        price = self.price
         incoming_until = self.data.incoming_until if self.data else None
         if self._progress is None:
             payments = []
@@ -316,7 +324,7 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             self._unvalued += tuple((p.timestamp, p.amount) for p in payments)
             for payment in payments:
                 self._income = add_income(
-                    self._income, payment.timestamp, iota=payment.amount
+                    self._income, payment.timestamp, coins=payment.amount
                 )
         elif self.data is None and incoming.last:
             # First update after a start: only a recent payment counts.
@@ -328,8 +336,9 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             self._start_timers(now)
             if payments and self._waiting:
                 _LOGGER.warning(
-                    "Payment received, but the IOTA price is unknown. "
-                    "The timer starts once it is available"
+                    "Payment received, but the %s price is unknown. "
+                    "The timer starts once it is available",
+                    self.network.coin,
                 )
 
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}

@@ -16,13 +16,13 @@
 
 </div>
 
-Verbindet eine IOTA-L1-Wallet mit Home Assistant: Guthaben, Stake und
-Transaktionen anzeigen, IOTA-Preis und Wallet-Wert in Euro und Dollar verfolgen,
+Verbindet Wallets auf **IOTA** und **Sui** mit Home Assistant: Guthaben, Stake und
+Transaktionen anzeigen, Preis und Wallet-Wert in Euro und Dollar verfolgen,
 Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
 Ein QR-Code zum Bezahlen und eine fertige Automations-Vorlage sind dabei.
 
-Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein IOTA-Name wie
-`name.iota`. IOTAppuHASS liest nur;
+Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein Name wie
+`name.iota` oder `name.sui`. IOTAppuHASS liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
 
 ## Installation
@@ -46,8 +46,9 @@ Home Assistant beim Hinzufügen dazu auf.
    ersten Mal erscheint ein Risikohinweis: lesen und bestätigen.
 5. Home Assistant neu starten.
 6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **IOTAppuHASS**.
-7. Die öffentliche Wallet-Adresse oder den [IOTA-Namen](#iota-name) eintragen. Niemals Seed-Phrase oder privaten
-   Schlüssel eingeben.
+7. Das [Netzwerk](#iota-oder-sui) wählen und die öffentliche Wallet-Adresse oder den
+   [Namen](#iota-name-und-sui-name) eintragen. Niemals Seed-Phrase oder privaten Schlüssel
+   eingeben.
 
 **Updates** zeigt der Marketplace an. Nach dem Aktualisieren Home Assistant neu
 starten. Vorher empfiehlt sich ein Backup.
@@ -68,10 +69,25 @@ herunterladen und mit Schritt 5 weitermachen.
    kopieren.
 3. Home Assistant neu starten und mit Schritt 6 oben weitermachen.
 
-### IOTA-Name
+### IOTA oder Sui
 
-Statt der Adresse geht auch ein IOTA-Name: `name.iota` oder kurz `@name`, ebenso
-Unternamen wie `kasse.name.iota` oder `kasse@name`. Groß- und Kleinschreibung ist egal.
+Beim Hinzufügen wird das Netzwerk gewählt. Alle Funktionen gibt es für beide, mit zwei
+kleinen Ausnahmen: Für Sui werden keine geschätzten Belohnungen und keine zeitgesperrten
+Coins angezeigt.
+
+- **IOTA- und Sui-Adressen sehen gleich aus.** IOTAppuHASS kann das Netzwerk deshalb nicht
+  selbst erkennen. Bei einer falschen Wahl werden Zahlungen nicht bemerkt.
+- Das Netzwerk lässt sich später nicht ändern. Dafür die Wallet neu hinzufügen.
+- Dieselbe Adresse kann einmal für IOTA und einmal für Sui eingerichtet werden.
+- Jede Wallet wird für sich abgefragt. Ist ein Netzwerk nicht erreichbar, laufen die
+  Wallets auf dem anderen weiter.
+- Wallets aus Versionen vor 0.7.0 bleiben IOTA-Wallets. Es ist nichts zu tun.
+
+### IOTA-Name und Sui-Name
+
+Statt der Adresse geht auch ein Name: `name.iota` oder `name.sui`, kurz `@name`, ebenso
+Unternamen wie `kasse.name.iota` oder `kasse@name`. Die Kurzform gilt für das gewählte
+Netzwerk. Groß- und Kleinschreibung ist egal.
 
 - Vor dem Speichern zeigt IOTAppuHASS die gefundene Adresse. Bitte mit der Wallet
   vergleichen, denn ein Tippfehler kann zu einer fremden Wallet führen.
@@ -82,9 +98,12 @@ Unternamen wie `kasse.name.iota` oder `kasse@name`. Groß- und Kleinschreibung i
 
 ### Mehrere Wallets
 
-Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
+Mehrere Wallets sind möglich, auch IOTA und Sui gemischt. Jede hat eigene Einstellungen
+und eigene Timer.
 
 ## Entitäten
+
+Bei einer Sui-Wallet steht überall SUI statt IOTA, zum Beispiel „SUI-Preis in Euro“.
 
 | Entität | Wert | Attribute |
 |---|---|---|
@@ -96,9 +115,9 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
 | IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
 | IOTA-Preis Änderung 24 h | Prozent, bezogen auf den Euro-Preis | – |
 | Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis | – |
-| Zahlung | Ereignis, eines je Zahlung | Betrag, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
+| Zahlung | Ereignis, eines je Zahlung | Betrag, Währung, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
-| QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse |
+| QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse, Netzwerk, Name auf dem QR-Code |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
@@ -108,14 +127,28 @@ Mehrere Wallets sind möglich. Jede hat eigene Einstellungen und eigene Timer.
   <img src="docs/screenshot-werte.png" alt="Werte einer Wallet mit laufendem Timer" width="320">
 </p>
 
-IOTA-Beträge werden mit 4 Nachkommastellen angezeigt. Gespeichert und gerechnet wird
+Beträge in IOTA und SUI werden mit 4 Nachkommastellen angezeigt. Gespeichert und gerechnet wird
 immer genau. Mehr oder weniger Stellen lassen sich in den Einstellungen der jeweiligen
 Entität wählen.
 
 ## QR-Code zum Bezahlen
 
-Jede Wallet hat ein Bild **QR-Code zum Bezahlen**. Es enthält nur die öffentliche Adresse,
-genau so wie der QR-Code in der offiziellen IOTA-Wallet.
+Jede Wallet hat ein Bild **QR-Code zum Bezahlen**. Der Code enthält nur die öffentliche
+Adresse, genau so wie der QR-Code in der offiziellen IOTA-Wallet.
+
+<p align="center">
+  <img src="docs/qr-iota.png" alt="QR-Code mit dem Namen Wallbox Carport und dem Netzwerk IOTA" width="220">
+  &nbsp;
+  <img src="docs/qr-sui.png" alt="QR-Code mit dem Namen Wallbox Carport und dem Netzwerk Sui" width="220">
+</p>
+
+(Beispielbilder: Statt einer Wallet-Adresse führen sie zur Webseite.)
+
+- **Unter dem Code steht immer das Netzwerk**, automatisch passend zur Wallet. So ist klar,
+  ob mit IOTA oder Sui bezahlt wird.
+- **Über dem Code steht auf Wunsch ein Name**, zum Beispiel „Wallbox Carport“:
+  Geräte & Dienste → IOTAppuHASS → **Konfigurieren** → **Name auf dem QR-Code**. Höchstens
+  60 Zeichen, ohne Emojis. Leer lassen heißt: kein Name.
 
 **Im Dashboard:** Karte hinzufügen → **Bild-Entität** → „QR-Code zum Bezahlen“ wählen. Oder
 als YAML:
@@ -133,10 +166,12 @@ drucken. Den weißen Rand nicht abschneiden, sonst lässt sich der Code schlecht
 Gut zu wissen:
 
 - Den Betrag gibt der Zahlende in seiner Wallet ein. Einen gemeinsamen Standard für
-  QR-Codes mit Betrag gibt es bei IOTA bisher nicht. Den Preis am besten daneben schreiben.
+  QR-Codes mit Betrag gibt es bisher nicht. Den Preis am besten daneben schreiben.
 - Den ausgedruckten Code vor dem Aushängen einmal mit der eigenen Wallet scannen, die
   Adresse vergleichen und einen kleinen Betrag senden. Nicht jede Wallet kann QR-Codes
   scannen.
+- Wer den falschen Coin an die Adresse sendet, startet keinen Timer. Deshalb das Netzwerk
+  auf dem Ausdruck nicht abschneiden.
 - An öffentlichen Orten ab und zu prüfen, ob jemand den Code überklebt hat.
 - Wer die Adresse kennt, kann Guthaben und Zahlungen der Wallet öffentlich einsehen.
 
@@ -146,30 +181,33 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Timer auslösen nach | IOTA | IOTA, Euro oder US-Dollar |
+| Timer auslösen nach | IOTA oder SUI | Coin der Wallet, Euro oder US-Dollar |
 | Betrag in dieser Währung | 1 | Zahl, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
 | Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
 | Mindestbetrag (0 = aus) | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
 | Timer-Namen | Timer 1 … Timer 10 | frei wählbar, aber alle verschieden |
+| Name auf dem QR-Code | leer | steht im Klartext über dem [QR-Code](#qr-code-zum-bezahlen) |
 | Abfrageintervall | 60 s | 10 bis 3600 s |
 | Dauer „Transaktion eingehend“ | 300 s | so lange bleibt der Sensor an |
-| Node-URL | `https://api.mainnet.iota.cafe` | JSON-RPC-Adresse des Nodes |
+| Node-URL bei IOTA | `https://api.mainnet.iota.cafe` | JSON-RPC-Adresse des Nodes |
+| Node-URL bei Sui | `https://graphql.mainnet.sui.io/graphql` | Adresse des GraphQL-Dienstes |
 
 ### Timer
 
-**Timer auslösen nach** legt fest, ob die Menge an IOTA zählt oder ihr Wert in Euro
+**Timer auslösen nach** legt fest, ob die Menge an IOTA oder SUI zählt oder ihr Wert in Euro
 oder Dollar. Betrag und Laufzeit bestimmen, wie lange der Timer läuft. Andere Beträge
 ergeben anteilig mehr oder weniger.
 
 | Auslösen nach | Betrag | Laufzeit | Einheit | Ergebnis |
 |---|---|---|---|---|
 | IOTA | 1 | 500 | Millisekunden | 200 IOTA ergeben 100 Sekunden |
+| SUI | 1 | 30 | Minuten | 0,5 SUI ergeben 15 Minuten |
 | Euro | 0,10 | 10 | Minuten | Zahlung im Wert von 0,05 € ergibt 5 Minuten |
 
 Bei Euro und Dollar gilt der Preis in dem Moment, in dem Home Assistant die Zahlung
-verarbeitet. Bezahlt wird weiterhin in IOTA.
+verarbeitet. Bezahlt wird weiterhin in IOTA oder SUI.
 
 - **Zeit addieren:** Es läuft immer nur Timer 1. Jede weitere Zahlung verlängert ihn.
 - **Weiteren Timer starten:** Jede Zahlung startet den ersten freien Timer. Laufen
@@ -192,7 +230,7 @@ Gut zu wissen:
   Mindestbetrag etwas niedriger als den Preis wählen, weil sich der Kurs zwischen
   Bezahlen und Eingang ändern kann.
 - Ein umbenannter Timer behält seine Entitäts-ID.
-- Auch kleine Beträge wie 0,0001 IOTA lösen einen Timer aus. Er läuft mindestens eine
+- Auch kleine Beträge wie 0,0001 IOTA oder SUI lösen einen Timer aus. Er läuft mindestens eine
   Sekunde, damit Automationen ihn bemerken. Ein laufender Timer wird genau um die
   bezahlte Zeit verlängert. Sollen kleine Beträge nichts auslösen, einen Mindestbetrag
   einstellen.
@@ -223,9 +261,13 @@ Aktionen** lässt sich zum Beispiel eine Nachricht beim Start oder Ende ergänze
 - Wird ein Gerät zwischendurch von Hand geschaltet, greift die Automation nicht ein.
 - Startet oder endet der Timer, während Home Assistant aus ist, werden die Geräte danach
   richtig geschaltet. Die zusätzlichen Aktionen laufen dann nicht.
-- Für mehrere Timer je eine Automation anlegen.
+- **Ein Gerät mit IOTA oder Sui bezahlen:** Bei „Timer“ mehrere auswählen, zum Beispiel
+  Timer 1 der IOTA-Wallet und Timer 1 der Sui-Wallet. Das Gerät geht erst aus, wenn keiner
+  mehr läuft. Die Zeiten laufen gleichzeitig und werden nicht addiert.
+- Für verschiedene Geräte je eine Automation anlegen.
 - Der Marketplace aktualisiert die Vorlage nicht. Bei einer neuen Version die Vorlage in
-  der Blueprint-Liste über das Menü **erneut importieren**.
+  der Blueprint-Liste über das Menü **erneut importieren**. Bestehende Automationen
+  funktionieren danach weiter.
 
 ### Beispiel: Steckdose ohne Vorlage schalten
 
@@ -267,12 +309,12 @@ mode: queued
   Tag, an dem bezahlt wurde.
 - Die Summen sind eine Übersicht und kein Beleg für die Steuer.
 
-### IOTA-Preis
+### Preise
 
 Der Preis kommt alle 5 Minuten von [CoinGecko](https://www.coingecko.com), einmal für
-alle Wallets zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
+alle Wallets und beide Coins zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
 gilt der letzte Preis bis zu 6 Stunden weiter. Danach sind Preis und Wert „nicht
-verfügbar“. Guthaben, Transaktionen und Timer mit Preis in IOTA sind davon nicht
+verfügbar“. Guthaben, Transaktionen und Timer mit Preis in IOTA oder SUI sind davon nicht
 betroffen.
 
 ### Beispiel: Nachricht bei jeder Zahlung
@@ -293,7 +335,7 @@ actions:
       title: Zahlung erhalten
       message: >-
         {% set zahlung = trigger.to_state.attributes %}
-        {{ zahlung.amount }} IOTA
+        {{ zahlung.amount }} {{ zahlung.coin }}
         {% if zahlung.value_eur is not none %}
         ({{ zahlung.value_eur | round(2) }} €)
         {% endif %}
@@ -323,18 +365,19 @@ mode: single
 
 ## Was als Zahlung zählt
 
-- Nur IOTA, das eine andere Adresse gesendet hat. Eigenes Unstaking, andere Token
+- Nur IOTA (bei Sui-Wallets nur SUI), das eine andere Adresse gesendet hat. Eigenes Unstaking, andere Token
   und Gebühren-Rückerstattungen zählen nicht.
 - Staking zählt als abgehend und ist im Attribut „Staking“ markiert.
+- Bei Sui zählt nur direktes Staking. Liquid-Staking-Token werden nicht angezeigt.
 - Zeitgesperrte IOTA, die nicht gestakt sind, werden nicht angezeigt.
-- Der offizielle Node kennt nur etwa die letzten 100 Tage. Ältere Transaktionen
+- Der offizielle IOTA-Node kennt nur etwa die letzten 100 Tage. Ältere Transaktionen
   sind bei der Einrichtung „unbekannt“, ebenso wenn unter den letzten 100 je
   Richtung keine Zahlung ist. Danach merkt sich IOTAppuHASS die jeweils letzte.
 
 ## Datenschutz
 
-Die Adresse wird an den eingestellten Node gesendet, ein IOTA-Name beim Einrichten
-an den offiziellen Node. Der Betreiber sieht damit
+Die Adresse wird an den eingestellten Node ihres Netzwerks gesendet, ein Name beim
+Einrichten an den offiziellen Node. Der Betreiber sieht damit
 Adresse und IP.
 
 Für den Preis wird CoinGecko abgefragt. CoinGecko sieht die IP, aber nicht die
@@ -353,5 +396,6 @@ Ausgenommen sind Logo und Icon in `custom_components/iotappuhass/brand/` und `do
 © 2026 tccflash, alle Rechte vorbehalten. Sie dürfen unverändert als Teil von
 IOTAppuHASS weitergegeben, aber nicht anderweitig verwendet werden.
 
-Die Schrift der Webseite (`docs/archivo.woff2`) ist Archivo unter der
+Die Schrift der Webseite (`docs/archivo.woff2`) und der QR-Codes
+(`custom_components/iotappuhass/fonts/archivo.ttf`) ist Archivo unter der
 [SIL Open Font License](docs/archivo-LICENSE.txt).

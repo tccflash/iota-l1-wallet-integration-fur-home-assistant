@@ -1,4 +1,4 @@
-"""Fixtures: an in-memory IOTA node behind Home Assistant's HTTP mock."""
+"""Fixtures: in-memory IOTA and Sui nodes behind Home Assistant's HTTP mock."""
 
 import json
 import re
@@ -7,12 +7,14 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.iotappuhass.const import DEFAULT_NODE_URL, DOMAIN
+from custom_components.iotappuhass.const import DOMAIN
+from custom_components.iotappuhass.networks import NETWORKS
 from custom_components.iotappuhass.price import PRICE_URL
 
 ME = "0x" + "a1" * 32
 OTHER = "0x" + "b2" * 32
 IOTA = "0x2::iota::IOTA"
+SUI = "0x" + "2".zfill(64) + "::sui::SUI"
 
 
 def tx(digest, sender, changes, *, when=1_700_000_000_000, fee=1_000_000, calls=()):
@@ -100,11 +102,149 @@ class FakeNode:
         }
 
 
+def sui_tx(
+    digest, sender, changes, *, when="2023-11-14T22:13:20Z", sponsor=None, calls=()
+):
+    """Build a transaction as the Sui GraphQL service returns it."""
+    return {
+        "digest": digest,
+        "sender": sender and {"address": sender},
+        "gasInput": {"gasSponsor": sender and {"address": sponsor or sender}},
+        "kind": {
+            "commands": {
+                "nodes": [
+                    {},
+                    *(
+                        {"function": {"name": name, "module": {"name": module}}}
+                        for module, name in calls
+                    ),
+                ]
+            }
+        },
+        "effects": {
+            "timestamp": when,
+            "gasEffects": {
+                "gasSummary": {
+                    "computationCost": 1_000_000,
+                    "storageCost": 2000,
+                    "storageRebate": 2000,
+                }
+            },
+            "balanceChanges": [
+                {
+                    "amount": str(amount),
+                    "coinType": {"repr": coin},
+                    "owner": owner and {"address": owner},
+                }
+                for owner, coin, amount in changes
+            ],
+        },
+    }
+
+
+class FakeSui:
+    """Answers the GraphQL queries the integration uses."""
+
+    def __init__(self):
+        self.balance = "7000000000"
+        self.epoch = 100
+        self.stakes = []  # (principal, activation epoch)
+        self.transactions = []  # newest first
+        self.names = {}
+        self.failing = set()
+        self.requests = []
+
+    async def handle(self, method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import (
+            AiohttpClientMockResponse,
+        )
+
+        request = data if isinstance(data, dict) else json.loads(data)
+        name = re.match(r"query (\w+)", request["query"])[1]
+        self.requests.append(name)
+        if name in self.failing:
+            body = {"data": None, "errors": [{"message": "boom"}]}
+        else:
+            body = {"data": getattr(self, f"on_{name.lower()}")(**request["variables"])}
+        return AiohttpClientMockResponse(method, url, json=body)
+
+    @staticmethod
+    def forward(items, cursor, size=50):
+        start = int(cursor or 0)
+        return {
+            "pageInfo": {
+                "hasNextPage": start + size < len(items),
+                "endCursor": str(start + size),
+            },
+            "nodes": items[start : start + size],
+        }
+
+    def on_name(self, name):
+        if name not in self.names:
+            return {"nameRecord": None}
+        target = self.names[name]
+        return {"nameRecord": {"target": target and {"address": target}}}
+
+    def on_balance(self, address):
+        return {"address": {"balance": {"totalBalance": self.balance}}}
+
+    def on_stakes(self, address, cursor):
+        nodes = [
+            {
+                "contents": {
+                    "json": {"principal": str(p), "stake_activation_epoch": str(e)}
+                }
+            }
+            for p, e in self.stakes
+        ]
+        return {
+            "epoch": {"epochId": self.epoch},
+            "address": {"objects": self.forward(nodes, cursor)},
+        }
+
+    def on_changes(self, digest, cursor):
+        found = next(t for t in self.transactions if t["digest"] == digest)
+        changes = found["effects"]["balanceChanges"]
+        return {
+            "transaction": {
+                "effects": {"balanceChanges": self.forward(changes, cursor)}
+            }
+        }
+
+    def on_transactions(self, filter, size, cursor):
+        ((key, address),) = filter.items()
+        assert key in ("sentAddress", "affectedAddress")
+        found = [
+            t
+            for t in self.transactions
+            if key == "affectedAddress" or t["sender"] == {"address": address}
+        ]
+        start = int(cursor or 0)
+        nodes = []
+        for t in found[start : start + size]:
+            effects = dict(t["effects"])
+            if effects["balanceChanges"] is not None:
+                effects["balanceChanges"] = self.forward(
+                    effects["balanceChanges"], None
+                )
+            nodes.append(t | {"effects": effects})
+        return {
+            "transactions": {
+                "pageInfo": {
+                    "hasPreviousPage": start + size < len(found),
+                    "startCursor": str(start + size),
+                },
+                "nodes": nodes[::-1],
+            }
+        }
+
+
 class FakePrice:
     """Answers price requests."""
 
     def __init__(self):
         self.eur = 0.02
+        self.sui = 0.5
         self.age = 60
         self.status = 200
         self.body = None
@@ -123,7 +263,13 @@ class FakePrice:
                 "usd": 0.025,
                 "usd_24h_change": -1.53,
                 "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
-            }
+            },
+            "sui": {
+                "eur": self.sui,
+                "eur_24h_change": 2.5,
+                "usd": 0.6,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            },
         }
         return AiohttpClientMockResponse(method, url, status=self.status, json=body)
 
@@ -145,7 +291,7 @@ def _custom_integrations(enable_custom_integrations):
 def node(aioclient_mock):
     """Fake node at the default URL."""
     fake = FakeNode()
-    aioclient_mock.post(DEFAULT_NODE_URL, side_effect=fake.handle)
+    aioclient_mock.post(NETWORKS["iota"].node_url, side_effect=fake.handle)
     return fake
 
 
@@ -155,6 +301,28 @@ async def entry(hass):
     await hass.config.async_set_time_zone("UTC")
     entry = MockConfigEntry(
         domain=DOMAIN, title="Wallet", unique_id=ME, data={"address": ME}
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+def sui(aioclient_mock):
+    """Fake Sui service at the default URL."""
+    fake = FakeSui()
+    aioclient_mock.post(NETWORKS["sui"].node_url, side_effect=fake.handle)
+    return fake
+
+
+@pytest.fixture
+async def sui_entry(hass):
+    """Sui wallet entry with the same address, not yet set up."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Sui wallet",
+        unique_id=f"sui_{ME}",
+        data={"network": "sui", "address": ME},
     )
     entry.add_to_hass(hass)
     return entry

@@ -39,7 +39,7 @@ class Totals:
     """What was received in one period."""
 
     start: datetime
-    iota: Decimal = ZERO
+    coins: Decimal = ZERO
     eur: Decimal = ZERO
     usd: Decimal = ZERO
 
@@ -47,7 +47,7 @@ class Totals:
         """Return a storable form."""
         return {
             "start": self.start.isoformat(),
-            "iota": str(self.iota),
+            "iota": str(self.coins),  # stored under this name since 0.4.0
             "eur": str(self.eur),
             "usd": str(self.usd),
         }
@@ -57,7 +57,7 @@ class Totals:
         """Restore the totals."""
         return cls(
             start=datetime.fromisoformat(data["start"]),
-            iota=Decimal(data["iota"]),
+            coins=Decimal(data["iota"]),
             eur=Decimal(data["eur"]),
             usd=Decimal(data["usd"]),
         )
@@ -78,7 +78,7 @@ def add_income(
     income: Income,
     when: datetime,
     *,
-    iota: Decimal = ZERO,
+    coins: Decimal = ZERO,
     eur: Decimal = ZERO,
     usd: Decimal = ZERO,
 ) -> Income:
@@ -91,7 +91,7 @@ def add_income(
         totals = current_totals(income, period, when)
         result[period] = Totals(
             start=totals.start,
-            iota=totals.iota + iota,
+            coins=totals.coins + coins,
             eur=totals.eur + eur,
             usd=totals.usd + usd,
         )

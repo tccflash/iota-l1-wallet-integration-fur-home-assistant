@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IOTAppuHASS für Home Assistant</title>
-<meta name="description" content="IOTAppuHASS verbindet eine IOTA-Wallet mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.">
+<meta name="description" content="IOTAppuHASS verbindet IOTA- und Sui-Wallets mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.">
 <meta property="og:title" content="IOTAppuHASS für Home Assistant">
 <meta property="og:description" content="Zahlung kommt an, Timer läuft, Gerät geht an. Kostenlos und quelloffen.">
 <meta property="og:image" content="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/preview.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css?v=e5e7f908">
+<link rel="stylesheet" href="style.css?v=6951ffe6">
 </head>
 <body>
 <header class="band top">
   <a class="home" href="#start"><img src="icon.png" alt="" width="36" height="36">IOTAppuHASS</a>
-  <nav><a href="#funktionen">Funktionen</a><a href="#einblick">Einblick</a><a href="#timer">Timer</a><a href="#installation">Installation</a><a href="#beispiele">Beispiele</a><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">GitHub</a></nav>
+  <nav><a href="#funktionen">Funktionen</a><a href="#qr">QR-Code</a><a href="#einblick">Einblick</a><a href="#timer">Timer</a><a href="#installation">Installation</a><a href="#beispiele">Beispiele</a><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">GitHub</a></nav>
 </header>
 
 <main>
@@ -22,7 +22,7 @@
   <div>
     <img class="logo" src="logo.png" alt="Logo von IOTAppuHASS" width="168" height="168">
     <h1>Zahlung kommt an,<br>Gerät geht an</h1>
-    <p class="lead">IOTAppuHASS verbindet deine IOTA-Wallet mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.</p>
+    <p class="lead">IOTAppuHASS verbindet deine Wallet auf IOTA oder Sui mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.</p>
     <p class="act"><a class="btn" href="#installation">Installieren</a><a class="btn line" href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">Auf GitHub ansehen</a></p>
     <p class="fine">Kostenlos und quelloffen. Ab Home Assistant 2026.10.</p>
   </div>
@@ -48,33 +48,45 @@
     <form id="form">
       <fieldset>
         <legend>1. Einstellungen wie in Home Assistant</legend>
-        <label for="cur">Timer auslösen nach<select id="cur"><option value="iota">IOTA</option><option value="eur">Euro</option></select></label>
+        <label for="net" class="wide">Netzwerk der Wallet<select id="net"><option value="IOTA">IOTA</option><option value="SUI">Sui</option></select></label>
+        <label for="cur">Timer auslösen nach<select id="cur"><option id="coin" value="coin">IOTA</option><option value="eur">Euro</option></select></label>
         <label for="rate">Betrag in dieser Währung<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
         <label for="mins">Laufzeit dafür in Minuten<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
         <label for="min">Mindestbetrag (0 = aus)<input id="min" type="text" inputmode="decimal" autocomplete="off" value="0" required></label>
       </fieldset>
       <fieldset class="pay">
         <legend>2. Testzahlung senden</legend>
-        <label for="pay" class="wide">So viel IOTA wird gezahlt<input id="pay" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
+        <label for="pay" class="wide"><span>So viel <span data-coin>IOTA</span> wird gezahlt</span><input id="pay" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
         <p id="rule" class="rule">1 IOTA ergibt 10:00 Minuten Laufzeit.</p>
         <button class="btn" type="submit">Testzahlung senden</button>
         <button class="btn plain" type="button" id="clear">Zurücksetzen</button>
       </fieldset>
     </form>
-    <p class="fine">Vorführung nur in deinem Browser, ohne echte Zahlung. Beispielpreis: 1 IOTA = 0,0224 €. Einnahmen heute: <b id="sum">0 IOTA</b></p>
+    <p class="fine">Vorführung nur in deinem Browser, ohne echte Zahlung. Beispielpreis: <span id="price">1 IOTA = 0,0224 €</span>. Einnahmen heute: <b id="sum">0 IOTA</b></p>
   </div>
 </section>
 
 <section class="band" id="funktionen">
   <h2>Was du in Home Assistant bekommst</h2>
   <div class="grid">
-    <article><h3>QR-Code zum Bezahlen</h3><p>Ein Bild mit deiner Wallet-Adresse, fürs Dashboard, ein Tablet oder zum Ausdrucken an der Steckdose. Den Betrag gibt der Zahlende in seiner Wallet ein.</p></article>
+    <article><h3>IOTA und Sui</h3><p>Beim Hinzufügen wählst du das Netzwerk. Beide bieten dieselben Funktionen, auch nebeneinander. Ist eines nicht erreichbar, läuft das andere weiter.</p></article>
     <article><h3>Zahlungs-Ereignis</h3><p>Löst bei jeder Zahlung genau einmal aus, mit Betrag, Wert in Euro und Dollar und Absender. Ideal für Nachrichten und Automationen.</p></article>
-    <article><h3>Zehn Timer</h3><p>Zahlungen starten oder verlängern Timer, abgerechnet nach IOTA, Euro oder Dollar. Die Namen wählst du selbst.</p></article>
-    <article><h3>Einnahmen</h3><p>Heute, dieser Monat und dieses Jahr, jeweils in IOTA, Euro und Dollar. Es zählt der Preis beim Eingang der Zahlung.</p></article>
+    <article><h3>Zehn Timer</h3><p>Zahlungen starten oder verlängern Timer, abgerechnet nach IOTA, SUI, Euro oder Dollar. Die Namen wählst du selbst.</p></article>
+    <article><h3>Einnahmen</h3><p>Heute, dieser Monat und dieses Jahr, jeweils in IOTA oder SUI, Euro und Dollar. Es zählt der Preis beim Eingang der Zahlung.</p></article>
     <article><h3>Guthaben und Transaktionen</h3><p>Freies und gestaktes Guthaben, der Gesamtwert in Euro und Dollar und die letzte ein- und ausgehende Zahlung mit Link zum Explorer.</p></article>
-    <article><h3>IOTA-Preis</h3><p>Preis in Euro und Dollar und die Änderung in 24 Stunden, alle 5 Minuten aktualisiert. Preisdaten von <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
+    <article><h3>Preise</h3><p>Preis von IOTA oder SUI in Euro und Dollar und die Änderung in 24 Stunden, alle 5 Minuten aktualisiert. Preisdaten von <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
   </div>
+</section>
+
+<section class="band qr" id="qr">
+  <div>
+    <h2>QR-Code zum Bezahlen, mit Name und Netzwerk</h2>
+    <p class="lead">Jede Wallet bekommt ihr eigenes Bild, fürs Dashboard, ein Tablet oder zum Ausdrucken an der Steckdose.</p>
+    <p><b>Der Name gehört dir.</b> Trag in den Einstellungen zum Beispiel „Wallbox Carport“ ein, dann steht er im Klartext über dem Code.</p>
+    <p><b>Das Netzwerk steht immer dabei.</b> IOTA- und Sui-Adressen sehen gleich aus. So sieht jeder, womit bezahlt wird. Den Betrag gibt der Zahlende in seiner Wallet ein.</p>
+    <p class="fine">Beispielbilder: Diese beiden Codes führen zu dieser Webseite, nicht zu einer Wallet.</p>
+  </div>
+  <div class="codes"><img src="qr-iota.png" width="450" height="547" loading="lazy" alt="QR-Code mit der Überschrift Wallbox Carport und dem Hinweis Netzwerk: IOTA"><img src="qr-sui.png" width="450" height="547" loading="lazy" alt="QR-Code mit der Überschrift Wallbox Carport und dem Hinweis Netzwerk: Sui"></div>
 </section>
 
 <section class="band soft" id="einblick">
@@ -92,7 +104,7 @@
     <div><h3>Zeit addieren</h3><div class="bars"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:50%;--w:50%">+ 10 min</p></div><p>Timer 1 läuft insgesamt 20 Minuten. Gut für ein einzelnes Gerät.</p></div>
     <div><h3>Weiteren Timer starten</h3><div class="bars rows"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:25%;--w:50%">Timer 2: 10 min</p></div><p>Beide laufen nebeneinander. Gut für mehrere Geräte oder Plätze.</p></div>
   </div>
-  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Schon 0,0001 IOTA reichen für einen Timer, er läuft mindestens eine Sekunde. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
+  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Schon 0,0001 IOTA oder SUI reichen für einen Timer, er läuft mindestens eine Sekunde. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
 </section>
 
 <section class="band" id="installation">
@@ -104,17 +116,18 @@
     <li><b>Installieren</b>IOTAppuHASS öffnen, installieren und den Risikohinweis lesen und bestätigen.</li>
     <li><b>Neu starten</b>Home Assistant einmal neu starten.</li>
     <li><b>Integration hinzufügen</b>Einstellungen, Geräte &amp; Dienste, Integration hinzufügen, IOTAppuHASS.</li>
-    <li><b>Adresse oder Name eintragen</b>Die öffentliche Wallet-Adresse oder deinen IOTA-Namen eingeben, zum Beispiel „name.iota“ oder „@name“. Fertig.</li>
+    <li><b>Netzwerk und Wallet angeben</b>IOTA oder Sui wählen und die öffentliche Adresse oder deinen Namen eingeben, zum Beispiel „name.iota“ oder „name.sui“. Fertig.</li>
   </ol>
-  <p>Bei einem IOTA-Namen siehst du vor dem Speichern die gefundene Adresse. Gespeichert wird nur sie: Läuft der Name ab oder gehört er später jemand anderem, ändert sich bei dir nichts.</p>
+  <p>Wähle das richtige Netzwerk: An der Adresse allein ist es nicht zu erkennen, und Zahlungen auf dem anderen werden nicht bemerkt.</p>
+  <p>Bei einem Namen siehst du vor dem Speichern die gefundene Adresse. Gespeichert wird nur sie: Läuft der Name ab oder gehört er später jemand anderem, ändert sich bei dir nichts.</p>
   <p>Mit HACS oder von Hand geht es auch, siehe <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant#installation">Anleitung auf GitHub</a>.</p>
 </section>
 
 <section class="band safe">
   <h2>IOTAppuHASS liest nur und kann nichts ausgeben</h2>
   <div class="two">
-    <p><b>Nur die öffentliche Adresse oder dein IOTA-Name ist nötig.</b> Gib niemals deine Seed-Phrase oder deinen privaten Schlüssel ein, danach wird auch nie gefragt.</p>
-    <p><b>Wer sieht was?</b> Der IOTA-Node sieht deine Wallet-Adresse, beim Einrichten auch deinen IOTA-Namen, und deine IP. CoinGecko sieht für den Preis nur deine IP.</p>
+    <p><b>Nur die öffentliche Adresse oder dein Wallet-Name ist nötig.</b> Gib niemals deine Seed-Phrase oder deinen privaten Schlüssel ein, danach wird auch nie gefragt.</p>
+    <p><b>Wer sieht was?</b> Der Node von IOTA oder Sui sieht deine Wallet-Adresse, beim Einrichten auch deinen Wallet-Namen, und deine IP. CoinGecko sieht für den Preis nur deine IP.</p>
   </div>
 </section>
 
@@ -123,6 +136,7 @@
   <div class="two">
     <div><h3>Gerät für die bezahlte Zeit einschalten</h3>
       <p>Dafür gibt es eine fertige Vorlage, ganz ohne YAML. Das Gerät ist an, solange der Timer läuft, und geht danach aus. Das klappt auch über einen Neustart hinweg.</p>
+      <p><b>Mit IOTA oder Sui bezahlen:</b> Wähle einfach die Timer beider Wallets aus. Das Gerät geht erst aus, wenn keiner mehr läuft.</p>
       <ol class="short">
         <li><b>Vorlage importieren</b>Auf den Knopf klicken und in Home Assistant bestätigen.</li>
         <li><b>Automation erstellen</b>Timer 1 und deine Steckdose oder Lampe auswählen.</li>
@@ -146,7 +160,7 @@ actions:
       title: Zahlung erhalten
       message: &gt;-
         {% set zahlung = trigger.to_state.attributes %}
-        {{ zahlung.amount }} IOTA
+        {{ zahlung.amount }} {{ zahlung.coin }}
         {% if zahlung.value_eur is not none %}
         ({{ zahlung.value_eur | round(2) }} €)
         {% endif %}
@@ -164,6 +178,6 @@ max: 50
     <p><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases">Versionen</a> · <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/issues">Fehler melden</a></p>
   </div>
 </footer>
-<script src="script.js?v=f8e7d6fb"></script>
+<script src="script.js?v=cd99d4c6"></script>
 </body>
 </html>

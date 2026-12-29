@@ -1,8 +1,9 @@
-"""Market price of IOTA, shared by all wallets."""
+"""Market prices of the coins, shared by all wallets."""
 
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -18,12 +19,13 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import CURRENCY_EUR, CURRENCY_USD, DOMAIN
+from .networks import NETWORKS
 
 _LOGGER = logging.getLogger(__name__)
 
 PRICE_URL = "https://api.coingecko.com/api/v3/simple/price"
 PRICE_PARAMS = {
-    "ids": "iota",
+    "ids": ",".join(NETWORKS),
     "vs_currencies": "eur,usd",
     "include_24hr_change": "true",
     "include_last_updated_at": "true",
@@ -39,7 +41,7 @@ MAX_AGE = timedelta(hours=6)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Price:
-    """What one IOTA costs."""
+    """What one coin costs."""
 
     eur: Decimal
     usd: Decimal
@@ -51,10 +53,10 @@ class Price:
         return {CURRENCY_EUR: self.eur, CURRENCY_USD: self.usd}[currency]
 
 
-def parse_price(raw: Any) -> Price:
-    """Convert the answer. Raises ValueError if it is not usable."""
+def parse_price(raw: Any, coin: str) -> Price:
+    """Convert the answer for one coin. Raises ValueError if it is not usable."""
     try:
-        data = raw["iota"]
+        data = raw[coin]
         change = data.get("eur_24h_change")
         price = Price(
             eur=Decimal(str(data["eur"])),
@@ -69,8 +71,8 @@ def parse_price(raw: Any) -> Price:
     return price
 
 
-class PriceCoordinator(DataUpdateCoordinator[Price]):
-    """Poll the price while at least one entity or timer needs it."""
+class PriceCoordinator(DataUpdateCoordinator[Mapping[str, Price]]):
+    """Poll all prices with one request while at least one wallet is set up."""
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the coordinator."""
@@ -78,17 +80,17 @@ class PriceCoordinator(DataUpdateCoordinator[Price]):
             hass,
             _LOGGER,
             config_entry=None,
-            name="IOTA price",
+            name="Coin prices",
             update_interval=UPDATE_INTERVAL,
         )
         self._lock = asyncio.Lock()
         self._attempted: datetime | None = None
 
-    @property
-    def price(self) -> Price | None:
-        """Return the last known price unless it is too old."""
-        if self.data and dt_util.utcnow() - self.data.updated < MAX_AGE:
-            return self.data
+    def get(self, coin: str) -> Price | None:
+        """Return the last known price of a coin unless it is too old."""
+        price = self.data.get(coin) if self.data else None
+        if price and dt_util.utcnow() - price.updated < MAX_AGE:
+            return price
         return None
 
     async def async_ensure(self) -> None:
@@ -100,19 +102,36 @@ class PriceCoordinator(DataUpdateCoordinator[Price]):
             ):
                 await self.async_refresh()
 
-    async def _async_update_data(self) -> Price:
+    async def _async_update_data(self) -> Mapping[str, Price]:
         self._attempted = dt_util.utcnow()
         try:
             async with async_get_clientsession(self.hass).get(
                 PRICE_URL, params=PRICE_PARAMS, timeout=REQUEST_TIMEOUT
             ) as response:
                 response.raise_for_status()
-                return parse_price(await response.json())
+                return self._merge(await response.json())
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            if self.data and self.price is None:
+            if any(self.get(coin) is None for coin in self.data or ()):
                 # Repeated failures do not notify, but the price just got too old.
                 self.async_update_listeners()
             raise UpdateFailed(f"No price from CoinGecko: {err!r}") from err
+
+    def _merge(self, raw: Any) -> Mapping[str, Price]:
+        """Return the new prices. One missing coin must not affect the others."""
+        prices = dict(self.data or {})
+        errors: list[ValueError] = []
+        for coin in NETWORKS:
+            try:
+                prices[coin] = parse_price(raw, coin)
+            except ValueError as err:
+                errors.append(err)
+        if len(errors) == len(NETWORKS):
+            raise errors[0]
+        if errors:
+            _LOGGER.debug(
+                "Price missing for %s of %s coins", len(errors), len(NETWORKS)
+            )
+        return prices
 
 
 DATA_PRICE: HassKey[PriceCoordinator] = HassKey(f"{DOMAIN}_price")

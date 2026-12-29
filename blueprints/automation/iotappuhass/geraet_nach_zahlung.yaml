@@ -6,7 +6,11 @@ blueprint:
     Einstellungen der Integration.
 
 
-    Läuft der Timer nicht, wird das Gerät auch nach einem Neustart von Home Assistant
+    Mit mehreren Timern lässt sich ein Gerät zum Beispiel mit IOTA oder Sui bezahlen.
+    Es bleibt an, bis der letzte Timer abgelaufen ist.
+
+
+    Läuft kein Timer, wird das Gerät auch nach einem Neustart von Home Assistant
     ausgeschaltet, und wenn es nach einem Ausfall wieder erreichbar ist.
   domain: automation
   author: tccflash
@@ -17,10 +21,11 @@ blueprint:
     timer:
       name: Timer
       description: >-
-        Bei „Zeit addieren“ läuft immer Timer 1. Nicht den Sensor „Transaktion eingehend“
-        wählen.
+        Einer oder mehrere, auch von verschiedenen Wallets. Bei „Zeit addieren“ läuft
+        immer Timer 1. Nicht den Sensor „Transaktion eingehend“ wählen.
       selector:
         entity:
+          multiple: true
           filter:
             - integration: iotappuhass
               domain: binary_sensor
@@ -71,28 +76,52 @@ triggers:
     to: ["on", "off"]
     note: Ein Gerät war nicht erreichbar, als geschaltet wurde.
 
+variables:
+  timer_input: !input timer
+  # Automations made with the first version of this template have a single timer.
+  timers: "{{ [timer_input] if timer_input is string else timer_input }}"
+
 actions:
   - variables:
       # A reload or restart also changes the state, but no timer started or ended.
       changed: >-
         {{ trigger.id == 'timer' and trigger.from_state is not none
            and trigger.from_state.state in ['on', 'off'] }}
+      ended: "{{ trigger.id == 'timer' and trigger.to_state.state == 'off' }}"
   - if:
       - condition: state
         entity_id: !input timer
+        match: any
         state: "on"
     then:
-      - action: homeassistant.turn_on
-        target:
-          entity_id: !input devices
-        continue_on_error: true
-      - if: "{{ changed }}"
-        then: !input on_start
+      # If only one of several timers ended, nothing changes for the devices.
+      - if: "{{ not ended }}"
+        then:
+          - variables:
+              # Two timers can start at the same moment.
+              already_running: >-
+                {{ trigger.id == 'timer' and
+                   expand(timers | reject('eq', trigger.entity_id) | list)
+                   | selectattr('state', 'eq', 'on')
+                   | selectattr('last_changed', 'lt',
+                                trigger.to_state.last_changed - timedelta(seconds=1))
+                   | list | count > 0 }}
+          - action: homeassistant.turn_on
+            target:
+              entity_id: !input devices
+            continue_on_error: true
+          - if: "{{ changed and not already_running }}"
+            then: !input on_start
     else:
+      # A timer of a wallet that is not loaded may still be running. That must not
+      # keep the devices on for free once another timer really ended.
       - if:
-          - condition: state
-            entity_id: !input timer
-            state: "off"
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: !input timer
+                state: "off"
+              - "{{ changed and ended }}"
         then:
           - action: homeassistant.turn_off
             target:

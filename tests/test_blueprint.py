@@ -167,3 +167,63 @@ async def test_device_comes_back(hass, node, entry, freezer, calls):
     hass.states.async_set("switch.socket", "off")
     await hass.async_block_till_done()
     assert switched(calls) == (2, 1)
+
+
+T1, T2 = "binary_sensor.wallet_timer_1", "binary_sensor.sui_wallet_timer_1"
+
+
+async def test_several_timers(hass, calls, freezer):
+    """One device paid with IOTA or Sui: on until the last timer ended."""
+    started = async_capture_events(hass, "started")
+    ended = async_capture_events(hass, "ended")
+    hass.states.async_set(T1, "off")
+    hass.states.async_set(T2, "off")
+    await automate(
+        hass,
+        timer=[T1, T2],
+        on_start=[{"event": "started"}],
+        on_end=[{"event": "ended"}],
+    )
+    for entity_id, state, expected in (
+        (T1, "on", (1, 0, 1, 0)),
+        (T2, "on", (2, 0, 1, 0)),
+        (T1, "off", (2, 0, 1, 0)),
+        (T2, "off", (2, 1, 1, 1)),
+        (T2, "on", (3, 1, 2, 1)),
+    ):
+        freezer.tick(60)
+        hass.states.async_set(entity_id, state)
+        await hass.async_block_till_done()
+        assert (*switched(calls), len(started), len(ended)) == expected
+
+
+async def test_timers_starting_together(hass, calls):
+    started = async_capture_events(hass, "started")
+    hass.states.async_set(T1, "off")
+    hass.states.async_set(T2, "off")
+    await automate(hass, timer=[T1, T2], on_start=[{"event": "started"}])
+    hass.states.async_set(T1, "on")
+    hass.states.async_set(T2, "on")
+    await hass.async_block_till_done()
+    assert switched(calls)[0] >= 1
+    assert started
+
+
+async def test_other_wallet_not_loaded(hass, calls):
+    hass.states.async_set(T1, "unavailable")
+    hass.states.async_set(T2, "unavailable")
+    await automate(hass, timer=[T1, T2])
+    # Unclear whether the other one still runs: leave the device alone.
+    hass.states.async_set(T1, "off")
+    await hass.async_block_till_done()
+    assert switched(calls) == (0, 0)
+    # But a payment works, and its end switches off.
+    hass.states.async_set(T1, "on")
+    await hass.async_block_till_done()
+    hass.states.async_set(T1, "off")
+    await hass.async_block_till_done()
+    assert switched(calls) == (1, 1)
+    # Paid time that is found out about later is still given.
+    hass.states.async_set(T2, "on")
+    await hass.async_block_till_done()
+    assert switched(calls) == (2, 1)

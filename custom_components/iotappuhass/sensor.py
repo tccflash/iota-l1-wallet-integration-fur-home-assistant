@@ -20,56 +20,69 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
+from .client import StakeSummary
 from .const import TIMER_COUNT
+from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
 from .entity import IotappuhassEntity, TimerEntity, transaction_attributes
 from .income import Period, Totals, current_totals
+from .networks import Network
 from .price import ATTRIBUTION, Price
 
 PARALLEL_UPDATES = 0
 
 # Small payments must not look like zero. The state itself is always exact.
-IOTA_PRECISION = 4
+COIN_PRECISION = 4
 
 
 @dataclass(frozen=True, kw_only=True)
-class IotaSensorDescription(SensorEntityDescription):
+class WalletSensorDescription(SensorEntityDescription):
     """Describes a wallet sensor."""
 
     value_fn: Callable[[WalletData], Decimal | None]
-    attributes_fn: Callable[[WalletData], dict[str, Any] | None] = lambda _: None
+    attributes_fn: Callable[[WalletData, Network], dict[str, Any] | None] = (
+        lambda data, network: None
+    )
+
+
+def _stake_attributes(stakes: StakeSummary) -> dict[str, Any]:
+    values = {
+        "active": stakes.active,
+        "pending": stakes.pending,
+        "timelocked": stakes.timelocked,
+        "estimated_reward": stakes.estimated_reward,
+    }
+    return {key: float(value) for key, value in values.items() if value is not None}
 
 
 SENSORS = (
-    IotaSensorDescription(
+    WalletSensorDescription(
         key="balance",
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=IOTA_PRECISION,
+        suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.balance,
     ),
-    IotaSensorDescription(
+    WalletSensorDescription(
         key="staked_balance",
         state_class=SensorStateClass.MEASUREMENT,
-        suggested_display_precision=IOTA_PRECISION,
+        suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.stakes.total,
-        attributes_fn=lambda data: {
-            "active": float(data.stakes.active),
-            "pending": float(data.stakes.pending),
-            "timelocked": float(data.stakes.timelocked),
-            "estimated_reward": float(data.stakes.estimated_reward),
-        },
+        attributes_fn=lambda data, _: _stake_attributes(data.stakes),
     ),
-    IotaSensorDescription(
+    WalletSensorDescription(
         key="last_outgoing",
-        suggested_display_precision=IOTA_PRECISION,
+        suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.last_outgoing and data.last_outgoing.amount,
-        attributes_fn=lambda data: transaction_attributes(data.last_outgoing),
+        attributes_fn=lambda data, network: transaction_attributes(
+            data.last_outgoing, network
+        ),
     ),
-    IotaSensorDescription(
+    WalletSensorDescription(
         key="last_incoming",
-        suggested_display_precision=IOTA_PRECISION,
+        suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.last_incoming and data.last_incoming.amount,
-        attributes_fn=lambda data: transaction_attributes(data.last_incoming),
+        attributes_fn=lambda data, network: transaction_attributes(
+            data.last_incoming, network
+        ),
     ),
 )
 
@@ -80,6 +93,7 @@ class PriceSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[Price, WalletData], Decimal | None]
     uses_wallet: bool = False
+    currency_per_coin: str | None = None
 
 
 def _holdings(data: WalletData) -> Decimal:
@@ -89,14 +103,14 @@ def _holdings(data: WalletData) -> Decimal:
 PRICE_SENSORS = (
     PriceSensorDescription(
         key="price_eur",
-        native_unit_of_measurement="EUR/IOTA",
+        currency_per_coin="EUR",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=5,
         value_fn=lambda price, _: price.eur,
     ),
     PriceSensorDescription(
         key="price_usd",
-        native_unit_of_measurement="USD/IOTA",
+        currency_per_coin="USD",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=5,
         value_fn=lambda price, _: price.usd,
@@ -143,11 +157,10 @@ INCOME_SENSORS = tuple(
     for description in (
         IncomeSensorDescription(
             key=f"income_{period}_iota",
-            native_unit_of_measurement="IOTA",
             state_class=SensorStateClass.TOTAL,
-            suggested_display_precision=IOTA_PRECISION,
+            suggested_display_precision=COIN_PRECISION,
             period=period,
-            value_fn=lambda totals: totals.iota,
+            value_fn=lambda totals: totals.coins,
         ),
         IncomeSensorDescription(
             key=f"income_{period}_eur",
@@ -189,17 +202,17 @@ async def async_setup_entry(
 
 
 class IotappuhassSensor(IotappuhassEntity, SensorEntity):
-    """An IOTA amount."""
+    """An amount of coins."""
 
-    entity_description: IotaSensorDescription
-    _attr_native_unit_of_measurement = "IOTA"
+    entity_description: WalletSensorDescription
 
     def __init__(
-        self, coordinator: IotappuhassCoordinator, description: IotaSensorDescription
+        self, coordinator: IotappuhassCoordinator, description: WalletSensorDescription
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        self._attr_native_unit_of_measurement = coordinator.network.coin
 
     @property
     def native_value(self) -> Decimal | None:
@@ -209,7 +222,9 @@ class IotappuhassSensor(IotappuhassEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
         """Return details."""
-        return self.entity_description.attributes_fn(self.coordinator.data)
+        return self.entity_description.attributes_fn(
+            self.coordinator.data, self.coordinator.network
+        )
 
 
 class PriceSensor(IotappuhassEntity, SensorEntity):
@@ -224,25 +239,29 @@ class PriceSensor(IotappuhassEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
+        if currency := description.currency_per_coin:
+            self._attr_native_unit_of_measurement = (
+                f"{currency}/{coordinator.network.coin}"
+            )
 
     async def async_added_to_hass(self) -> None:
         """Follow the price as well as the wallet."""
         await super().async_added_to_hass()
         self.async_on_remove(
-            self.coordinator.price.async_add_listener(self.async_write_ha_state)
+            self.coordinator.prices.async_add_listener(self.async_write_ha_state)
         )
 
     @property
     def available(self) -> bool:
         """Return whether everything needed is known."""
-        return self.coordinator.price.price is not None and (
+        return self.coordinator.price is not None and (
             super().available or not self.entity_description.uses_wallet
         )
 
     @property
     def native_value(self) -> Decimal | None:
         """Return the price or value."""
-        if (price := self.coordinator.price.price) is None:
+        if (price := self.coordinator.price) is None:
             return None
         return self.entity_description.value_fn(price, self.coordinator.data)
 
@@ -260,6 +279,8 @@ class IncomeSensor(IotappuhassEntity, SensorEntity):
         self.entity_description = description
         if description.device_class is SensorDeviceClass.MONETARY:
             self._attr_attribution = ATTRIBUTION
+        else:
+            self._attr_native_unit_of_measurement = coordinator.network.coin
 
     async def async_added_to_hass(self) -> None:
         """Start again from zero when a new day begins."""

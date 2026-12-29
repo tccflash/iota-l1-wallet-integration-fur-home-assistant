@@ -35,7 +35,7 @@ async def async_setup_entry(
 
 
 class IncomingTransactionSensor(ExpiringEntity, BinarySensorEntity):
-    """On for a while after IOTA was received."""
+    """On for a while after coins were received."""
 
     def __init__(self, coordinator: IotappuhassCoordinator) -> None:
         """Initialize the binary sensor."""
@@ -47,7 +47,7 @@ class IncomingTransactionSensor(ExpiringEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        """Return whether IOTA was received recently."""
+        """Return whether coins were received recently."""
         return self._is_active
 
 
