@@ -138,7 +138,11 @@ A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in eur
 | Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
 
 <p align="center">
+  <img src="docs/screenshot-integration.png" alt="Integration with four wallets (in German)" width="320">
+  &nbsp;&nbsp;
   <img src="docs/screenshot-werte.png" alt="Values of a wallet with a running timer (in German)" width="320">
+  <br><br>
+  <img src="docs/screenshot-kauf.png" alt="Purchase at the wall box recognised (in German)" width="320">
 </p>
 
 (The screenshots are in German. Home Assistant shows the texts in English if that is your

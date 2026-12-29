@@ -144,7 +144,11 @@ Bei einer Sui-Wallet steht überall SUI statt IOTA, zum Beispiel „SUI-Preis in
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
 <p align="center">
+  <img src="docs/screenshot-integration.png" alt="Integration mit vier Wallets" width="320">
+  &nbsp;&nbsp;
   <img src="docs/screenshot-werte.png" alt="Werte einer Wallet mit laufendem Timer" width="320">
+  <br><br>
+  <img src="docs/screenshot-kauf.png" alt="Kauf an der Wallbox erkannt" width="320">
 </p>
 
 Beträge in IOTA und SUI werden mit 4 Nachkommastellen angezeigt. Gespeichert und gerechnet wird
