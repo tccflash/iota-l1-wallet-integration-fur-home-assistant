@@ -1,0 +1,397 @@
+<div align="center">
+
+<img src="custom_components/iotappuhass/brand/logo@2x.png" alt="IOTAppuHASS logo" width="180">
+
+# IOTAppuHASS
+
+**Payment arrives, device turns on**
+
+[Deutsch](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/README.md) · **English**
+
+[![Version](https://img.shields.io/github/v/release/tccflash/iota-l1-wallet-integration-fur-home-assistant?label=Version&color=ff5b36)](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases)
+![Home Assistant 2026.10 or later](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-black)
+[![MIT License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
+
+[Website with demo](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
+
+<a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/"><img src="docs/en/preview.png" alt="IOTAppuHASS website: a test payment starts the timer and turns the socket on" width="800"></a>
+
+</div>
+
+Connects **IOTA** and **Sui** wallets to Home Assistant: show balance, stake and
+transactions, follow the price and the value of the wallet in euro and dollar, add up
+income, and start timers and automations with incoming payments. A payment QR code and a
+ready-made automation blueprint are included.
+
+All it needs is the public address (`0x` and 64 characters) or a name such as `name.iota`
+or `name.sui`. IOTAppuHASS only reads. It never needs a seed phrase or private key.
+
+## Installation
+
+### With the Marketplace (recommended)
+
+The Marketplace must be connected to GitHub. If it is not, Home Assistant asks you to
+connect it when you add the link.
+
+1. Copy this link:
+
+   ```
+   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant
+   ```
+
+2. In Home Assistant, open the **Marketplace** and choose **Add from link**.
+3. Paste the link into the **GitHub link** field. If you are asked for the **Type**, choose
+   **Integration**. Then click **Add**.
+4. Open **IOTAppuHASS** in the Marketplace and click **Install**. The first time, a risk
+   notice appears: read and confirm it.
+5. Restart Home Assistant.
+6. Settings → Devices & services → Add integration → **IOTAppuHASS**.
+7. Choose the [network](#iota-or-sui) and enter the public wallet address or the
+   [name](#iota-names-and-sui-names). Never enter a seed phrase or private key.
+
+The Marketplace shows **updates**. Restart Home Assistant after updating. Making a backup
+first is a good idea.
+
+If the settings then show internal names such as `rate_amount`, the browser or the app
+still has old texts loaded. Reload the page (Ctrl + F5), or close the app completely and
+open it again.
+
+**Older versions without the Marketplace** (Home Assistant 2026.10 or later): In HACS, open
+**Custom repositories** in the three-dot menu, paste the link, choose the type
+**Integration** and add it. Then download IOTAppuHASS and continue with step 5.
+
+### Manually
+
+1. On the GitHub page, choose **Code → Download ZIP** and unpack the ZIP file.
+2. Copy the folder `custom_components/iotappuhass` to `/config/custom_components/`.
+3. Restart Home Assistant and continue with step 6 above.
+
+### IOTA or Sui
+
+You choose the network when adding a wallet. All features are available for both, with two
+small exceptions: estimated rewards and timelocked coins are not shown for Sui.
+
+- **IOTA and Sui addresses look the same.** IOTAppuHASS therefore cannot detect the network
+  itself. With the wrong choice, payments are not noticed.
+- The network cannot be changed later. Add the wallet again instead.
+- The same address can be set up once for IOTA and once for Sui.
+- Each wallet is polled separately. If one network cannot be reached, the wallets on the
+  other one keep working.
+- Wallets from versions before 0.7.0 remain IOTA wallets. There is nothing to do.
+
+### IOTA names and Sui names
+
+A name works as well as an address: `name.iota` or `name.sui`, `@name` for short, and
+subnames such as `shop.name.iota` or `shop@name`. The short form refers to the chosen
+network. Upper and lower case make no difference.
+
+- Before saving, IOTAppuHASS shows the address it found. Please compare it with your
+  wallet, because a typo can lead to someone else's wallet.
+- Only the address is stored. A name can expire and belong to someone else later, and their
+  payments should not start timers here.
+- If the name points to a new wallet later, add that wallet again.
+- The name must be linked to an address. Registering it is not enough.
+
+### Several wallets
+
+You can add several wallets and mix IOTA and Sui. Each has its own settings and timers.
+
+## Entities
+
+A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in euro".
+
+| Entity | Value | Attributes |
+|---|---|---|
+| Balance | available IOTA | – |
+| Staked balance | active and pending stake, without rewards | active, pending, timelocked part, estimated reward |
+| Last outgoing transaction | amount without the fee | time, recipient, fee, staking yes/no, ID, explorer link |
+| Last incoming transaction | amount | time, sender, ID, explorer link |
+| Incoming transaction | on/off | – |
+| IOTA price in euro / in dollar | price of 1 IOTA | – |
+| IOTA price change 24 h | percent, based on the euro price | – |
+| Value in euro / in dollar | (balance + staked balance) × price | – |
+| Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, sender, time, ID, explorer link |
+| Income today / this month / this year | total, each in IOTA, euro and dollar | – |
+| Payment QR code | picture with the wallet address | address, network, name on the QR code |
+| Timer 1 to Timer 10 | running / not running | end, total duration in seconds, IOTA paid |
+| Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
+
+<p align="center">
+  <img src="docs/screenshot-integration.png" alt="Integration with two wallets (in German)" width="320">
+  &nbsp;
+  <img src="docs/screenshot-werte.png" alt="Values of a wallet with a running timer (in German)" width="320">
+</p>
+
+(The screenshots are in German. Home Assistant shows the texts in English if that is your
+language.)
+
+Amounts in IOTA and SUI are shown with 4 decimal places. They are always stored and
+calculated exactly. You can choose more or fewer decimal places in the settings of each
+entity.
+
+## Payment QR code
+
+Every wallet has a picture called **Payment QR code**. The code contains only the public
+address, exactly like the QR code in the official IOTA wallet.
+
+<p align="center">
+  <img src="docs/en/qr-iota.png" alt="QR code with the name Carport charger and the network IOTA" width="220">
+  &nbsp;
+  <img src="docs/en/qr-sui.png" alt="QR code with the name Carport charger and the network Sui" width="220">
+</p>
+
+(Example pictures: they lead to the website instead of a wallet address.)
+
+- **The network is always shown below the code**, automatically matching the wallet. This
+  makes it clear whether to pay with IOTA or Sui.
+- **You can add a name above the code**, for example "Carport charger":
+  Devices & services → IOTAppuHASS → **Configure** → **Name on the QR code**. At most
+  60 characters, no emojis. Leave it empty for no name.
+
+**On the dashboard:** Add card → **Picture entity** → select "Payment QR code". Or in YAML:
+
+```yaml
+type: picture-entity
+entity: image.iotappuhass_payment_qr_code  # enter your own entity ID
+name: 1 IOTA = 10 minutes
+show_state: false
+```
+
+**To print it:** Open the picture in the browser, save it and print it at least 3 × 3 cm
+(1.2 × 1.2 in) in size. Do not cut off the white border, or the code will be hard to scan.
+
+Good to know:
+
+- The payer enters the amount in their own wallet. There is no common standard for QR codes
+  with an amount yet. It is best to write the price next to the code.
+- Before putting up a printed code, scan it with your own wallet, compare the address and
+  send a small amount. Not every wallet can scan QR codes.
+- Sending the wrong coin to the address does not start a timer. So do not cut the network
+  off the printout.
+- In public places, check now and then that nobody has stuck another code over yours.
+- Anyone who knows the address can publicly see the balance and payments of the wallet.
+
+## Settings
+
+Devices & services → IOTAppuHASS → **Configure**
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Trigger timers by | IOTA or SUI | coin of the wallet, euro or US dollar |
+| Amount in this currency | 1 | number, decimals allowed |
+| Running time for this amount | 1 | number, decimals allowed |
+| Unit of the running time | Seconds | milliseconds, seconds or minutes |
+| Minimum amount (0 = off) | 0 | smaller payments start no timer, 0 = off |
+| Payment while a timer is running | add | see below |
+| Timer names | Timer 1 … Timer 10 | your choice, but all different |
+| Name on the QR code | empty | shown in plain text above the [QR code](#payment-qr-code) |
+| Polling interval | 60 s | 10 to 3600 s |
+| Duration of "Incoming transaction" | 300 s | how long the sensor stays on |
+| Node URL for IOTA | `https://api.mainnet.iota.cafe` | JSON-RPC address of the node |
+| Node URL for Sui | `https://graphql.mainnet.sui.io/graphql` | address of the GraphQL service |
+
+### Timers
+
+**Trigger timers by** sets whether the quantity of IOTA or SUI counts or its value in euro
+or dollar. Amount and running time determine how long the timer runs. Other amounts give
+proportionally more or less time.
+
+| Trigger by | Amount | Running time | Unit | Result |
+|---|---|---|---|---|
+| IOTA | 1 | 500 | Milliseconds | 200 IOTA give 100 seconds |
+| SUI | 1 | 30 | Minutes | 0.5 SUI gives 15 minutes |
+| Euro | 0.10 | 10 | Minutes | a payment worth €0.05 gives 5 minutes |
+
+With euro and dollar, the price at the moment Home Assistant processes the payment applies.
+Payments are still made in IOTA or SUI.
+
+- **Add the time to the running timer:** Only timer 1 ever runs. Each further payment
+  extends it.
+- **Start another timer:** Each payment starts the first free timer. If all ten are
+  running, the one that ends first is extended, so no payment is lost.
+
+Good to know:
+
+- A timer starts when Home Assistant sees the payment, which can be up to one polling
+  interval later. Shorten the interval for a faster reaction. The public node limits the
+  number of requests.
+- Every payment counts exactly once. Payments made before the setup start nothing.
+- Payments made while Home Assistant was off start their timer once it is running again.
+- Timers survive restarts and keep running meanwhile. They also end on time if the node
+  cannot be reached.
+- Changed settings apply to new payments, not to running timers.
+- If the price is unknown when using euro or dollar, the payment waits. The timer starts as
+  soon as the price is back, even after a restart.
+- The minimum amount is in the currency of "Trigger timers by" and applies to each payment
+  separately. Payments that are too small are not added up. With euro and dollar, set the
+  minimum a little below your price, because the rate can change between paying and arrival.
+- A renamed timer keeps its entity ID.
+- Even small amounts such as 0.0001 IOTA or SUI trigger a timer. It runs for at least one
+  second so that automations notice it. A running timer is extended by exactly the time
+  paid. Set a minimum amount if small payments should not trigger anything.
+- A timer runs for at most 365 days.
+
+### Turn on a device after a payment (blueprint)
+
+The blueprint creates the automation without any YAML:
+
+[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fdevice_on_payment.yaml)
+
+1. Click the button and confirm the import. Or go to Settings → Automations & scenes →
+   **Blueprints** → **Import blueprint** and paste this link:
+
+   ```
+   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/device_on_payment.yaml
+   ```
+
+2. Click **Create automation** next to "IOTAppuHASS - Turn on a device after a payment".
+3. Select **Timer 1** and the devices, for example a socket or light.
+4. Save.
+
+The devices are on while the timer runs and turn off afterwards. Under **Additional
+actions** you can add a message for the start or end, for example.
+
+- If the timer is not running, the automation also turns the devices off after a restart of
+  Home Assistant and when they become available again after an outage.
+- If someone switches a device by hand in between, the automation does not interfere.
+- If the timer starts or ends while Home Assistant is off, the devices are switched
+  correctly afterwards. The additional actions do not run in that case.
+- **Pay for one device with IOTA or Sui:** Select several timers under "Timer", for example
+  timer 1 of the IOTA wallet and timer 1 of the Sui wallet. The device only turns off when
+  none of them is running. The times run in parallel and are not added up.
+- Create one automation each for different devices.
+- The Marketplace does not update the blueprint. When a new version is released, choose
+  **Re-import blueprint** in the menu of the blueprint list. Existing automations keep
+  working.
+
+### Example: switch a socket without the blueprint
+
+```yaml
+alias: IOTAppuHASS socket after payment
+description: Turns the socket on while timer 1 is running.
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.iotappuhass_timer_1  # enter your own entity ID
+    to: ["on", "off"]
+  - trigger: homeassistant  # in case the timer started or ended during a restart
+    event: start
+actions:
+  - if:
+      - condition: state
+        entity_id: binary_sensor.iotappuhass_timer_1
+        state: "on"
+    then:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.socket
+    else:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.socket
+mode: queued
+```
+
+### Income
+
+- Counting starts with the setup, or with version 0.4.0 for existing wallets. Earlier
+  payments are missing because their price at that time is not known.
+- Each payment is converted to euro and dollar at the price when it arrives. Later price
+  changes do not change the total. If the price is missing, the payment is converted as
+  soon as the price is back.
+- All payments count, including those below the minimum amount and transfers from another
+  wallet of your own.
+- Day, month and year follow the time zone of Home Assistant. The day of the payment
+  counts.
+- The totals are an overview and not a document for tax purposes.
+
+### Prices
+
+The price comes from [CoinGecko](https://www.coingecko.com) every 5 minutes, in one request
+for all wallets and both coins, without an account or key. If CoinGecko cannot be reached,
+the last price stays valid for up to 6 hours. After that, price and value are
+"unavailable". The balance, transactions and timers priced in IOTA or SUI are not affected.
+
+### Example: message for every payment
+
+```yaml
+alias: IOTAppuHASS payment message
+description: Reports every incoming payment with its amount and value.
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: event.iotappuhass_payment  # enter your own entity ID
+    options:
+      event_type:
+        - payment
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Payment received
+      message: >-
+        {% set payment = trigger.to_state.attributes %}
+        {{ payment.amount }} {{ payment.coin }}
+        {% if payment.value_eur is not none %}
+        (€{{ payment.value_eur | round(2) }})
+        {% endif %}
+mode: queued
+max: 50
+```
+
+`mode: queued` is important so that no payment is lost when several arrive in quick
+succession. The value is empty if the price was not known when the payment arrived.
+
+### Example: message when the IOTA price rises
+
+```yaml
+alias: IOTAppuHASS price alert
+description: Reports when 1 IOTA costs more than €0.05.
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.iotappuhass_iota_price_in_euro  # enter your own entity ID
+    above: 0.05
+actions:
+  - action: persistent_notification.create
+    data:
+      title: IOTA price
+      message: "1 IOTA now costs €{{ trigger.to_state.state }}."
+mode: single
+```
+
+## What counts as a payment
+
+- Only IOTA (only SUI for Sui wallets) sent by another address. Your own unstaking, other
+  tokens and fee refunds do not count.
+- Staking counts as outgoing and is marked in the "Staking" attribute.
+- For Sui, only direct staking counts. Liquid staking tokens are not shown.
+- Timelocked IOTA that is not staked is not shown.
+- The official IOTA node only knows about the last 100 days. Older transactions are
+  "unknown" after the setup, and so is a direction without a payment among its last 100
+  transactions. After that, IOTAppuHASS remembers the last one of each.
+
+## Privacy
+
+The address is sent to the configured node of its network, and a name to the official node
+during setup. The operator therefore sees the address and your IP address.
+
+CoinGecko is asked for the price. It sees your IP address, but not the wallet address.
+
+## Development
+
+    pip install pytest-homeassistant-custom-component segno pillow zxing-cpp
+    pytest
+
+The website in `docs/` is built from the texts in `website/`. After a change:
+
+    python website/build.py
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The logo and icon in `custom_components/iotappuhass/brand/` and `docs/` are excluded:
+© 2026 tccflash, all rights reserved. They may be passed on unchanged as part of
+IOTAppuHASS, but not used in any other way.
+
+The font of the website (`docs/archivo.woff2`) and of the QR codes
+(`custom_components/iotappuhass/fonts/archivo.ttf`) is Archivo, released under the
+[SIL Open Font License](docs/archivo-LICENSE.txt).

@@ -19,6 +19,7 @@ from .test_init import poll, setup
 from .test_timers import options, pay
 
 FILE = "blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml"
+FILES = [FILE, "blueprints/automation/iotappuhass/device_on_payment.yaml"]
 PATH = Path(__file__).parent.parent / FILE
 REPOSITORY = "tccflash/iota-l1-wallet-integration-fur-home-assistant"
 DEVICES = ["switch.socket", "light.sign"]
@@ -72,12 +73,35 @@ def switched(calls):
     return len(calls["turn_on"]), len(calls["turn_off"])
 
 
-async def test_import_from_github(hass, aioclient_mock):
-    aioclient_mock.get(
-        f"https://raw.githubusercontent.com/{REPOSITORY}/main/{FILE}",
-        text=PATH.read_text("utf-8"),
+def without_texts(value):
+    """Remove everything that is only shown to people."""
+    if isinstance(value, dict):
+        return {
+            key: without_texts(item)
+            for key, item in value.items()
+            if key not in ("name", "description", "note", "source_url")
+        }
+    if isinstance(value, list):
+        return [without_texts(item) for item in value]
+    return value
+
+
+def test_both_languages_do_the_same():
+    """So the tests below hold for the English template too."""
+    german, english = (
+        without_texts(yaml_util.load_yaml(PATH.with_name(Path(file).name)))
+        for file in FILES
     )
-    url = f"https://github.com/{REPOSITORY}/blob/main/{FILE}"
+    assert german == english
+
+
+@pytest.mark.parametrize("file", FILES)
+async def test_import_from_github(hass, aioclient_mock, file):
+    aioclient_mock.get(
+        f"https://raw.githubusercontent.com/{REPOSITORY}/main/{file}",
+        text=PATH.with_name(Path(file).name).read_text("utf-8"),
+    )
+    url = f"https://github.com/{REPOSITORY}/blob/main/{file}"
     imported = await fetch_blueprint_from_url(hass, url)
     assert imported.blueprint.domain == "automation"
     assert imported.blueprint.metadata["source_url"] == url

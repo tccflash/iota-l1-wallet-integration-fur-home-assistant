@@ -6,6 +6,8 @@
 
 **Zahlung kommt an, Gerät geht an**
 
+**Deutsch** · [English](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/README.en.md)
+
 [![Version](https://img.shields.io/github/v/release/tccflash/iota-l1-wallet-integration-fur-home-assistant?label=Version&color=ff5b36)](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases)
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
@@ -383,10 +385,14 @@ Adresse und IP.
 Für den Preis wird CoinGecko abgefragt. CoinGecko sieht die IP, aber nicht die
 Wallet-Adresse.
 
-## Tests
+## Entwicklung
 
     pip install pytest-homeassistant-custom-component segno pillow zxing-cpp
     pytest
+
+Die Webseite in `docs/` entsteht aus den Texten in `website/`. Nach einer Änderung:
+
+    python website/build.py
 
 ## Lizenz
 
