@@ -92,10 +92,10 @@ small exceptions: estimated rewards and timelocked coins are not shown for Sui. 
 - **IOTA and Sui addresses look the same.** Wallet2Home therefore cannot detect the network
   itself. With the wrong choice, payments are not noticed.
 - The network cannot be changed later. Add the wallet again instead.
-- The same address can be set up once for IOTA and once for Sui.
+- **Use the address that belongs to each network.** Take the address your wallet app shows
+  for the network you chose. Coins sent to an address of the other network may be lost.
 - Each wallet is polled separately. If one network cannot be reached, the wallets on the
   other one keep working.
-- Wallets from versions before 0.7.0 remain IOTA wallets. There is nothing to do.
 
 ### IOTA names and Sui names
 

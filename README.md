@@ -97,10 +97,11 @@ Coins angezeigt. Zahlungen in [USDC](#usdc-bei-sui-wallets) gibt es nur bei Sui.
 - **IOTA- und Sui-Adressen sehen gleich aus.** Wallet2Home kann das Netzwerk deshalb nicht
   selbst erkennen. Bei einer falschen Wahl werden Zahlungen nicht bemerkt.
 - Das Netzwerk lässt sich später nicht ändern. Dafür die Wallet neu hinzufügen.
-- Dieselbe Adresse kann einmal für IOTA und einmal für Sui eingerichtet werden.
+- **Für jedes Netzwerk die eigene Adresse verwenden.** Nimm die Adresse, die deine
+  Wallet-App für das gewählte Netzwerk anzeigt. Coins, die an eine Adresse des anderen
+  Netzwerks geschickt werden, können verloren sein.
 - Jede Wallet wird für sich abgefragt. Ist ein Netzwerk nicht erreichbar, laufen die
   Wallets auf dem anderen weiter.
-- Wallets aus Versionen vor 0.7.0 bleiben IOTA-Wallets. Es ist nichts zu tun.
 
 ### IOTA-Name und Sui-Name
 
