@@ -7,7 +7,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.iotappuhass.const import DOMAIN
+from custom_components.wallet2home.const import DOMAIN
 
 from .conftest import IOTA, ME, OTHER, tx
 
@@ -215,9 +215,9 @@ async def test_lagging_node_does_not_bring_back_old_payment(hass, node, entry):
 async def test_removal_deletes_stored_data(hass, node, entry, hass_storage):
     node.incoming = [received("I1", 1)]
     await setup(hass, entry)
-    assert f"iotappuhass.{entry.entry_id}" in hass_storage
+    assert f"wallet2home.{entry.entry_id}" in hass_storage
     await hass.config_entries.async_remove(entry.entry_id)
-    assert f"iotappuhass.{entry.entry_id}" not in hass_storage
+    assert f"wallet2home.{entry.entry_id}" not in hass_storage
 
 
 async def test_sponsored_fee_rebate_is_no_payment(hass, node, entry):

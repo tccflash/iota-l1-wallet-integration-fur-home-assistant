@@ -19,14 +19,14 @@ from .test_init import poll, setup
 from .test_items import fill, item
 from .test_timers import options, pay
 
-FILE = "blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml"
-FILES = [FILE, "blueprints/automation/iotappuhass/device_on_payment.yaml"]
+FILE = "blueprints/automation/wallet2home/geraet_nach_zahlung.yaml"
+FILES = [FILE, "blueprints/automation/wallet2home/device_on_payment.yaml"]
 PATH = Path(__file__).parent.parent / FILE
 PURCHASES = [
-    "blueprints/automation/iotappuhass/kauf_ausfuehren.yaml",
-    "blueprints/automation/iotappuhass/action_on_purchase.yaml",
+    "blueprints/automation/wallet2home/kauf_ausfuehren.yaml",
+    "blueprints/automation/wallet2home/action_on_purchase.yaml",
 ]
-REPOSITORY = "tccflash/iota-l1-wallet-integration-fur-home-assistant"
+REPOSITORY = "tccflash/wallet2home"
 DEVICES = ["switch.socket", "light.sign"]
 
 
@@ -65,7 +65,7 @@ async def automate(hass, file=FILE, **inputs):
             {
                 "automation": {
                     "use_blueprint": {
-                        "path": f"iotappuhass/{Path(file).name}",
+                        "path": f"wallet2home/{Path(file).name}",
                         "input": inputs,
                     }
                 }

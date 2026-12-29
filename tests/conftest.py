@@ -7,9 +7,9 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.iotappuhass.const import DOMAIN
-from custom_components.iotappuhass.networks import NETWORKS
-from custom_components.iotappuhass.price import PRICE_URL
+from custom_components.wallet2home.const import DOMAIN
+from custom_components.wallet2home.networks import NETWORKS
+from custom_components.wallet2home.price import PRICE_URL
 
 ME = "0x" + "a1" * 32
 OTHER = "0x" + "b2" * 32

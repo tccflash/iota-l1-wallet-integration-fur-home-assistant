@@ -15,18 +15,18 @@
 </head>
 <body>
 <header class="band top">
-  <a class="home" href="#start"><img src="{{root}}icon.png" alt="" width="36" height="36">IOTAppuHASS</a>
-  <nav><a href="#{{id_features}}">{{nav_features}}</a><a href="#{{id_list}}">{{nav_list}}</a><a href="#qr">{{nav_qr}}</a><a href="#{{id_look}}">{{nav_look}}</a><a href="#{{id_timers}}">{{nav_timers}}</a><a href="#installation">{{nav_install}}</a><a href="#{{id_examples}}">{{nav_examples}}</a><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">GitHub</a><span class="langs">{{languages}}</span></nav>
+  <a class="home" href="#start"><img src="{{root}}icon.png" alt="" width="36" height="36">Wallet2Home</a>
+  <nav><a href="#{{id_features}}">{{nav_features}}</a><a href="#{{id_list}}">{{nav_list}}</a><a href="#qr">{{nav_qr}}</a><a href="#{{id_look}}">{{nav_look}}</a><a href="#{{id_timers}}">{{nav_timers}}</a><a href="#installation">{{nav_install}}</a><a href="#{{id_examples}}">{{nav_examples}}</a><a href="https://github.com/tccflash/wallet2home">GitHub</a><span class="langs">{{languages}}</span></nav>
 </header>
 {{hints}}
 
 <main>
 <section class="band hero" id="start">
   <div>
-    <img class="logo" src="{{root}}logo.png" alt="{{logo_alt}}" width="168" height="168">
+    <img class="logo" src="{{root}}logo.png" alt="{{logo_alt}}" width="240" height="232">
     <h1>{{headline}}</h1>
     <p class="lead">{{intro}}</p>
-    <p class="act"><a class="btn" href="#installation">{{install_button}}</a><a class="btn line" href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">{{github_button}}</a></p>
+    <p class="act"><a class="btn" href="#installation">{{install_button}}</a><a class="btn line" href="https://github.com/tccflash/wallet2home">{{github_button}}</a></p>
     <p class="fine">{{free}}</p>
   </div>
 
@@ -105,13 +105,12 @@
     <p>{{qr_network}}</p>
     <p class="fine">{{qr_example}}</p>
   </div>
-  <div class="codes"><img src="qr-iota.png" width="450" height="547" loading="lazy" alt="{{qr_alt_iota}}"><img src="qr-sui.png" width="450" height="547" loading="lazy" alt="{{qr_alt_sui}}"></div>
+  <div class="codes"><img src="qr-iota.png" width="450" height="568" loading="lazy" alt="{{qr_alt_iota}}"><img src="qr-sui.png" width="450" height="568" loading="lazy" alt="{{qr_alt_sui}}"></div>
 </section>
 
 <section class="band soft" id="{{id_look}}">
   <h2>{{look_title}}</h2>
   <div class="shots">
-    <figure><a href="{{root}}screenshot-integration.png"><img src="{{root}}screenshot-integration.png" width="900" height="1501" loading="lazy" alt="{{shot_wallets_alt}}"></a><figcaption>{{shot_wallets}}</figcaption></figure>
     <figure><a href="{{root}}screenshot-werte.png"><img src="{{root}}screenshot-werte.png" width="900" height="1814" loading="lazy" alt="{{shot_values_alt}}"></a><figcaption>{{shot_values}}</figcaption></figure>
   </div>
 </section>
@@ -128,7 +127,7 @@
 
 <section class="band" id="installation">
   <h2>{{install_title}}</h2>
-  <div class="copy"><code id="url">https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant</code><button class="btn" type="button" data-copy="url">{{copy_url}}</button></div>
+  <div class="copy"><code id="url">https://github.com/tccflash/wallet2home</code><button class="btn" type="button" data-copy="url">{{copy_url}}</button></div>
   <ol>
     <li>{{install_1}}</li>
     <li>{{install_2}}</li>
@@ -140,6 +139,7 @@
   <p>{{install_network}}</p>
   <p>{{install_name}}</p>
   <p>{{install_other}}</p>
+  <p>{{install_former}}</p>
 </section>
 
 <section class="band safe">
@@ -161,8 +161,8 @@
         <li>{{bp_2}}</li>
         <li>{{bp_3}}</li>
       </ol>
-      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2F{{bp_file}}">{{bp_button}}</a><button class="btn plain" type="button" data-copy="bp">{{copy_bp}}</button></p>
-      <p class="fine">{{bp_help}} <span id="bp" class="long">https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/{{bp_file}}</span></p>
+      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2F{{bp_file}}">{{bp_button}}</a><button class="btn plain" type="button" data-copy="bp">{{copy_bp}}</button></p>
+      <p class="fine">{{bp_help}} <span id="bp" class="long">https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/{{bp_file}}</span></p>
     </div>
     <div><h3>{{message_title}}</h3><p>{{message_text}}</p><pre id="y1" tabindex="0">{{message_yaml}}</pre><button class="btn" type="button" data-copy="y1">{{copy_yaml}}</button></div>
     <div><h3>{{buy_title}}</h3><p>{{buy_text}}</p>
@@ -171,18 +171,19 @@
         <li>{{buy_2}}</li>
         <li>{{buy_3}}</li>
       </ol>
-      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2F{{buy_file}}">{{bp_button}}</a><button class="btn plain" type="button" data-copy="bp2">{{copy_bp}}</button></p>
-      <p class="fine"><span id="bp2" class="long">https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/{{buy_file}}</span></p>
+      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2F{{buy_file}}">{{bp_button}}</a><button class="btn plain" type="button" data-copy="bp2">{{copy_bp}}</button></p>
+      <p class="fine"><span id="bp2" class="long">https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/{{buy_file}}</span></p>
     </div>
   </div>
 </section>
 </main>
 
 <footer class="band dark">
-  <img src="{{root}}logo.png" alt="" width="96" height="96">
+  <img src="{{root}}logo.png" alt="" width="120" height="116">
   <div>
+    <p>{{independent}}</p>
     <p>{{license}}</p>
-    <p><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases">{{releases}}</a> · <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/issues">{{issues}}</a></p>
+    <p><a href="https://github.com/tccflash/wallet2home/releases">{{releases}}</a> · <a href="https://github.com/tccflash/wallet2home/issues">{{issues}}</a></p>
   </div>
 </footer>
 <script type="application/json" id="texts">{{demo}}</script>

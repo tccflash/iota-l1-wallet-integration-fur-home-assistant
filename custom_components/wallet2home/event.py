@@ -1,4 +1,4 @@
-"""Payment and purchase events for the IOTAppuHASS integration."""
+"""Payment and purchase events for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from homeassistant.helpers.start import async_at_started
 
 from .const import EVENT_PAYMENT, EVENT_UNLISTED, KIND_FIXED, KIND_TIMER
 from .coordinator import (
-    IotappuhassConfigEntry,
-    IotappuhassCoordinator,
+    Wallet2HomeConfigEntry,
+    Wallet2HomeCoordinator,
     Payment,
     WalletData,
 )
-from .entity import IotappuhassEntity
+from .entity import Wallet2HomeEntity
 from .price import ATTRIBUTION
 
 PARALLEL_UPDATES = 0
@@ -24,7 +24,7 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: IotappuhassConfigEntry,
+    entry: Wallet2HomeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the events."""
@@ -33,12 +33,12 @@ async def async_setup_entry(
     )
 
 
-class WalletEvent(IotappuhassEntity, EventEntity):
+class WalletEvent(Wallet2HomeEntity, EventEntity):
     """Fires once for each received payment."""
 
     _attr_attribution = ATTRIBUTION
 
-    def __init__(self, coordinator: IotappuhassCoordinator, key: str) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator, key: str) -> None:
         """Initialize the event."""
         super().__init__(coordinator, key)
         # A failed update notifies as well, with the data of the last good one.
@@ -101,7 +101,7 @@ class PaymentEvent(WalletEvent):
 
     _attr_event_types = [EVENT_PAYMENT]
 
-    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator) -> None:
         """Initialize the event."""
         super().__init__(coordinator, "payment")
 
@@ -112,7 +112,7 @@ class PaymentEvent(WalletEvent):
 class PurchaseEvent(WalletEvent):
     """Tells what was bought: the type of the event is the name of the item."""
 
-    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator) -> None:
         """Initialize the event."""
         super().__init__(coordinator, "purchase")
         # Several items can share a name, for example the same coffee in two coins.

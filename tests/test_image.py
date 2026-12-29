@@ -7,7 +7,7 @@ from PIL import Image, ImageChops
 import pytest
 import zxingcpp
 
-from custom_components.iotappuhass.qr import can_draw
+from custom_components.wallet2home.qr import can_draw
 
 from .conftest import ME
 from .test_init import setup

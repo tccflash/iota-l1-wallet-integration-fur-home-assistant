@@ -7,7 +7,7 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.iotappuhass.const import DOMAIN
+from custom_components.wallet2home.const import DOMAIN
 
 from .conftest import OTHER
 from .test_init import BALANCE, poll, setup

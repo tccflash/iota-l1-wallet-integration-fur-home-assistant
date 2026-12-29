@@ -1,20 +1,23 @@
 <div align="center">
 
-<img src="custom_components/iotappuhass/brand/logo@2x.png" alt="IOTAppuHASS logo" width="180">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="custom_components/wallet2home/brand/dark_logo@2x.png">
+<img src="custom_components/wallet2home/brand/logo@2x.png" alt="Wallet2Home logo" width="260">
+</picture>
 
-# IOTAppuHASS
+# Wallet2Home
 
 **Payment arrives, device turns on**
 
-[Deutsch](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/README.md) · **English**
+[Deutsch](https://github.com/tccflash/wallet2home/blob/main/README.md) · **English**
 
-[![Version](https://img.shields.io/github/v/release/tccflash/iota-l1-wallet-integration-fur-home-assistant?label=Version&color=ff5b36)](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases)
+[![Version](https://img.shields.io/github/v/release/tccflash/wallet2home?label=Version&color=22b8f5)](https://github.com/tccflash/wallet2home/releases)
 ![Home Assistant 2026.10 or later](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-black)
 [![MIT License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
 
-[Website with demo](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
+[Website with demo](https://tccflash.github.io/wallet2home/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
 
-<a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/"><img src="docs/en/preview.png" alt="IOTAppuHASS website: a test payment starts the timer and turns the socket on" width="800"></a>
+<a href="https://tccflash.github.io/wallet2home/en/"><img src="docs/en/preview.png" alt="Wallet2Home website: a test payment starts the timer and turns the socket on" width="800"></a>
 
 </div>
 
@@ -25,7 +28,7 @@ name, for example 2 SUI = coffee. A payment QR code and ready-made automation bl
 are included.
 
 All it needs is the public address (`0x` and 64 characters) or a name such as `name.iota`
-or `name.sui`. IOTAppuHASS only reads. It never needs a seed phrase or private key.
+or `name.sui`. Wallet2Home only reads. It never needs a seed phrase or private key.
 
 ## Installation
 
@@ -37,16 +40,16 @@ connect it when you add the link.
 1. Copy this link:
 
    ```
-   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant
+   https://github.com/tccflash/wallet2home
    ```
 
 2. In Home Assistant, open the **Marketplace** and choose **Add from link**.
 3. Paste the link into the **GitHub link** field. If you are asked for the **Type**, choose
    **Integration**. Then click **Add**.
-4. Open **IOTAppuHASS** in the Marketplace and click **Install**. The first time, a risk
+4. Open **Wallet2Home** in the Marketplace and click **Install**. The first time, a risk
    notice appears: read and confirm it.
 5. Restart Home Assistant.
-6. Settings → Devices & services → Add integration → **IOTAppuHASS**.
+6. Settings → Devices & services → Add integration → **Wallet2Home**.
 7. Choose the [network](#iota-or-sui) and enter the public wallet address or the
    [name](#iota-names-and-sui-names). Never enter a seed phrase or private key.
 
@@ -59,13 +62,26 @@ open it again.
 
 **Older versions without the Marketplace** (Home Assistant 2026.10 or later): In HACS, open
 **Custom repositories** in the three-dot menu, paste the link, choose the type
-**Integration** and add it. Then download IOTAppuHASS and continue with step 5.
+**Integration** and add it. Then download Wallet2Home and continue with step 5.
 
 ### Manually
 
 1. On the GitHub page, choose **Code → Download ZIP** and unpack the ZIP file.
-2. Copy the folder `custom_components/iotappuhass` to `/config/custom_components/`.
+2. Copy the folder `custom_components/wallet2home` to `/config/custom_components/`.
 3. Restart Home Assistant and continue with step 6 above.
+
+### Switching from IOTAppuHASS
+
+Up to version 0.8.0 this integration was called IOTAppuHASS. Home Assistant treats the
+new name as a separate integration, so a normal update is not possible:
+
+1. Create a backup and note the settings and item lists of your wallets.
+2. Delete all wallets of IOTAppuHASS under Settings → Devices & services.
+3. Uninstall IOTAppuHASS in the Marketplace and restart Home Assistant.
+4. Install Wallet2Home as described above and set up the wallets again.
+
+Income starts at zero again. Check that the entity IDs in your automations and
+dashboards are still right, and import the blueprints again.
 
 ### IOTA or Sui
 
@@ -73,7 +89,7 @@ You choose the network when adding a wallet. All features are available for both
 small exceptions: estimated rewards and timelocked coins are not shown for Sui. Payments in
 [USDC](#usdc-in-sui-wallets) are only available for Sui.
 
-- **IOTA and Sui addresses look the same.** IOTAppuHASS therefore cannot detect the network
+- **IOTA and Sui addresses look the same.** Wallet2Home therefore cannot detect the network
   itself. With the wrong choice, payments are not noticed.
 - The network cannot be changed later. Add the wallet again instead.
 - The same address can be set up once for IOTA and once for Sui.
@@ -87,7 +103,7 @@ A name works as well as an address: `name.iota` or `name.sui`, `@name` for short
 subnames such as `shop.name.iota` or `shop@name`. The short form refers to the chosen
 network. Upper and lower case make no difference.
 
-- Before saving, IOTAppuHASS shows the address it found. Please compare it with your
+- Before saving, Wallet2Home shows the address it found. Please compare it with your
   wallet, because a typo can lead to someone else's wallet.
 - Only the address is stored. A name can expire and belong to someone else later, and their
   payments should not start timers here.
@@ -122,8 +138,6 @@ A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in eur
 | Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
 
 <p align="center">
-  <img src="docs/screenshot-integration.png" alt="Integration with two wallets (in German)" width="320">
-  &nbsp;
   <img src="docs/screenshot-werte.png" alt="Values of a wallet with a running timer (in German)" width="320">
 </p>
 
@@ -150,14 +164,14 @@ address, exactly like the QR code in the official IOTA wallet.
 - **The network is always shown below the code**, automatically matching the wallet. This
   makes it clear whether to pay with IOTA or Sui.
 - **You can add a name above the code**, for example "Carport charger":
-  Devices & services → IOTAppuHASS → **Configure** → **Name on the QR code**. At most
+  Devices & services → Wallet2Home → **Configure** → **Name on the QR code**. At most
   60 characters, no emojis. Leave it empty for no name.
 
 **On the dashboard:** Add card → **Picture entity** → select "Payment QR code". Or in YAML:
 
 ```yaml
 type: picture-entity
-entity: image.iotappuhass_payment_qr_code  # enter your own entity ID
+entity: image.wallet2home_payment_qr_code  # enter your own entity ID
 name: 1 IOTA = 10 minutes
 show_state: false
 ```
@@ -188,7 +202,7 @@ entries as you like:
 | Fixed | 3 | SUI | Double espresso | "Purchase" reports "Double espresso" |
 | Timer | 5 | SUI | Washing machine, 90 minutes | "Purchase" reports "Washing machine", a timer runs for 90 minutes |
 
-**Add entries:** Devices & services → IOTAppuHASS → **Add item** in the menu of the wallet.
+**Add entries:** Devices & services → Wallet2Home → **Add item** in the menu of the wallet.
 You can also change and delete items there. No restart is needed.
 
 - The amount must match exactly and can be listed only once per coin. The same name can
@@ -221,13 +235,13 @@ item, change it yourself if needed.
 
 With this blueprint, a coffee machine can make a coffee after the payment, for example:
 
-[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Faction_on_purchase.yaml)
+[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2Faction_on_purchase.yaml)
 
 ```
-https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/action_on_purchase.yaml
+https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/action_on_purchase.yaml
 ```
 
-1. Import the blueprint and click **Create automation** next to "IOTAppuHASS - Action after
+1. Import the blueprint and click **Create automation** next to "Wallet2Home - Action after
    a purchase".
 2. Select the **Purchase** event of the wallet, not "Payment".
 3. Write the **item** exactly as on the list, for example `Coffee`.
@@ -255,7 +269,7 @@ Sui wallets also recognize payments in USDC, with the same address and the same 
 
 ## Settings
 
-Devices & services → IOTAppuHASS → **Configure**
+Devices & services → Wallet2Home → **Configure**
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -319,16 +333,16 @@ Good to know:
 
 The blueprint creates the automation without any YAML:
 
-[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fdevice_on_payment.yaml)
+[![Import the blueprint into Home Assistant](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2Fdevice_on_payment.yaml)
 
 1. Click the button and confirm the import. Or go to Settings → Automations & scenes →
    **Blueprints** → **Import blueprint** and paste this link:
 
    ```
-   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/device_on_payment.yaml
+   https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/device_on_payment.yaml
    ```
 
-2. Click **Create automation** next to "IOTAppuHASS - Turn on a device after a payment".
+2. Click **Create automation** next to "Wallet2Home - Turn on a device after a payment".
 3. Select **Timer 1** and the devices, for example a socket or light.
 4. Save.
 
@@ -351,18 +365,18 @@ actions** you can add a message for the start or end, for example.
 ### Example: switch a socket without the blueprint
 
 ```yaml
-alias: IOTAppuHASS socket after payment
+alias: Wallet2Home socket after payment
 description: Turns the socket on while timer 1 is running.
 triggers:
   - trigger: state
-    entity_id: binary_sensor.iotappuhass_timer_1  # enter your own entity ID
+    entity_id: binary_sensor.wallet2home_timer_1  # enter your own entity ID
     to: ["on", "off"]
   - trigger: homeassistant  # in case the timer started or ended during a restart
     event: start
 actions:
   - if:
       - condition: state
-        entity_id: binary_sensor.iotappuhass_timer_1
+        entity_id: binary_sensor.wallet2home_timer_1
         state: "on"
     then:
       - action: switch.turn_on
@@ -398,12 +412,12 @@ the last price stays valid for up to 6 hours. After that, price and value are
 ### Example: message for every payment
 
 ```yaml
-alias: IOTAppuHASS payment message
+alias: Wallet2Home payment message
 description: Reports every incoming payment with its amount and value.
 triggers:
   - trigger: event.received
     target:
-      entity_id: event.iotappuhass_payment  # enter your own entity ID
+      entity_id: event.wallet2home_payment  # enter your own entity ID
     options:
       event_type:
         - payment
@@ -427,11 +441,11 @@ succession. The value is empty if the price was not known when the payment arriv
 ### Example: message when the IOTA price rises
 
 ```yaml
-alias: IOTAppuHASS price alert
+alias: Wallet2Home price alert
 description: Reports when 1 IOTA costs more than €0.05.
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.iotappuhass_iota_price_in_euro  # enter your own entity ID
+    entity_id: sensor.wallet2home_iota_price_in_euro  # enter your own entity ID
     above: 0.05
 actions:
   - action: persistent_notification.create
@@ -450,7 +464,7 @@ mode: single
 - Timelocked IOTA that is not staked is not shown.
 - The official IOTA node only knows about the last 100 days. Older transactions are
   "unknown" after the setup, and so is a direction without a payment among its last 100
-  transactions. After that, IOTAppuHASS remembers the last one of each.
+  transactions. After that, Wallet2Home remembers the last one of each.
 
 ## Privacy
 
@@ -470,12 +484,15 @@ The website in `docs/` is built from the texts in `website/`. After a change:
 
 ## License
 
+Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA or Sui.
+The names and trademarks mentioned belong to their respective owners.
+
 The code is released under the [MIT License](LICENSE).
 
-The logo and icon in `custom_components/iotappuhass/brand/` and `docs/` are excluded:
+The logo and icon in `custom_components/wallet2home/brand/` and `docs/` are excluded:
 © 2026 tccflash, all rights reserved. They may be passed on unchanged as part of
-IOTAppuHASS, but not used in any other way.
+Wallet2Home, but not used in any other way.
 
 The font of the website (`docs/archivo.woff2`) and of the QR codes
-(`custom_components/iotappuhass/fonts/archivo.ttf`) is Archivo, released under the
+(`custom_components/wallet2home/fonts/archivo.ttf`) is Archivo, released under the
 [SIL Open Font License](docs/archivo-LICENSE.txt).

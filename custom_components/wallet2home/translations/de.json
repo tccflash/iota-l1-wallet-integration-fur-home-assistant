@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "IOTAppuHASS hinzufügen",
+        "title": "Wallet2Home hinzufügen",
         "description": "IOTA- und Sui-Adressen sehen gleich aus. Wähle deshalb das Netzwerk, auf dem deine Wallet liegt. Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
         "data": {
           "network": "Netzwerk",
@@ -37,7 +37,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "IOTAppuHASS Einstellungen",
+        "title": "Wallet2Home Einstellungen",
         "data": {
           "unlisted_payments": "Zahlungen, die nicht auf der Liste stehen",
           "rate_currency": "Timer auslösen nach",

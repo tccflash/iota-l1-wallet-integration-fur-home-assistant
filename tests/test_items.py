@@ -9,7 +9,7 @@ from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events
 
-from custom_components.iotappuhass.coordinator import wallet_store
+from custom_components.wallet2home.coordinator import wallet_store
 
 from .conftest import ME, OTHER, SUI, USDC
 from .test_init import poll, setup

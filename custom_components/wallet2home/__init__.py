@@ -1,4 +1,4 @@
-"""The IOTAppuHASS integration."""
+"""The Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .coordinator import (
-    IotappuhassConfigEntry,
-    IotappuhassCoordinator,
+    Wallet2HomeConfigEntry,
+    Wallet2HomeCoordinator,
     wallet_store,
 )
 
@@ -19,9 +19,9 @@ PLATFORMS = [
 ]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: IotappuhassConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: Wallet2HomeConfigEntry) -> bool:
     """Set up a wallet."""
-    coordinator = IotappuhassCoordinator(hass, entry)
+    coordinator = Wallet2HomeCoordinator(hass, entry)
     await coordinator.prices.async_ensure()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
@@ -32,19 +32,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: IotappuhassConfigEntry) 
     return True
 
 
-async def _async_reload(hass: HomeAssistant, entry: IotappuhassConfigEntry) -> None:
+async def _async_reload(hass: HomeAssistant, entry: Wallet2HomeConfigEntry) -> None:
     hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_unload_entry(
-    hass: HomeAssistant, entry: IotappuhassConfigEntry
+    hass: HomeAssistant, entry: Wallet2HomeConfigEntry
 ) -> bool:
     """Unload a wallet."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
 async def async_remove_entry(
-    hass: HomeAssistant, entry: IotappuhassConfigEntry
+    hass: HomeAssistant, entry: Wallet2HomeConfigEntry
 ) -> None:
     """Delete the stored data of a removed wallet."""
     await wallet_store(hass, entry.entry_id).async_remove()

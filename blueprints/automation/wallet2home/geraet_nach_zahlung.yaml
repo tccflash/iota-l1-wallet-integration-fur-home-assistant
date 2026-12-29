@@ -1,38 +1,38 @@
 blueprint:
-  name: IOTAppuHASS - Turn on a device after a payment
+  name: Wallet2Home - Gerät nach Zahlung einschalten
   description: >-
-    Turns on one or more devices while a timer of IOTAppuHASS is running and turns them
-    off afterwards. The settings of the integration determine how long a payment keeps
-    the timer running.
+    Schaltet ein oder mehrere Geräte ein, solange ein Timer von Wallet2Home läuft,
+    und danach wieder aus. Wie lange eine Zahlung den Timer laufen lässt, steht in den
+    Einstellungen der Integration.
 
 
-    With several timers, a device can be paid for with IOTA or Sui, for example. It
-    stays on until the last timer has ended.
+    Mit mehreren Timern lässt sich ein Gerät zum Beispiel mit IOTA oder Sui bezahlen.
+    Es bleibt an, bis der letzte Timer abgelaufen ist.
 
 
-    If no timer is running, the device is also turned off after a restart of Home
-    Assistant and when it becomes available again after an outage.
+    Läuft kein Timer, wird das Gerät auch nach einem Neustart von Home Assistant
+    ausgeschaltet, und wenn es nach einem Ausfall wieder erreichbar ist.
   domain: automation
   author: tccflash
-  source_url: https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/device_on_payment.yaml
+  source_url: https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/geraet_nach_zahlung.yaml
   homeassistant:
     min_version: "2026.10.0"
   input:
     timer:
       name: Timer
       description: >-
-        One or more, also from different wallets. If the time is added to the running
-        timer, it is always timer 1. Do not select the "Incoming transaction" sensor.
+        Einer oder mehrere, auch von verschiedenen Wallets. Bei „Zeit addieren“ läuft
+        immer Timer 1. Nicht den Sensor „Transaktion eingehend“ wählen.
       selector:
         entity:
           multiple: true
           filter:
-            - integration: iotappuhass
+            - integration: wallet2home
               domain: binary_sensor
               device_class: running
     devices:
-      name: Devices
-      description: What to turn on for the time paid.
+      name: Geräte
+      description: Was für die bezahlte Zeit eingeschaltet wird.
       selector:
         entity:
           multiple: true
@@ -43,18 +43,18 @@ blueprint:
                 - fan
                 - input_boolean
     extras:
-      name: Additional actions
-      description: For example a message. Both fields can stay empty.
+      name: Zusätzliche Aktionen
+      description: Zum Beispiel eine Nachricht. Beide Felder können leer bleiben.
       icon: mdi:playlist-plus
       collapsed: true
       input:
         on_start:
-          name: When the timer starts
+          name: Wenn der Timer startet
           default: []
           selector:
             action: {}
         on_end:
-          name: When the timer has ended
+          name: Wenn der Timer abgelaufen ist
           default: []
           selector:
             action: {}
@@ -69,12 +69,12 @@ triggers:
     id: timer
   - trigger: homeassistant
     event: start
-    note: The timer may have started or ended during the restart.
+    note: Der Timer kann während des Neustarts begonnen oder geendet haben.
   - trigger: state
     entity_id: !input devices
     from: ["unavailable", "unknown"]
     to: ["on", "off"]
-    note: A device was unavailable when it should have been switched.
+    note: Ein Gerät war nicht erreichbar, als geschaltet wurde.
 
 variables:
   timer_input: !input timer

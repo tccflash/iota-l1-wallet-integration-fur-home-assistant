@@ -1,20 +1,23 @@
 <div align="center">
 
-<img src="custom_components/iotappuhass/brand/logo@2x.png" alt="IOTAppuHASS Logo" width="180">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="custom_components/wallet2home/brand/dark_logo@2x.png">
+<img src="custom_components/wallet2home/brand/logo@2x.png" alt="Wallet2Home Logo" width="260">
+</picture>
 
-# IOTAppuHASS
+# Wallet2Home
 
 **Zahlung kommt an, Gerät geht an**
 
-**Deutsch** · [English](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/README.en.md)
+**Deutsch** · [English](https://github.com/tccflash/wallet2home/blob/main/README.en.md)
 
-[![Version](https://img.shields.io/github/v/release/tccflash/iota-l1-wallet-integration-fur-home-assistant?label=Version&color=ff5b36)](https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/releases)
+[![Version](https://img.shields.io/github/v/release/tccflash/wallet2home?label=Version&color=22b8f5)](https://github.com/tccflash/wallet2home/releases)
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
 
-[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
+[Webseite mit Vorführung](https://tccflash.github.io/wallet2home/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
 
-<a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/"><img src="docs/preview.png" alt="Webseite von IOTAppuHASS: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
+<a href="https://tccflash.github.io/wallet2home/"><img src="docs/preview.png" alt="Webseite von Wallet2Home: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
 
 </div>
 
@@ -25,7 +28,7 @@ Feste Beträge bekommen auf Wunsch einen Namen, zum Beispiel 2 SUI = Kaffee.
 Ein QR-Code zum Bezahlen und fertige Automations-Vorlagen sind dabei.
 
 Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein Name wie
-`name.iota` oder `name.sui`. IOTAppuHASS liest nur;
+`name.iota` oder `name.sui`. Wallet2Home liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
 
 ## Installation
@@ -38,17 +41,17 @@ Home Assistant beim Hinzufügen dazu auf.
 1. Diesen Link kopieren:
 
    ```
-   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant
+   https://github.com/tccflash/wallet2home
    ```
 
 2. In Home Assistant den **Marketplace** öffnen und **Über Link hinzufügen**
    wählen.
 3. Den Link in das Feld **GitHub-Link** einfügen. Falls nach dem **Typ** gefragt
    wird, **Integration** wählen. Dann auf **Hinzufügen** klicken.
-4. **IOTAppuHASS** im Marketplace öffnen und auf **Installieren** klicken. Beim
+4. **Wallet2Home** im Marketplace öffnen und auf **Installieren** klicken. Beim
    ersten Mal erscheint ein Risikohinweis: lesen und bestätigen.
 5. Home Assistant neu starten.
-6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **IOTAppuHASS**.
+6. Einstellungen → Geräte & Dienste → Integration hinzufügen → **Wallet2Home**.
 7. Das [Netzwerk](#iota-oder-sui) wählen und die öffentliche Wallet-Adresse oder den
    [Namen](#iota-name-und-sui-name) eintragen. Niemals Seed-Phrase oder privaten Schlüssel
    eingeben.
@@ -62,15 +65,28 @@ schließen und neu öffnen.
 
 **Ältere Versionen ohne Marketplace** (ab Home Assistant 2026.10): In HACS über
 das Drei-Punkte-Menü **Benutzerdefinierte Repositories** öffnen, den Link
-einfügen, als Typ **Integration** wählen und hinzufügen. Danach IOTAppuHASS
+einfügen, als Typ **Integration** wählen und hinzufügen. Danach Wallet2Home
 herunterladen und mit Schritt 5 weitermachen.
 
 ### Manuell
 
 1. Auf der GitHub-Seite **Code → Download ZIP** wählen und das ZIP entpacken.
-2. Den Ordner `custom_components/iotappuhass` nach `/config/custom_components/`
+2. Den Ordner `custom_components/wallet2home` nach `/config/custom_components/`
    kopieren.
 3. Home Assistant neu starten und mit Schritt 6 oben weitermachen.
+
+### Umstieg von IOTAppuHASS
+
+Bis Version 0.8.0 hieß diese Integration IOTAppuHASS. Home Assistant behandelt den neuen
+Namen als eigene Integration, ein normales Update ist deshalb nicht möglich:
+
+1. Ein Backup anlegen und Einstellungen und Artikellisten der Wallets notieren.
+2. Unter Einstellungen → Geräte & Dienste alle Wallets von IOTAppuHASS löschen.
+3. IOTAppuHASS im Marketplace deinstallieren und Home Assistant neu starten.
+4. Wallet2Home wie oben installieren und die Wallets neu einrichten.
+
+Die Einnahmen beginnen danach wieder bei null. Prüfe in deinen Automationen und Dashboards,
+ob die IDs der Entitäten noch stimmen, und importiere die Automations-Vorlagen neu.
 
 ### IOTA oder Sui
 
@@ -78,7 +94,7 @@ Beim Hinzufügen wird das Netzwerk gewählt. Alle Funktionen gibt es für beide,
 kleinen Ausnahmen: Für Sui werden keine geschätzten Belohnungen und keine zeitgesperrten
 Coins angezeigt. Zahlungen in [USDC](#usdc-bei-sui-wallets) gibt es nur bei Sui.
 
-- **IOTA- und Sui-Adressen sehen gleich aus.** IOTAppuHASS kann das Netzwerk deshalb nicht
+- **IOTA- und Sui-Adressen sehen gleich aus.** Wallet2Home kann das Netzwerk deshalb nicht
   selbst erkennen. Bei einer falschen Wahl werden Zahlungen nicht bemerkt.
 - Das Netzwerk lässt sich später nicht ändern. Dafür die Wallet neu hinzufügen.
 - Dieselbe Adresse kann einmal für IOTA und einmal für Sui eingerichtet werden.
@@ -92,7 +108,7 @@ Statt der Adresse geht auch ein Name: `name.iota` oder `name.sui`, kurz `@name`,
 Unternamen wie `kasse.name.iota` oder `kasse@name`. Die Kurzform gilt für das gewählte
 Netzwerk. Groß- und Kleinschreibung ist egal.
 
-- Vor dem Speichern zeigt IOTAppuHASS die gefundene Adresse. Bitte mit der Wallet
+- Vor dem Speichern zeigt Wallet2Home die gefundene Adresse. Bitte mit der Wallet
   vergleichen, denn ein Tippfehler kann zu einer fremden Wallet führen.
 - Gespeichert wird nur die Adresse. Ein Name kann ablaufen und später jemand anderem
   gehören. Dessen Zahlungen sollen hier keine Timer starten.
@@ -128,8 +144,6 @@ Bei einer Sui-Wallet steht überall SUI statt IOTA, zum Beispiel „SUI-Preis in
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
 <p align="center">
-  <img src="docs/screenshot-integration.png" alt="Integration mit zwei Wallets" width="320">
-  &nbsp;
   <img src="docs/screenshot-werte.png" alt="Werte einer Wallet mit laufendem Timer" width="320">
 </p>
 
@@ -153,7 +167,7 @@ Adresse, genau so wie der QR-Code in der offiziellen IOTA-Wallet.
 - **Unter dem Code steht immer das Netzwerk**, automatisch passend zur Wallet. So ist klar,
   ob mit IOTA oder Sui bezahlt wird.
 - **Über dem Code steht auf Wunsch ein Name**, zum Beispiel „Wallbox Carport“:
-  Geräte & Dienste → IOTAppuHASS → **Konfigurieren** → **Name auf dem QR-Code**. Höchstens
+  Geräte & Dienste → Wallet2Home → **Konfigurieren** → **Name auf dem QR-Code**. Höchstens
   60 Zeichen, ohne Emojis. Leer lassen heißt: kein Name.
 
 **Im Dashboard:** Karte hinzufügen → **Bild-Entität** → „QR-Code zum Bezahlen“ wählen. Oder
@@ -161,7 +175,7 @@ als YAML:
 
 ```yaml
 type: picture-entity
-entity: image.iotappuhass_qr_code_zum_bezahlen  # eigene Entitäts-ID eintragen
+entity: image.wallet2home_qr_code_zum_bezahlen  # eigene Entitäts-ID eintragen
 name: 1 IOTA = 10 Minuten
 show_state: false
 ```
@@ -193,7 +207,7 @@ Liste mit beliebig vielen Einträgen:
 | Fest | 3 | SUI | Espresso doppelt | „Kauf“ meldet „Espresso doppelt“ |
 | Timer | 5 | SUI | Waschmaschine, 90 Minuten | „Kauf“ meldet „Waschmaschine“, ein Timer läuft 90 Minuten |
 
-**Eintragen:** Geräte & Dienste → IOTAppuHASS → im Menü der Wallet **Artikel hinzufügen**.
+**Eintragen:** Geräte & Dienste → Wallet2Home → im Menü der Wallet **Artikel hinzufügen**.
 Dort lassen sich Artikel auch ändern und löschen. Ein Neustart ist nicht nötig.
 
 - Der Betrag muss genau stimmen und kommt je Coin nur einmal vor. Derselbe Name darf
@@ -227,13 +241,13 @@ stellt sie bei Bedarf selbst um.
 
 Mit dieser Vorlage gibt zum Beispiel die Kaffeemaschine nach der Zahlung einen Kaffee aus:
 
-[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fkauf_ausfuehren.yaml)
+[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2Fkauf_ausfuehren.yaml)
 
 ```
-https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/kauf_ausfuehren.yaml
+https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/kauf_ausfuehren.yaml
 ```
 
-1. Vorlage importieren und bei „IOTAppuHASS - Aktion nach einem Kauf“ auf **Automation
+1. Vorlage importieren und bei „Wallet2Home - Aktion nach einem Kauf“ auf **Automation
    erstellen** klicken.
 2. Das Ereignis **Kauf** der Wallet wählen, nicht „Zahlung“.
 3. Den **Artikel** genau so schreiben wie auf der Liste, zum Beispiel `Kaffee`.
@@ -261,7 +275,7 @@ Sui-Wallets erkennen auch Zahlungen in USDC, mit derselben Adresse und demselben
 
 ## Einstellungen
 
-Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
+Geräte & Dienste → Wallet2Home → **Konfigurieren**
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
@@ -326,16 +340,16 @@ Gut zu wissen:
 
 Mit der Vorlage (Blueprint) entsteht die Automation ohne YAML:
 
-[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fgeraet_nach_zahlung.yaml)
+[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fwallet2home%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fwallet2home%2Fgeraet_nach_zahlung.yaml)
 
 1. Auf den Knopf klicken und den Import bestätigen. Alternativ unter Einstellungen →
    Automationen & Szenen → **Blueprints** → **Blueprint importieren** diesen Link einfügen:
 
    ```
-   https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml
+   https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/geraet_nach_zahlung.yaml
    ```
 
-2. Bei „IOTAppuHASS - Gerät nach Zahlung einschalten“ auf **Automation erstellen** klicken.
+2. Bei „Wallet2Home - Gerät nach Zahlung einschalten“ auf **Automation erstellen** klicken.
 3. **Timer 1** und die Geräte wählen, zum Beispiel eine Steckdose oder Lampe.
 4. Speichern.
 
@@ -358,18 +372,18 @@ Aktionen** lässt sich zum Beispiel eine Nachricht beim Start oder Ende ergänze
 ### Beispiel: Steckdose ohne Vorlage schalten
 
 ```yaml
-alias: IOTAppuHASS Steckdose nach Zahlung
+alias: Wallet2Home Steckdose nach Zahlung
 description: Schaltet die Steckdose ein, solange Timer 1 läuft.
 triggers:
   - trigger: state
-    entity_id: binary_sensor.iotappuhass_timer_1  # eigene Entitäts-ID eintragen
+    entity_id: binary_sensor.wallet2home_timer_1  # eigene Entitäts-ID eintragen
     to: ["on", "off"]
   - trigger: homeassistant  # falls der Timer während eines Neustarts begann oder endete
     event: start
 actions:
   - if:
       - condition: state
-        entity_id: binary_sensor.iotappuhass_timer_1
+        entity_id: binary_sensor.wallet2home_timer_1
         state: "on"
     then:
       - action: switch.turn_on
@@ -406,12 +420,12 @@ betroffen.
 ### Beispiel: Nachricht bei jeder Zahlung
 
 ```yaml
-alias: IOTAppuHASS Zahlung melden
+alias: Wallet2Home Zahlung melden
 description: Meldet jede eingegangene Zahlung mit Betrag und Wert.
 triggers:
   - trigger: event.received
     target:
-      entity_id: event.iotappuhass_zahlung  # eigene Entitäts-ID eintragen
+      entity_id: event.wallet2home_zahlung  # eigene Entitäts-ID eintragen
     options:
       event_type:
         - payment
@@ -435,11 +449,11 @@ verloren geht. Der Wert ist leer, wenn der Preis beim Eingang nicht bekannt war.
 ### Beispiel: Nachricht, wenn der IOTA-Preis steigt
 
 ```yaml
-alias: IOTAppuHASS Preisalarm
+alias: Wallet2Home Preisalarm
 description: Meldet, wenn 1 IOTA mehr als 0,05 € kostet.
 triggers:
   - trigger: numeric_state
-    entity_id: sensor.iotappuhass_iota_preis_in_euro  # eigene Entitäts-ID eintragen
+    entity_id: sensor.wallet2home_iota_preis_in_euro  # eigene Entitäts-ID eintragen
     above: 0.05
 actions:
   - action: persistent_notification.create
@@ -458,7 +472,7 @@ mode: single
 - Zeitgesperrte IOTA, die nicht gestakt sind, werden nicht angezeigt.
 - Der offizielle IOTA-Node kennt nur etwa die letzten 100 Tage. Ältere Transaktionen
   sind bei der Einrichtung „unbekannt“, ebenso wenn unter den letzten 100 je
-  Richtung keine Zahlung ist. Danach merkt sich IOTAppuHASS die jeweils letzte.
+  Richtung keine Zahlung ist. Danach merkt sich Wallet2Home die jeweils letzte.
 
 ## Datenschutz
 
@@ -480,12 +494,15 @@ Die Webseite in `docs/` entsteht aus den Texten in `website/`. Nach einer Änder
 
 ## Lizenz
 
+Wallet2Home ist ein unabhängiges Projekt und gehört nicht zu Home Assistant, IOTA oder Sui.
+Die genannten Namen und Marken gehören ihren jeweiligen Inhabern.
+
 Der Code steht unter der [MIT-Lizenz](LICENSE).
 
-Ausgenommen sind Logo und Icon in `custom_components/iotappuhass/brand/` und `docs/`:
+Ausgenommen sind Logo und Icon in `custom_components/wallet2home/brand/` und `docs/`:
 © 2026 tccflash, alle Rechte vorbehalten. Sie dürfen unverändert als Teil von
-IOTAppuHASS weitergegeben, aber nicht anderweitig verwendet werden.
+Wallet2Home weitergegeben, aber nicht anderweitig verwendet werden.
 
 Die Schrift der Webseite (`docs/archivo.woff2`) und der QR-Codes
-(`custom_components/iotappuhass/fonts/archivo.ttf`) ist Archivo unter der
+(`custom_components/wallet2home/fonts/archivo.ttf`) ist Archivo unter der
 [SIL Open Font License](docs/archivo-LICENSE.txt).

@@ -1,8 +1,8 @@
 language = 'Deutsch'
 hint = 'Diese Seite gibt es auch auf Deutsch.'
 close = 'Hinweis schließen'
-title = 'IOTAppuHASS für Home Assistant'
-description = 'IOTAppuHASS verbindet IOTA- und Sui-Wallets mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.'
+title = 'Wallet2Home für Home Assistant'
+description = 'Wallet2Home verbindet IOTA- und Sui-Wallets mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.'
 share_text = 'Zahlung kommt an, Timer läuft, Gerät geht an. Kostenlos und quelloffen.'
 nav_features = 'Funktionen'
 nav_qr = 'QR-Code'
@@ -14,9 +14,9 @@ id_features = 'funktionen'
 id_look = 'einblick'
 id_timers = 'timer'
 id_examples = 'beispiele'
-logo_alt = 'Logo von IOTAppuHASS'
+logo_alt = 'Logo von Wallet2Home'
 headline = 'Zahlung kommt an,<br>Gerät geht an'
-intro = 'IOTAppuHASS verbindet deine Wallet auf IOTA oder Sui mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.'
+intro = 'Wallet2Home verbindet deine Wallet auf IOTA oder Sui mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.'
 install_button = 'Installieren'
 github_button = 'Auf GitHub ansehen'
 free = 'Kostenlos und quelloffen. Ab Home Assistant 2026.10.'
@@ -55,8 +55,6 @@ qr_example = 'Beispielbilder: Diese beiden Codes führen zu dieser Webseite, nic
 qr_alt_iota = 'QR-Code mit der Überschrift Wallbox Carport und dem Hinweis Netzwerk: IOTA'
 qr_alt_sui = 'QR-Code mit der Überschrift Wallbox Carport und dem Hinweis Netzwerk: Sui'
 look_title = 'So sieht es in Home Assistant aus'
-shot_wallets_alt = 'Integration IOTAppuHASS in Home Assistant mit zwei Wallets und je 40 Entitäten'
-shot_wallets = '<b>Mehrere Wallets</b>Jede Wallet hat eigene Einstellungen, eigene Timer und einen eigenen QR-Code.'
 shot_values_alt = 'Werte einer Wallet: Einnahmen, Guthaben, IOTA-Preis, letzte Transaktionen und laufender Timer'
 shot_values = '<b>Alle Werte auf einen Blick</b>Einnahmen, Guthaben, Preis und Transaktionen. Timer 1 läuft hier gerade nach einer Testzahlung über 1 IOTA.'
 modes_title = 'Zwei Arten, mit mehreren Zahlungen umzugehen'
@@ -70,14 +68,16 @@ install_title = 'In sechs Schritten eingerichtet'
 copy_url = 'Link kopieren'
 install_1 = '<b>Marketplace öffnen</b>In Home Assistant den Marketplace öffnen und „Über Link hinzufügen“ wählen.'
 install_2 = '<b>Link einfügen</b>Den Link oben einfügen, als Typ „Integration“ wählen und hinzufügen.'
-install_3 = '<b>Installieren</b>IOTAppuHASS öffnen, installieren und den Risikohinweis lesen und bestätigen.'
+install_3 = '<b>Installieren</b>Wallet2Home öffnen, installieren und den Risikohinweis lesen und bestätigen.'
 install_4 = '<b>Neu starten</b>Home Assistant einmal neu starten.'
-install_5 = '<b>Integration hinzufügen</b>Einstellungen, Geräte &amp; Dienste, Integration hinzufügen, IOTAppuHASS.'
+install_5 = '<b>Integration hinzufügen</b>Einstellungen, Geräte &amp; Dienste, Integration hinzufügen, Wallet2Home.'
 install_6 = '<b>Netzwerk und Wallet angeben</b>IOTA oder Sui wählen und die öffentliche Adresse oder deinen Namen eingeben, zum Beispiel „name.iota“ oder „name.sui“. Fertig.'
 install_network = 'Wähle das richtige Netzwerk: An der Adresse allein ist es nicht zu erkennen, und Zahlungen auf dem anderen werden nicht bemerkt.'
 install_name = 'Bei einem Namen siehst du vor dem Speichern die gefundene Adresse. Gespeichert wird nur sie: Läuft der Name ab oder gehört er später jemand anderem, ändert sich bei dir nichts.'
-install_other = 'Mit HACS oder von Hand geht es auch, siehe <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant#installation">Anleitung auf GitHub</a>.'
-safe_title = 'IOTAppuHASS liest nur und kann nichts ausgeben'
+install_other = 'Mit HACS oder von Hand geht es auch, siehe <a href="https://github.com/tccflash/wallet2home#installation">Anleitung auf GitHub</a>.'
+install_former = '<b>Du nutzt noch IOTAppuHASS?</b> So hieß Wallet2Home bis Version 0.8.0. Ein normales Update ist wegen des neuen Namens nicht möglich, die Wallets werden neu eingerichtet. <a href="https://github.com/tccflash/wallet2home#umstieg-von-iotappuhass">So geht der Umstieg</a>.'
+independent = 'Wallet2Home ist ein unabhängiges Projekt und gehört nicht zu Home Assistant, IOTA oder Sui. Alle genannten Namen und Marken gehören ihren jeweiligen Inhabern.'
+safe_title = 'Wallet2Home liest nur und kann nichts ausgeben'
 safe_keys = '<b>Nur die öffentliche Adresse oder dein Wallet-Name ist nötig.</b> Gib niemals deine Seed-Phrase oder deinen privaten Schlüssel ein, danach wird auch nie gefragt.'
 safe_data = '<b>Wer sieht was?</b> Der Node von IOTA oder Sui sieht deine Wallet-Adresse, beim Einrichten auch deinen Wallet-Namen, und deine IP. CoinGecko sieht für den Preis nur deine IP.'
 examples_title = 'Automationen fertig zum Übernehmen'
@@ -94,12 +94,12 @@ bp_help = 'Falls der Knopf nicht geht: In Home Assistant unter Automationen &amp
 message_title = 'Nachricht bei jeder Zahlung'
 message_text = 'Zum Kopieren in eine neue Automation („Als YAML bearbeiten“). Die Entitäts-ID durch deine eigene ersetzen.'
 message_yaml = '''
-alias: IOTAppuHASS Zahlung melden
+alias: Wallet2Home Zahlung melden
 description: Meldet jede eingegangene Zahlung mit Betrag und Wert.
 triggers:
   - trigger: event.received
     target:
-      entity_id: event.iotappuhass_zahlung  # eigene Entitäts-ID eintragen
+      entity_id: event.wallet2home_zahlung  # eigene Entitäts-ID eintragen
     options:
       event_type:
         - payment
@@ -117,7 +117,7 @@ mode: queued
 max: 50
 '''
 copy_yaml = 'Kopieren'
-license = 'Der Code steht unter der <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/LICENSE">MIT-Lizenz</a>. Logo und Icon: © 2026 tccflash, alle Rechte vorbehalten.'
+license = 'Der Code steht unter der <a href="https://github.com/tccflash/wallet2home/blob/main/LICENSE">MIT-Lizenz</a>. Logo und Icon: © 2026 tccflash, alle Rechte vorbehalten.'
 releases = 'Versionen'
 issues = 'Fehler melden'
 nav_list = 'Artikelliste'

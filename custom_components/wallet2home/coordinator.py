@@ -1,4 +1,4 @@
-"""Data update coordinator for the IOTAppuHASS integration."""
+"""Data update coordinator for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ OVERLAP = timedelta(minutes=10)
 
 STORAGE_VERSION = 1
 
-type IotappuhassConfigEntry = ConfigEntry[IotappuhassCoordinator]
+type Wallet2HomeConfigEntry = ConfigEntry[Wallet2HomeCoordinator]
 
 
 def wallet_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
@@ -180,12 +180,12 @@ class WalletData:
     payments: tuple[Payment, ...]  # new since the previous update
 
 
-class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
+class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
     """Poll one wallet."""
 
-    config_entry: IotappuhassConfigEntry
+    config_entry: Wallet2HomeConfigEntry
 
-    def __init__(self, hass: HomeAssistant, entry: IotappuhassConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: Wallet2HomeConfigEntry) -> None:
         """Initialize the coordinator."""
         options = entry.options
         super().__init__(

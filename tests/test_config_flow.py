@@ -3,11 +3,11 @@
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
 
-from custom_components.iotappuhass.const import (
+from custom_components.wallet2home.const import (
     DEFAULT_TIMER_NAMES,
     DOMAIN,
 )
-from custom_components.iotappuhass.networks import NETWORKS
+from custom_components.wallet2home.networks import NETWORKS
 
 from .conftest import ME
 
@@ -24,7 +24,7 @@ async def test_create(hass, node):
     result = await submit(hass, address=f"  {ME.upper().replace('0X', '0x')} ")
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"network": "iota", "address": ME}
-    assert result["title"] == "IOTAppuHASS 0xa1a1…a1a1"
+    assert result["title"] == "IOTA 0xa1a1…a1a1"
     await hass.async_block_till_done()
 
 

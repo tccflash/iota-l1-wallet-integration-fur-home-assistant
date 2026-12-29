@@ -1,4 +1,4 @@
-"""QR code for the IOTAppuHASS integration."""
+"""QR code for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import CONF_QR_NAME
-from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator
-from .entity import IotappuhassEntity
+from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator
+from .entity import Wallet2HomeEntity
 from .qr import draw
 
 PARALLEL_UPDATES = 0
@@ -19,14 +19,14 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: IotappuhassConfigEntry,
+    entry: Wallet2HomeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the QR code."""
     async_add_entities([AddressQrCode(hass, entry.runtime_data)])
 
 
-class AddressQrCode(IotappuhassEntity, ImageEntity):
+class AddressQrCode(Wallet2HomeEntity, ImageEntity):
     """The address as a QR code to pay to.
 
     The code holds only the address, exactly as the official IOTA wallet shows it:
@@ -37,10 +37,10 @@ class AddressQrCode(IotappuhassEntity, ImageEntity):
     _attr_content_type = "image/png"
 
     def __init__(
-        self, hass: HomeAssistant, coordinator: IotappuhassCoordinator
+        self, hass: HomeAssistant, coordinator: Wallet2HomeCoordinator
     ) -> None:
         """Initialize the image."""
-        IotappuhassEntity.__init__(self, coordinator, "qr_code")
+        Wallet2HomeEntity.__init__(self, coordinator, "qr_code")
         ImageEntity.__init__(self, hass)
         # Only new settings change the picture. A restart does not, so the state must
         # stay the same then.

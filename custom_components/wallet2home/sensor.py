@@ -1,4 +1,4 @@
-"""Sensors for the IOTAppuHASS integration."""
+"""Sensors for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -22,8 +22,8 @@ from homeassistant.util import dt as dt_util
 
 from .client import StakeSummary
 from .const import EVENT_UNLISTED, TIMER_COUNT
-from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
-from .entity import IotappuhassEntity, TimerEntity, transaction_attributes
+from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator, WalletData
+from .entity import Wallet2HomeEntity, TimerEntity, transaction_attributes
 from .income import Period, Totals, current_totals
 from .networks import Network
 from .price import ATTRIBUTION, Price
@@ -207,7 +207,7 @@ TOKEN_INCOME_SENSORS = tuple(
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: IotappuhassConfigEntry,
+    entry: Wallet2HomeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the sensors."""
@@ -218,7 +218,7 @@ async def async_setup_entry(
         income_sensors += TOKEN_INCOME_SENSORS
     async_add_entities(
         [
-            *(IotappuhassSensor(coordinator, description) for description in sensors),
+            *(Wallet2HomeSensor(coordinator, description) for description in sensors),
             *(PriceSensor(coordinator, description) for description in PRICE_SENSORS),
             *(ValueSensor(coordinator, description) for description in VALUE_SENSORS),
             *(IncomeSensor(coordinator, description) for description in income_sensors),
@@ -229,7 +229,7 @@ async def async_setup_entry(
 
 
 def _unit(
-    coordinator: IotappuhassCoordinator,
+    coordinator: Wallet2HomeCoordinator,
     description: WalletSensorDescription | IncomeSensorDescription,
 ) -> str:
     network = coordinator.network
@@ -238,13 +238,13 @@ def _unit(
     return network.coin
 
 
-class IotappuhassSensor(IotappuhassEntity, SensorEntity):
+class Wallet2HomeSensor(Wallet2HomeEntity, SensorEntity):
     """An amount of coins."""
 
     entity_description: WalletSensorDescription
 
     def __init__(
-        self, coordinator: IotappuhassCoordinator, description: WalletSensorDescription
+        self, coordinator: Wallet2HomeCoordinator, description: WalletSensorDescription
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
@@ -264,14 +264,14 @@ class IotappuhassSensor(IotappuhassEntity, SensorEntity):
         )
 
 
-class PriceSensor(IotappuhassEntity, SensorEntity):
+class PriceSensor(Wallet2HomeEntity, SensorEntity):
     """The market price."""
 
     entity_description: PriceSensorDescription
     _attr_attribution = ATTRIBUTION
 
     def __init__(
-        self, coordinator: IotappuhassCoordinator, description: PriceSensorDescription
+        self, coordinator: Wallet2HomeCoordinator, description: PriceSensorDescription
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
@@ -324,10 +324,10 @@ class ValueSensor(PriceSensor):
         return value
 
 
-class LastPurchaseSensor(IotappuhassEntity, SensorEntity):
+class LastPurchaseSensor(Wallet2HomeEntity, SensorEntity):
     """The name of what was bought last, to show it on a dashboard."""
 
-    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, "last_purchase")
 
@@ -355,13 +355,13 @@ class LastPurchaseSensor(IotappuhassEntity, SensorEntity):
         }
 
 
-class IncomeSensor(IotappuhassEntity, SensorEntity):
+class IncomeSensor(Wallet2HomeEntity, SensorEntity):
     """What was received today, this month or this year."""
 
     entity_description: IncomeSensorDescription
 
     def __init__(
-        self, coordinator: IotappuhassCoordinator, description: IncomeSensorDescription
+        self, coordinator: Wallet2HomeCoordinator, description: IncomeSensorDescription
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
@@ -412,7 +412,7 @@ class TimerEndSensor(TimerEntity, SensorEntity):
 
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
-    def __init__(self, coordinator: IotappuhassCoordinator, index: int) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator, index: int) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, index, "timer_end")
 

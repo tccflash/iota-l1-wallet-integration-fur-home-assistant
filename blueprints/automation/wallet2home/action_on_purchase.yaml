@@ -1,14 +1,14 @@
 blueprint:
-  name: IOTAppuHASS - Action after a purchase
+  name: Wallet2Home - Action after a purchase
   description: >-
-    Runs an action as soon as an item from the item list of IOTAppuHASS has been paid for,
+    Runs an action as soon as an item from the item list of Wallet2Home has been paid for,
     for example to make a coffee.
 
 
     Every purchase counts: two coffees in a row run the action twice.
   domain: automation
   author: tccflash
-  source_url: https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/action_on_purchase.yaml
+  source_url: https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2home/action_on_purchase.yaml
   homeassistant:
     min_version: "2026.10.0"
   input:
@@ -21,7 +21,7 @@ blueprint:
         entity:
           multiple: true
           filter:
-            - integration: iotappuhass
+            - integration: wallet2home
               domain: event
     items:
       name: Items

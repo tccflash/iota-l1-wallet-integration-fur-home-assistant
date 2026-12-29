@@ -1,4 +1,4 @@
-"""Binary sensors for the IOTAppuHASS integration."""
+"""Binary sensors for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import TIMER_COUNT
-from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator
+from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator
 from .entity import ExpiringEntity, TimerEntity
 
 PARALLEL_UPDATES = 0
@@ -21,7 +21,7 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: IotappuhassConfigEntry,
+    entry: Wallet2HomeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the binary sensors."""
@@ -37,7 +37,7 @@ async def async_setup_entry(
 class IncomingTransactionSensor(ExpiringEntity, BinarySensorEntity):
     """On for a while after coins were received."""
 
-    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator) -> None:
         """Initialize the binary sensor."""
         super().__init__(coordinator, "incoming_transaction")
 
@@ -56,7 +56,7 @@ class TimerRunningSensor(TimerEntity, BinarySensorEntity):
 
     _attr_device_class = BinarySensorDeviceClass.RUNNING
 
-    def __init__(self, coordinator: IotappuhassCoordinator, index: int) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator, index: int) -> None:
         """Initialize the binary sensor."""
         super().__init__(coordinator, index, "timer")
 

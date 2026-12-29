@@ -1,8 +1,8 @@
-"""Constants for the IOTAppuHASS integration."""
+"""Constants for the Wallet2Home integration."""
 
 from typing import Final
 
-DOMAIN: Final = "iotappuhass"
+DOMAIN: Final = "wallet2home"
 
 CONF_ADDRESS: Final = "address"
 CONF_NETWORK: Final = "network"

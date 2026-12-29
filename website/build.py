@@ -15,7 +15,7 @@ import tomllib
 
 SOURCE = Path(__file__).parent
 DOCS = SOURCE.parent / "docs"
-SITE = "https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/"
+SITE = "https://tccflash.github.io/wallet2home/"
 # Folder of each language. The first one stays at the address the site always had.
 LANGUAGES = {"de": "", "en": "en/"}
 FALLBACK = "en"  # for visitors with any other language

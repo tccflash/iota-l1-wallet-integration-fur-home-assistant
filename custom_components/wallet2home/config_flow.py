@@ -1,4 +1,4 @@
-"""Config flow for the IOTAppuHASS integration."""
+"""Config flow for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ from .const import (
     UNLISTED_NOTHING,
     UNLISTED_TIMER,
 )
-from .coordinator import IotappuhassConfigEntry
+from .coordinator import Wallet2HomeConfigEntry
 from .items import default_unlisted, exact, items_of
 from .networks import IOTA, NETWORKS, Network, network_of
 from .qr import can_draw
@@ -232,7 +232,7 @@ def _is_http_url(value: str) -> bool:
     return url.scheme in ("http", "https") and bool(url.host)
 
 
-class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
+class Wallet2HomeConfigFlow(ConfigFlow, domain=DOMAIN):
     """Add a wallet by network and address or name."""
 
     VERSION = 1
@@ -243,14 +243,14 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @staticmethod
     @callback
-    def async_get_options_flow(entry: IotappuhassConfigEntry) -> IotappuhassOptionsFlow:
+    def async_get_options_flow(entry: Wallet2HomeConfigEntry) -> Wallet2HomeOptionsFlow:
         """Return the options flow."""
-        return IotappuhassOptionsFlow()
+        return Wallet2HomeOptionsFlow()
 
     @classmethod
     @callback
     def async_get_supported_subentry_types(
-        cls, config_entry: IotappuhassConfigEntry
+        cls, config_entry: Wallet2HomeConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Return what can be added to a wallet."""
         return {SUBENTRY_ITEM: ItemFlow}
@@ -288,9 +288,8 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
                         self._wallet_name = wallet_name
                         self._title = title or wallet_name
                         return await self.async_step_confirm()
-                    prefix = "IOTAppuHASS" if network is IOTA else network.name
                     return self.async_create_entry(
-                        title=title or f"{prefix} {address[:6]}…{address[-4:]}",
+                        title=title or f"{network.name} {address[:6]}…{address[-4:]}",
                         data=data,
                     )
                 errors["base"] = "cannot_connect"
@@ -384,7 +383,7 @@ class ItemFlow(ConfigSubentryFlow):
         )
 
 
-class IotappuhassOptionsFlow(OptionsFlow):
+class Wallet2HomeOptionsFlow(OptionsFlow):
     """Change timers, polling and node."""
 
     async def async_step_init(

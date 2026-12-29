@@ -1,4 +1,4 @@
-"""Base entity for the IOTAppuHASS integration."""
+"""Base entity for the Wallet2Home integration."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from .client import Transaction
 from .const import CONF_TIMER_NAMES, DEFAULT_TIMER_NAMES, DOMAIN
-from .coordinator import IotappuhassCoordinator
+from .coordinator import Wallet2HomeCoordinator
 from .networks import Network
 from .timers import Timer
 
@@ -36,12 +36,12 @@ def transaction_attributes(
     return attributes
 
 
-class IotappuhassEntity(CoordinatorEntity[IotappuhassCoordinator]):
+class Wallet2HomeEntity(CoordinatorEntity[Wallet2HomeCoordinator]):
     """An entity of a wallet."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: IotappuhassCoordinator, key: str) -> None:
+    def __init__(self, coordinator: Wallet2HomeCoordinator, key: str) -> None:
         """Initialize the entity."""
         super().__init__(coordinator)
         self._attr_translation_key = key
@@ -61,7 +61,7 @@ class IotappuhassEntity(CoordinatorEntity[IotappuhassCoordinator]):
         )
 
 
-class ExpiringEntity(IotappuhassEntity):
+class ExpiringEntity(Wallet2HomeEntity):
     """An entity that is active until a point in time and updates itself then."""
 
     _cancel_expiry: CALLBACK_TYPE | None = None
@@ -111,7 +111,7 @@ class TimerEntity(ExpiringEntity):
     """An entity of one of the timers."""
 
     def __init__(
-        self, coordinator: IotappuhassCoordinator, index: int, translation_key: str
+        self, coordinator: Wallet2HomeCoordinator, index: int, translation_key: str
     ) -> None:
         """Initialize the entity."""
         key = f"timer_{index + 1}"

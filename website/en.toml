@@ -1,8 +1,8 @@
 language = 'English'
 hint = 'This page is also available in English.'
 close = 'Close this notice'
-title = 'IOTAppuHASS for Home Assistant'
-description = 'IOTAppuHASS connects IOTA and Sui wallets to Home Assistant: payments start timers and automations, with balance, income and price always in view.'
+title = 'Wallet2Home for Home Assistant'
+description = 'Wallet2Home connects IOTA and Sui wallets to Home Assistant: payments start timers and automations, with balance, income and price always in view.'
 share_text = 'Payment arrives, timer runs, device turns on. Free and open source.'
 nav_features = 'Features'
 nav_qr = 'QR code'
@@ -14,9 +14,9 @@ id_features = 'features'
 id_look = 'look-inside'
 id_timers = 'timers'
 id_examples = 'examples'
-logo_alt = 'IOTAppuHASS logo'
+logo_alt = 'Wallet2Home logo'
 headline = 'Payment arrives,<br>device turns on'
-intro = 'IOTAppuHASS connects your IOTA or Sui wallet to Home Assistant. Incoming payments start timers and automations. Your balance, income and the price are always in view.'
+intro = 'Wallet2Home connects your IOTA or Sui wallet to Home Assistant. Incoming payments start timers and automations. Your balance, income and the price are always in view.'
 install_button = 'Install'
 github_button = 'View on GitHub'
 free = 'Free and open source. Requires Home Assistant 2026.10 or later.'
@@ -55,8 +55,6 @@ qr_example = 'Example pictures: these two codes lead to this website, not to a w
 qr_alt_iota = 'QR code with the heading Carport charger and the note Network: IOTA'
 qr_alt_sui = 'QR code with the heading Carport charger and the note Network: Sui'
 look_title = 'What it looks like in Home Assistant'
-shot_wallets_alt = 'The IOTAppuHASS integration in Home Assistant with two wallets and 40 entities each'
-shot_wallets = '<b>Several wallets</b>Every wallet has its own settings, timers and QR code. The screenshots are in German; Home Assistant shows the texts in English if that is your language.'
 shot_values_alt = 'Values of a wallet: income, balance, IOTA price, last transactions and a running timer'
 shot_values = '<b>All values at a glance</b>Income, balance, price and transactions. Here, timer 1 is running after a test payment of 1 IOTA.'
 modes_title = 'Two ways to handle several payments'
@@ -70,14 +68,16 @@ install_title = 'Set up in six steps'
 copy_url = 'Copy link'
 install_1 = '<b>Open the Marketplace</b>In Home Assistant, open the Marketplace and choose “Add from link”.'
 install_2 = '<b>Paste the link</b>Paste the link above, choose “Integration” as the type and add it.'
-install_3 = '<b>Install</b>Open IOTAppuHASS, install it, then read and confirm the risk notice.'
+install_3 = '<b>Install</b>Open Wallet2Home, install it, then read and confirm the risk notice.'
 install_4 = '<b>Restart</b>Restart Home Assistant once.'
-install_5 = '<b>Add the integration</b>Settings, Devices &amp; services, Add integration, IOTAppuHASS.'
+install_5 = '<b>Add the integration</b>Settings, Devices &amp; services, Add integration, Wallet2Home.'
 install_6 = '<b>Enter network and wallet</b>Choose IOTA or Sui and enter the public address or your name, for example “name.iota” or “name.sui”. Done.'
 install_network = 'Choose the right network: the address alone does not reveal it, and payments on the other one are not noticed.'
 install_name = 'If you enter a name, you see the address it points to before saving. Only the address is stored: if the name expires or belongs to someone else later, nothing changes for you.'
-install_other = 'You can also use HACS or install it by hand, see the <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/README.en.md#installation">guide on GitHub</a>.'
-safe_title = 'IOTAppuHASS only reads and cannot spend anything'
+install_other = 'You can also use HACS or install it by hand, see the <a href="https://github.com/tccflash/wallet2home/blob/main/README.en.md#installation">guide on GitHub</a>.'
+install_former = '<b>Still using IOTAppuHASS?</b> That was the name of Wallet2Home up to version 0.8.0. Because of the new name, a normal update is not possible and the wallets are set up again. <a href="https://github.com/tccflash/wallet2home/blob/main/README.en.md#switching-from-iotappuhass">How to switch</a>.'
+independent = 'Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA or Sui. All names and trademarks mentioned belong to their respective owners.'
+safe_title = 'Wallet2Home only reads and cannot spend anything'
 safe_keys = '<b>Only the public address or your wallet name is needed.</b> Never enter your seed phrase or private key. You will never be asked for them.'
 safe_data = '<b>Who sees what?</b> The IOTA or Sui node sees your wallet address, your wallet name during setup, and your IP address. CoinGecko, used for the price, only sees your IP address.'
 examples_title = 'Automations ready to use'
@@ -94,12 +94,12 @@ bp_help = 'If the button does not work: in Home Assistant, go to Automations &am
 message_title = 'Message for every payment'
 message_text = 'Copy it into a new automation (“Edit in YAML”). Replace the entity ID with your own.'
 message_yaml = '''
-alias: IOTAppuHASS payment message
+alias: Wallet2Home payment message
 description: Reports every incoming payment with its amount and value.
 triggers:
   - trigger: event.received
     target:
-      entity_id: event.iotappuhass_payment  # enter your own entity ID
+      entity_id: event.wallet2home_payment  # enter your own entity ID
     options:
       event_type:
         - payment
@@ -117,7 +117,7 @@ mode: queued
 max: 50
 '''
 copy_yaml = 'Copy'
-license = 'The code is released under the <a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/LICENSE">MIT License</a>. Logo and icon: © 2026 tccflash, all rights reserved.'
+license = 'The code is released under the <a href="https://github.com/tccflash/wallet2home/blob/main/LICENSE">MIT License</a>. Logo and icon: © 2026 tccflash, all rights reserved.'
 releases = 'Releases'
 issues = 'Report a problem'
 nav_list = 'Item list'
