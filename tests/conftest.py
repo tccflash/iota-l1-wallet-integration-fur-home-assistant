@@ -15,6 +15,7 @@ ME = "0x" + "a1" * 32
 OTHER = "0x" + "b2" * 32
 IOTA = "0x2::iota::IOTA"
 SUI = "0x" + "2".zfill(64) + "::sui::SUI"
+USDC = "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
 
 
 def tx(digest, sender, changes, *, when=1_700_000_000_000, fee=1_000_000, calls=()):
@@ -147,6 +148,7 @@ class FakeSui:
 
     def __init__(self):
         self.balance = "7000000000"
+        self.usdc = "0"
         self.epoch = 100
         self.stakes = []  # (principal, activation epoch)
         self.transactions = []  # newest first
@@ -185,8 +187,14 @@ class FakeSui:
         target = self.names[name]
         return {"nameRecord": {"target": target and {"address": target}}}
 
-    def on_balance(self, address):
-        return {"address": {"balance": {"totalBalance": self.balance}}}
+    def on_balance(self, address, token):
+        assert token == USDC
+        return {
+            "address": {
+                "native": {"totalBalance": self.balance},
+                "token": {"totalBalance": self.usdc},
+            }
+        }
 
     def on_stakes(self, address, cursor):
         nodes = [
@@ -268,6 +276,11 @@ class FakePrice:
                 "eur": self.sui,
                 "eur_24h_change": 2.5,
                 "usd": 0.6,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            },
+            "usd-coin": {
+                "eur": 0.9,
+                "usd": 1,
                 "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
             },
         }

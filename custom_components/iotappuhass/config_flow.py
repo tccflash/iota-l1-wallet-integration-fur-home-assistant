@@ -2,21 +2,26 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 import voluptuous as vol
 from yarl import URL
 
 from homeassistant.config_entries import (
+    SOURCE_USER,
     ConfigFlow,
     ConfigFlowResult,
-    OptionsFlowWithReload,
+    ConfigSubentryFlow,
+    OptionsFlow,
+    SubentryFlowResult,
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    DurationSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -36,7 +41,11 @@ from .client import (
 )
 from .const import (
     CONF_ADDRESS,
+    CONF_AMOUNT,
+    CONF_COIN,
+    CONF_DURATION,
     CONF_INCOMING_HOLD,
+    CONF_KIND,
     CONF_MINIMUM,
     CONF_NETWORK,
     CONF_NODE_URL,
@@ -48,6 +57,7 @@ from .const import (
     CONF_TIME_UNIT,
     CONF_TIMER_MODE,
     CONF_TIMER_NAMES,
+    CONF_UNLISTED,
     CURRENCY_EUR,
     CURRENCY_USD,
     DEFAULT_INCOMING_HOLD,
@@ -59,15 +69,23 @@ from .const import (
     DEFAULT_TIMER_MODE,
     DEFAULT_TIMER_NAMES,
     DOMAIN,
+    EVENT_UNLISTED,
+    KIND_FIXED,
+    KIND_TIMER,
+    MAX_ITEM_NAME_LENGTH,
     MAX_QR_NAME_LENGTH,
     MIN_SCAN_INTERVAL,
     MODE_ADD,
     MODE_PARALLEL,
+    SUBENTRY_ITEM,
     UNIT_MILLISECONDS,
     UNIT_MINUTES,
     UNIT_SECONDS,
+    UNLISTED_NOTHING,
+    UNLISTED_TIMER,
 )
 from .coordinator import IotappuhassConfigEntry
+from .items import default_unlisted, exact, items_of
 from .networks import IOTA, NETWORKS, Network, network_of
 from .qr import can_draw
 
@@ -104,9 +122,14 @@ USER_SCHEMA = vol.Schema(
 )
 
 
-def _options_schema(network: Network) -> vol.Schema:
+def _options_schema(network: Network, unlisted: str) -> vol.Schema:
     return vol.Schema(
         {
+            vol.Required(CONF_UNLISTED, default=unlisted): _choice(
+                CONF_UNLISTED,
+                [UNLISTED_TIMER, UNLISTED_NOTHING],
+                SelectSelectorMode.LIST,
+            ),
             vol.Required(CONF_RATE_CURRENCY, default=network.key): _choice(
                 CONF_RATE_CURRENCY,
                 [network.key, CURRENCY_EUR, CURRENCY_USD],
@@ -160,12 +183,34 @@ def _options_schema(network: Network) -> vol.Schema:
     )
 
 
+def _item_schema(network: Network) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Required(CONF_NAME): TextSelector(),
+            vol.Required(CONF_AMOUNT): NumberSelector(
+                NumberSelectorConfig(
+                    min=0, max=1_000_000_000, step="any", mode=NumberSelectorMode.BOX
+                )
+            ),
+            vol.Required(CONF_COIN, default=network.coin): SelectSelector(
+                SelectSelectorConfig(
+                    options=list(network.coins), mode=SelectSelectorMode.LIST
+                )
+            ),
+            vol.Required(CONF_KIND, default=KIND_FIXED): _choice(
+                CONF_KIND, [KIND_FIXED, KIND_TIMER], SelectSelectorMode.LIST
+            ),
+            vol.Optional(CONF_DURATION): DurationSelector(),
+        }
+    )
+
+
 async def _can_read(
     hass: HomeAssistant, network: Network, url: str, address: str
 ) -> bool:
     client = network.client(async_get_clientsession(hass), url)
     try:
-        await client.get_balance(address)
+        await client.get_balances(address)
     except NodeError:
         return False
     return True
@@ -201,6 +246,14 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(entry: IotappuhassConfigEntry) -> IotappuhassOptionsFlow:
         """Return the options flow."""
         return IotappuhassOptionsFlow()
+
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(
+        cls, config_entry: IotappuhassConfigEntry
+    ) -> dict[str, type[ConfigSubentryFlow]]:
+        """Return what can be added to a wallet."""
+        return {SUBENTRY_ITEM: ItemFlow}
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -267,7 +320,71 @@ class IotappuhassConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class IotappuhassOptionsFlow(OptionsFlowWithReload):
+class ItemFlow(ConfigSubentryFlow):
+    """Add an item to the list of a wallet, or change it."""
+
+    async def async_step_user(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Add an item."""
+        return self._show_or_save("user", user_input)
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Change an item."""
+        return self._show_or_save("reconfigure", user_input)
+
+    @callback
+    def _show_or_save(
+        self, step_id: str, user_input: dict[str, Any] | None
+    ) -> SubentryFlowResult:
+        entry = self._get_entry()
+        network = network_of(entry.data)
+        current = (
+            None if self.source == SOURCE_USER else self._get_reconfigure_subentry()
+        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            name = " ".join(user_input[CONF_NAME].split())
+            amount = exact(user_input[CONF_AMOUNT])
+            coin = network.coins[user_input[CONF_COIN]]
+            unique_id = f"{coin.symbol}_{amount.normalize():f}"
+            duration = user_input.get(CONF_DURATION) or {}
+            if not name or name.casefold() == EVENT_UNLISTED:
+                errors[CONF_NAME] = "invalid_item_name"
+            elif len(name) > MAX_ITEM_NAME_LENGTH:
+                errors[CONF_NAME] = "item_name_too_long"
+            elif amount <= 0 or amount != round(amount, coin.decimals):
+                errors[CONF_AMOUNT] = "invalid_amount"
+            elif any(
+                subentry.unique_id == unique_id and subentry is not current
+                for subentry in entry.subentries.values()
+            ):
+                errors[CONF_AMOUNT] = "already_listed"
+            elif user_input[CONF_KIND] == KIND_TIMER and not timedelta(**duration):
+                errors[CONF_DURATION] = "duration_missing"
+            else:
+                data = {**user_input, CONF_NAME: name}
+                title = f"{name}: {amount.normalize():f} {coin.symbol}"
+                # The wallet is loaded again by its update listener.
+                if current is None:
+                    return self.async_create_entry(
+                        title=title, data=data, unique_id=unique_id
+                    )
+                return self.async_update_and_abort(
+                    entry, current, title=title, data=data, unique_id=unique_id
+                )
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(
+                _item_schema(network), user_input or (current and current.data)
+            ),
+            errors=errors,
+        )
+
+
+class IotappuhassOptionsFlow(OptionsFlow):
     """Change timers, polling and node."""
 
     async def async_step_init(
@@ -306,7 +423,8 @@ class IotappuhassOptionsFlow(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _options_schema(network), user_input or self.config_entry.options
+                _options_schema(network, default_unlisted(items_of(self.config_entry))),
+                user_input or self.config_entry.options,
             ),
             errors=errors,
         )

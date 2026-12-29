@@ -30,6 +30,8 @@ from .const import (
 )
 from .price import Price
 
+ZERO = Decimal(0)
+
 _SECONDS = {
     UNIT_MILLISECONDS: Decimal("0.001"),
     UNIT_SECONDS: Decimal(1),
@@ -50,7 +52,8 @@ class Timer:
 
     ends: datetime
     duration: timedelta
-    amount: Decimal
+    amount: Decimal  # native coin of the network
+    token: Decimal = ZERO  # accepted stablecoin
 
     def to_json(self) -> dict[str, Any]:
         """Return a storable form."""
@@ -58,6 +61,7 @@ class Timer:
             "ends": self.ends.isoformat(),
             "duration": self.duration.total_seconds(),
             "amount": str(self.amount),
+            "token": str(self.token),
         }
 
     @classmethod
@@ -67,6 +71,7 @@ class Timer:
             ends=datetime.fromisoformat(data["ends"]),
             duration=timedelta(seconds=data["duration"]),
             amount=Decimal(data["amount"]),
+            token=Decimal(data.get("token", 0)),
         )
 
 
@@ -108,13 +113,15 @@ def is_below_minimum(
 
 def add_payment(
     timers: Timers,
-    amount: Decimal,
-    rate: Decimal,
+    seconds: Decimal,
     options: Mapping[str, Any],
     now: datetime,
+    *,
+    amount: Decimal = ZERO,
+    token: Decimal = ZERO,
 ) -> Timers:
-    """Return the timers after a payment, with `rate` in seconds per coin."""
-    seconds = min(amount * rate, Decimal(MAX_REMAINING.total_seconds()))
+    """Return the timers after `amount` or `token` was paid for some seconds."""
+    seconds = min(seconds, Decimal(MAX_REMAINING.total_seconds()))
     duration = timedelta(seconds=float(seconds))
     running = {
         index: timer
@@ -133,8 +140,9 @@ def add_payment(
         ends = min(current.ends + duration, now + MAX_REMAINING)
         duration = current.duration + (ends - current.ends)
         amount += current.amount
+        token += current.token
     else:
         duration = max(duration, MIN_DURATION)
         ends = now + duration
-    timer = Timer(ends=ends, duration=duration, amount=amount)
+    timer = Timer(ends=ends, duration=duration, amount=amount, token=token)
     return (*timers[:index], timer, *timers[index + 1 :])

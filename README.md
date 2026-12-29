@@ -12,7 +12,7 @@
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
 
-[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
+[Webseite mit Vorführung](https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
 
 <a href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/"><img src="docs/preview.png" alt="Webseite von IOTAppuHASS: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
 
@@ -21,7 +21,8 @@
 Verbindet Wallets auf **IOTA** und **Sui** mit Home Assistant: Guthaben, Stake und
 Transaktionen anzeigen, Preis und Wallet-Wert in Euro und Dollar verfolgen,
 Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
-Ein QR-Code zum Bezahlen und eine fertige Automations-Vorlage sind dabei.
+Feste Beträge bekommen auf Wunsch einen Namen, zum Beispiel 2 SUI = Kaffee.
+Ein QR-Code zum Bezahlen und fertige Automations-Vorlagen sind dabei.
 
 Es genügt die öffentliche Adresse (`0x` und 64 Zeichen) oder ein Name wie
 `name.iota` oder `name.sui`. IOTAppuHASS liest nur;
@@ -73,9 +74,9 @@ herunterladen und mit Schritt 5 weitermachen.
 
 ### IOTA oder Sui
 
-Beim Hinzufügen wird das Netzwerk gewählt. Alle Funktionen gibt es für beide, mit zwei
+Beim Hinzufügen wird das Netzwerk gewählt. Alle Funktionen gibt es für beide, mit
 kleinen Ausnahmen: Für Sui werden keine geschätzten Belohnungen und keine zeitgesperrten
-Coins angezeigt.
+Coins angezeigt. Zahlungen in [USDC](#usdc-bei-sui-wallets) gibt es nur bei Sui.
 
 - **IOTA- und Sui-Adressen sehen gleich aus.** IOTAppuHASS kann das Netzwerk deshalb nicht
   selbst erkennen. Bei einer falschen Wahl werden Zahlungen nicht bemerkt.
@@ -116,8 +117,11 @@ Bei einer Sui-Wallet steht überall SUI statt IOTA, zum Beispiel „SUI-Preis in
 | Transaktion eingehend | an/aus | – |
 | IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
 | IOTA-Preis Änderung 24 h | Prozent, bezogen auf den Euro-Preis | – |
-| Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis | – |
+| Wert in Euro / in Dollar | (Guthaben + gestaktes Guthaben) × Preis, bei Sui mit USDC | – |
 | Zahlung | Ereignis, eines je Zahlung | Betrag, Währung, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
+| Kauf | Ereignis, eines je Zahlung: Name von der [Artikelliste](#artikelliste) oder „Unbekannter Betrag“ | wie bei „Zahlung“, dazu die Art |
+| Letzter Kauf | derselbe Name als Text | Betrag, Währung, Zeitpunkt |
+| Guthaben in USDC, Einnahmen in USDC | nur bei Sui-Wallets | – |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
 | QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse, Netzwerk, Name auf dem QR-Code |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
@@ -177,12 +181,91 @@ Gut zu wissen:
 - An öffentlichen Orten ab und zu prüfen, ob jemand den Code überklebt hat.
 - Wer die Adresse kennt, kann Guthaben und Zahlungen der Wallet öffentlich einsehen.
 
+## Artikelliste
+
+Mit der Artikelliste bekommt ein fester Betrag einen Namen. Jede Wallet hat ihre eigene
+Liste mit beliebig vielen Einträgen:
+
+| Art | Betrag | Coin | Name | Was passiert |
+|---|---|---|---|---|
+| Fest | 2 | SUI | Kaffee | „Kauf“ meldet „Kaffee“ |
+| Fest | 1 | USDC | Kaffee | „Kauf“ meldet „Kaffee“ |
+| Fest | 3 | SUI | Espresso doppelt | „Kauf“ meldet „Espresso doppelt“ |
+| Timer | 5 | SUI | Waschmaschine, 90 Minuten | „Kauf“ meldet „Waschmaschine“, ein Timer läuft 90 Minuten |
+
+**Eintragen:** Geräte & Dienste → IOTAppuHASS → im Menü der Wallet **Artikel hinzufügen**.
+Dort lassen sich Artikel auch ändern und löschen. Ein Neustart ist nicht nötig.
+
+- Der Betrag muss genau stimmen und kommt je Coin nur einmal vor. Derselbe Name darf
+  mehrere Preise haben.
+- Beträge gibt es nur in IOTA, SUI oder USDC, nicht in Euro. Für einen gleichbleibenden
+  Preis eignet sich USDC, das ungefähr 1 US-Dollar wert ist.
+- Artikel der Art „Timer“ laufen so lange wie eingetragen. Läuft schon ein Timer, gilt
+  „Zahlung bei laufendem Timer“. Der Mindestbetrag gilt für Artikel nicht.
+- **„Kauf“** ist ein Ereignis für Automationen. Es löst bei jeder Zahlung aus, auch wenn
+  zweimal hintereinander dasselbe gekauft wird. **„Letzter Kauf“** zeigt den Namen im
+  Dashboard.
+
+### Zahlungen, die nicht auf der Liste stehen
+
+Diese Einstellung steht unter **Konfigurieren** und gilt je Wallet:
+
+- **Timer starten:** Die Zahlung startet einen Timer nach den Einstellungen für Betrag und
+  Laufzeit.
+- **Nichts:** Es läuft kein Timer.
+
+„Kauf“ meldet in beiden Fällen „Unbekannter Betrag“ (in Automationen `unlisted`). Die
+Zahlung zählt immer zu den Einnahmen. Eine Zahlung wird nie auf mehrere Artikel
+aufgeteilt: 6,054 SUI sind bei der Liste oben ein unbekannter Betrag. Bei „Timer starten“
+und 1 SUI = 10 Minuten läuft der Timer gut 60 Minuten.
+
+Solange die Einstellung nie gespeichert wurde, gilt: ohne Artikel „Timer starten“ wie in
+früheren Versionen, mit Artikeln „Nichts“. Wer sie vor dem ersten Artikel gespeichert hat,
+stellt sie bei Bedarf selbst um.
+
+### Aktion nach einem Kauf (Vorlage)
+
+Mit dieser Vorlage gibt zum Beispiel die Kaffeemaschine nach der Zahlung einen Kaffee aus:
+
+[![Vorlage in Home Assistant importieren](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Fkauf_ausfuehren.yaml)
+
+```
+https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/kauf_ausfuehren.yaml
+```
+
+1. Vorlage importieren und bei „IOTAppuHASS - Aktion nach einem Kauf“ auf **Automation
+   erstellen** klicken.
+2. Das Ereignis **Kauf** der Wallet wählen, nicht „Zahlung“.
+3. Den **Artikel** genau so schreiben wie auf der Liste, zum Beispiel `Kaffee`.
+4. Die **Aktion** wählen und speichern.
+
+- Zahlungen, die älter als 5 Minuten sind, lösen die Aktion nicht mehr aus. So startet nach
+  einem Ausfall kein Kaffee, auf den niemand mehr wartet. Die Zeit ist einstellbar und muss
+  größer als das Abfrageintervall sein. Für diesen Fall lässt sich eine eigene Aktion
+  festlegen, etwa eine Nachricht.
+- Wird ein Artikel umbenannt, den Namen auch in der Automation ändern.
+
+### USDC bei Sui-Wallets
+
+Sui-Wallets erkennen auch Zahlungen in USDC, mit derselben Adresse und demselben QR-Code.
+
+- Es zählt nur das echte USDC von Circle auf Sui. Gleichnamige und über Brücken
+  übertragene Token werden nicht beachtet.
+- USDC hat eigene Sensoren für Guthaben und Einnahmen. In den Einnahmen und Werten in Euro
+  und Dollar ist es enthalten.
+- USDC-Beträge, die nicht auf der Liste stehen, starten nur dann einen Timer, wenn „Timer
+  auslösen nach“ auf Euro oder Dollar steht. Ein Preis in SUI sagt nichts über USDC aus.
+- „Letzte Transaktion“ zeigt weiterhin nur SUI. USDC-Zahlungen stehen in „Zahlung“, „Kauf“
+  und „Letzter Kauf“.
+- Bei IOTA gibt es kein USDC.
+
 ## Einstellungen
 
 Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
+| Zahlungen, die nicht auf der Liste stehen | siehe [Artikelliste](#artikelliste) | Timer starten oder nichts |
 | Timer auslösen nach | IOTA oder SUI | Coin der Wallet, Euro oder US-Dollar |
 | Betrag in dieser Währung | 1 | Zahl, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
@@ -200,7 +283,8 @@ Geräte & Dienste → IOTAppuHASS → **Konfigurieren**
 
 **Timer auslösen nach** legt fest, ob die Menge an IOTA oder SUI zählt oder ihr Wert in Euro
 oder Dollar. Betrag und Laufzeit bestimmen, wie lange der Timer läuft. Andere Beträge
-ergeben anteilig mehr oder weniger.
+ergeben anteilig mehr oder weniger. Beträge von der [Artikelliste](#artikelliste) haben ihre
+eigene Laufzeit.
 
 | Auslösen nach | Betrag | Laufzeit | Einheit | Ergebnis |
 |---|---|---|---|---|
@@ -314,7 +398,7 @@ mode: queued
 ### Preise
 
 Der Preis kommt alle 5 Minuten von [CoinGecko](https://www.coingecko.com), einmal für
-alle Wallets und beide Coins zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
+alle Wallets und Coins zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
 gilt der letzte Preis bis zu 6 Stunden weiter. Danach sind Preis und Wert „nicht
 verfügbar“. Guthaben, Transaktionen und Timer mit Preis in IOTA oder SUI sind davon nicht
 betroffen.
@@ -367,8 +451,8 @@ mode: single
 
 ## Was als Zahlung zählt
 
-- Nur IOTA (bei Sui-Wallets nur SUI), das eine andere Adresse gesendet hat. Eigenes Unstaking, andere Token
-  und Gebühren-Rückerstattungen zählen nicht.
+- Nur IOTA, bei Sui-Wallets SUI und USDC, das eine andere Adresse gesendet hat. Eigenes
+  Unstaking, andere Token und Gebühren-Rückerstattungen zählen nicht.
 - Staking zählt als abgehend und ist im Attribut „Staking“ markiert.
 - Bei Sui zählt nur direktes Staking. Liquid-Staking-Token werden nicht angezeigt.
 - Zeitgesperrte IOTA, die nicht gestakt sind, werden nicht angezeigt.

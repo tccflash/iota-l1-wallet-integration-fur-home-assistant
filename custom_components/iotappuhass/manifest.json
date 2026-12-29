@@ -7,5 +7,5 @@
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "requirements": ["Pillow>=12.0.0", "segno==1.6.6"],
-  "version": "0.7.0"
+  "version": "0.8.0"
 }

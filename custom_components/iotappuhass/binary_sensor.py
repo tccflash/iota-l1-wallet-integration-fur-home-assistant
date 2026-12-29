@@ -71,8 +71,11 @@ class TimerRunningSensor(TimerEntity, BinarySensorEntity):
         timer = self._timer
         if timer is None or not self._is_active:
             return None
-        return {
+        attributes = {
             "ends": timer.ends,
             "duration": timer.duration.total_seconds(),
             "amount": float(timer.amount),
         }
+        if timer.token:
+            attributes["token_amount"] = float(timer.token)
+        return attributes

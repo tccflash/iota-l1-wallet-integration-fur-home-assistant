@@ -16,11 +16,16 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from .test_init import poll, setup
+from .test_items import fill, item
 from .test_timers import options, pay
 
 FILE = "blueprints/automation/iotappuhass/geraet_nach_zahlung.yaml"
 FILES = [FILE, "blueprints/automation/iotappuhass/device_on_payment.yaml"]
 PATH = Path(__file__).parent.parent / FILE
+PURCHASES = [
+    "blueprints/automation/iotappuhass/kauf_ausfuehren.yaml",
+    "blueprints/automation/iotappuhass/action_on_purchase.yaml",
+]
 REPOSITORY = "tccflash/iota-l1-wallet-integration-fur-home-assistant"
 DEVICES = ["switch.socket", "light.sign"]
 
@@ -34,12 +39,18 @@ def calls(hass):
     }
 
 
-async def automate(hass, **inputs):
+async def automate(hass, file=FILE, **inputs):
     """Create an automation from the template."""
+    if file == FILE:
+        inputs = {
+            "timer": "binary_sensor.wallet_timer_1",
+            "devices": DEVICES,
+            **inputs,
+        }
 
     def load(self, path):
         return models.Blueprint(
-            yaml_util.load_yaml(PATH),
+            yaml_util.load_yaml(PATH.with_name(Path(file).name)),
             expected_domain=self.domain,
             path=path,
             schema=self._blueprint_schema,
@@ -54,12 +65,8 @@ async def automate(hass, **inputs):
             {
                 "automation": {
                     "use_blueprint": {
-                        "path": "iotappuhass/geraet_nach_zahlung.yaml",
-                        "input": {
-                            "timer": "binary_sensor.wallet_timer_1",
-                            "devices": DEVICES,
-                            **inputs,
-                        },
+                        "path": f"iotappuhass/{Path(file).name}",
+                        "input": inputs,
                     }
                 }
             },
@@ -86,16 +93,17 @@ def without_texts(value):
     return value
 
 
-def test_both_languages_do_the_same():
+@pytest.mark.parametrize("files", [FILES, PURCHASES])
+def test_both_languages_do_the_same(files):
     """So the tests below hold for the English template too."""
     german, english = (
         without_texts(yaml_util.load_yaml(PATH.with_name(Path(file).name)))
-        for file in FILES
+        for file in files
     )
     assert german == english
 
 
-@pytest.mark.parametrize("file", FILES)
+@pytest.mark.parametrize("file", FILES + PURCHASES)
 async def test_import_from_github(hass, aioclient_mock, file):
     aioclient_mock.get(
         f"https://raw.githubusercontent.com/{REPOSITORY}/main/{file}",
@@ -251,3 +259,40 @@ async def test_other_wallet_not_loaded(hass, calls):
     hass.states.async_set(T2, "on")
     await hass.async_block_till_done()
     assert switched(calls) == (2, 1)
+
+
+async def test_purchase(hass, node, entry, freezer):
+    await setup(hass, entry)
+    await fill(hass, entry, item("Kaffee", 2), item("Tee", 1))
+    made = async_capture_events(hass, "made")
+    late = async_capture_events(hass, "late")
+    await automate(
+        hass,
+        PURCHASES[0],
+        purchase=["event.wallet_purchase"],
+        items=["Kaffee"],
+        actions=[{"event": "made"}],
+        on_late=[{"event": "late"}],
+    )
+
+    # Two coffees at once are two coffees.
+    pay(node, "P1", 2, ago=9)
+    pay(node, "P2", 2, ago=8)
+    pay(node, "P3", 1, ago=7)
+    pay(node, "P4", 5, ago=6)
+    await poll(hass, freezer)
+    await hass.async_block_till_done()
+    assert (len(made), len(late)) == (2, 0)
+    # Loading the wallet again is no purchase.
+    pay(node, "P5", 2)
+    await poll(hass, freezer)
+    await hass.async_block_till_done()
+    assert len(made) == 3
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (len(made), len(late)) == (3, 0)
+    # Paid long ago, for example while Home Assistant was off.
+    pay(node, "P6", 2, ago=400)
+    await poll(hass, freezer)
+    await hass.async_block_till_done()
+    assert (len(made), len(late)) == (3, 1)

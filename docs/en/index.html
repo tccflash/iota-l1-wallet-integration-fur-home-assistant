@@ -13,12 +13,12 @@
 <link rel="alternate" hreflang="en" href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/">
 <link rel="alternate" hreflang="x-default" href="https://tccflash.github.io/iota-l1-wallet-integration-fur-home-assistant/en/">
 <link rel="icon" href="../icon.png">
-<link rel="stylesheet" href="../style.css?v=d1ab0a70">
+<link rel="stylesheet" href="../style.css?v=38b33513">
 </head>
 <body>
 <header class="band top">
   <a class="home" href="#start"><img src="../icon.png" alt="" width="36" height="36">IOTAppuHASS</a>
-  <nav><a href="#features">Features</a><a href="#qr">QR code</a><a href="#look-inside">A look inside</a><a href="#timers">Timers</a><a href="#installation">Installation</a><a href="#examples">Examples</a><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">GitHub</a><span class="langs"><a href="../" lang="de" hreflang="de" aria-label="Deutsch">DE</a><a href="../en/" lang="en" hreflang="en" aria-label="English" aria-current="page">EN</a></span></nav>
+  <nav><a href="#features">Features</a><a href="#items">Item list</a><a href="#qr">QR code</a><a href="#look-inside">A look inside</a><a href="#timers">Timers</a><a href="#installation">Installation</a><a href="#examples">Examples</a><a href="https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant">GitHub</a><span class="langs"><a href="../" lang="de" hreflang="de" aria-label="Deutsch">DE</a><a href="../en/" lang="en" hreflang="en" aria-label="English" aria-current="page">EN</a></span></nav>
 </header>
 <p class="hint" lang="de" hidden><a href="../" hreflang="de">Diese Seite gibt es auch auf Deutsch.</a><button type="button" aria-label="Hinweis schließen">×</button></p>
 
@@ -74,12 +74,28 @@
 <section class="band" id="features">
   <h2>What you get in Home Assistant</h2>
   <div class="grid">
-    <article><h3>IOTA and Sui</h3><p>You choose the network when adding a wallet. Both offer the same features, even side by side. If one cannot be reached, the other keeps running.</p></article>
+    <article><h3>IOTA and Sui</h3><p>You choose the network when adding a wallet. Both also work side by side, and Sui additionally accepts payments in USDC. If one cannot be reached, the other keeps running.</p></article>
     <article><h3>Payment event</h3><p>Fires exactly once per payment, with the amount, its value in euro and dollar, and the sender. Ideal for notifications and automations.</p></article>
     <article><h3>Ten timers</h3><p>Payments start or extend timers, charged in IOTA, SUI, euro or dollar. You choose the names.</p></article>
-    <article><h3>Income</h3><p>Today, this month and this year, each in IOTA or SUI, euro and dollar. The price at the time the payment arrives counts.</p></article>
+    <article><h3>Income</h3><p>Today, this month and this year, each in IOTA, SUI or USDC and combined in euro and dollar. The price at the time the payment arrives counts.</p></article>
     <article><h3>Balance and transactions</h3><p>Available and staked balance, the total value in euro and dollar, and the last incoming and outgoing payment with a link to the explorer.</p></article>
     <article><h3>Prices</h3><p>The price of IOTA or SUI in euro and dollar and its change over 24 hours, updated every 5 minutes. Price data from <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
+  </div>
+</section>
+
+<section class="band soft" id="items">
+  <h2>One amount, one name: 2 SUI = coffee</h2>
+  <p class="lead">Create your own list for every wallet. When exactly this amount arrives, Home Assistant reports what was bought.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="One amount, one name: 2 SUI = coffee"><table>
+    <tr><th>Amount</th><th>Reported as</th><th>What happens</th></tr>
+    <tr><td>2 SUI</td><td>Coffee</td><td>Your automation makes the coffee</td></tr>
+    <tr><td>1 USDC</td><td>Coffee</td><td>Your automation makes the coffee</td></tr>
+    <tr><td>5 SUI</td><td>Washing machine</td><td>A timer runs for 90 minutes</td></tr>
+    <tr><td>Any other</td><td>Unknown amount</td><td>You decide: start a timer or nothing</td></tr>
+  </table></div>
+  <div class="two">
+    <p><b>Easy to read.</b> The “Purchase” event fires for every payment, even for two coffees in a row. “Last purchase” shows the name on the dashboard.</p>
+    <p><b>USDC works too.</b> Sui wallets also recognize USDC, which is worth about 1 US dollar. This keeps your price stable. The address and QR code stay the same.</p>
   </div>
 </section>
 
@@ -172,6 +188,15 @@ actions:
 mode: queued
 max: 50
 </pre><button class="btn" type="button" data-copy="y1">Copy</button></div>
+    <div><h3>Action after a purchase</h3><p>This blueprint can start the coffee machine as soon as “Coffee” has been paid for, for example. Payments older than 5 minutes no longer trigger it. You can change the time.</p>
+      <ol class="short">
+        <li><b>Create an item</b>Choose “Add item” in the menu of the wallet.</li>
+        <li><b>Import the blueprint</b>Click the button and confirm in Home Assistant.</li>
+        <li><b>Create the automation</b>Enter the “Purchase” event, the name of the item and the action.</li>
+      </ol>
+      <p class="act"><a class="btn" href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftccflash%2Fiota-l1-wallet-integration-fur-home-assistant%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fiotappuhass%2Faction_on_purchase.yaml">Import blueprint</a><button class="btn plain" type="button" data-copy="bp2">Copy link</button></p>
+      <p class="fine"><span id="bp2" class="long">https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/action_on_purchase.yaml</span></p>
+    </div>
   </div>
 </section>
 </main>

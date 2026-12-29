@@ -1,0 +1,84 @@
+blueprint:
+  name: IOTAppuHASS - Aktion nach einem Kauf
+  description: >-
+    Führt eine Aktion aus, sobald ein Artikel aus der Artikelliste von IOTAppuHASS bezahlt
+    wurde, zum Beispiel einen Kaffee ausgeben.
+
+
+    Jeder Kauf zählt einzeln: Zwei Kaffee nacheinander lösen die Aktion zweimal aus.
+  domain: automation
+  author: tccflash
+  source_url: https://github.com/tccflash/iota-l1-wallet-integration-fur-home-assistant/blob/main/blueprints/automation/iotappuhass/kauf_ausfuehren.yaml
+  homeassistant:
+    min_version: "2026.10.0"
+  input:
+    purchase:
+      name: Kauf
+      description: >-
+        Das Ereignis „Kauf“ der Wallet, nicht „Zahlung“. Auch mehrere, zum Beispiel von
+        einer IOTA- und einer Sui-Wallet.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - integration: iotappuhass
+              domain: event
+    items:
+      name: Artikel
+      description: >-
+        Name genau wie auf der Artikelliste, auch Groß- und Kleinschreibung. Mehrere
+        sind möglich.
+      selector:
+        text:
+          multiple: true
+    actions:
+      name: Aktion
+      description: Was nach dem Kauf passieren soll.
+      selector:
+        action: {}
+    extras:
+      name: Verspätete Zahlungen
+      icon: mdi:clock-alert-outline
+      collapsed: true
+      input:
+        max_age:
+          name: Höchstalter der Zahlung
+          description: >-
+            Ist die Zahlung älter, zum Beispiel nach einem Ausfall, startet die Aktion nicht
+            mehr. Der Wert muss größer als das Abfrageintervall der Wallet sein.
+          default: 5
+          selector:
+            number:
+              min: 1
+              max: 1440
+              mode: box
+              unit_of_measurement: min
+        on_late:
+          name: Bei zu alter Zahlung
+          description: Zum Beispiel eine Nachricht. Kann leer bleiben.
+          default: []
+          selector:
+            action: {}
+
+# Two purchases shortly after each other are both carried out, one after the other.
+mode: queued
+max: 50
+
+triggers:
+  - trigger: event.received
+    target:
+      entity_id: !input purchase
+    options:
+      event_type: !input items
+
+# Set when the payment comes in, so waiting for a previous purchase does not count.
+variables:
+  max_age: !input max_age
+  too_late: >-
+    {{ now() - as_datetime(trigger.to_state.attributes.timestamp)
+       > timedelta(minutes=max_age) }}
+
+actions:
+  - if: "{{ too_late }}"
+    then: !input on_late
+    else: !input actions

@@ -21,7 +21,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .client import StakeSummary
-from .const import TIMER_COUNT
+from .const import EVENT_UNLISTED, TIMER_COUNT
 from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
 from .entity import IotappuhassEntity, TimerEntity, transaction_attributes
 from .income import Period, Totals, current_totals
@@ -39,6 +39,7 @@ class WalletSensorDescription(SensorEntityDescription):
     """Describes a wallet sensor."""
 
     value_fn: Callable[[WalletData], Decimal | None]
+    in_token: bool = False
     attributes_fn: Callable[[WalletData, Network], dict[str, Any] | None] = (
         lambda data, network: None
     )
@@ -86,18 +87,24 @@ SENSORS = (
     ),
 )
 
+# Only on networks with a stablecoin.
+TOKEN_SENSORS = (
+    WalletSensorDescription(
+        key="token_balance",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=2,
+        value_fn=lambda data: data.token_balance,
+        in_token=True,
+    ),
+)
+
 
 @dataclass(frozen=True, kw_only=True)
 class PriceSensorDescription(SensorEntityDescription):
     """Describes a sensor that depends on the market price."""
 
-    value_fn: Callable[[Price, WalletData], Decimal | None]
-    uses_wallet: bool = False
+    value_fn: Callable[[Price], Decimal | None]
     currency_per_coin: str | None = None
-
-
-def _holdings(data: WalletData) -> Decimal:
-    return data.balance + data.stakes.total
 
 
 PRICE_SENSORS = (
@@ -106,30 +113,32 @@ PRICE_SENSORS = (
         currency_per_coin="EUR",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=5,
-        value_fn=lambda price, _: price.eur,
+        value_fn=lambda price: price.eur,
     ),
     PriceSensorDescription(
         key="price_usd",
         currency_per_coin="USD",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=5,
-        value_fn=lambda price, _: price.usd,
+        value_fn=lambda price: price.usd,
     ),
     PriceSensorDescription(
         key="price_change_24h",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        value_fn=lambda price, _: price.change_24h,
+        value_fn=lambda price: price.change_24h,
     ),
+)
+
+VALUE_SENSORS = (
     PriceSensorDescription(
         key="value_eur",
         device_class=SensorDeviceClass.MONETARY,
         native_unit_of_measurement="EUR",
         state_class=SensorStateClass.TOTAL,
         suggested_display_precision=2,
-        value_fn=lambda price, data: price.eur * _holdings(data),
-        uses_wallet=True,
+        value_fn=lambda price: price.eur,
     ),
     PriceSensorDescription(
         key="value_usd",
@@ -137,8 +146,7 @@ PRICE_SENSORS = (
         native_unit_of_measurement="USD",
         state_class=SensorStateClass.TOTAL,
         suggested_display_precision=2,
-        value_fn=lambda price, data: price.usd * _holdings(data),
-        uses_wallet=True,
+        value_fn=lambda price: price.usd,
     ),
 )
 
@@ -149,6 +157,7 @@ class IncomeSensorDescription(SensorEntityDescription):
 
     period: Period
     value_fn: Callable[[Totals], Decimal]
+    in_token: bool = False
 
 
 INCOME_SENSORS = tuple(
@@ -183,6 +192,18 @@ INCOME_SENSORS = tuple(
     )
 )
 
+TOKEN_INCOME_SENSORS = tuple(
+    IncomeSensorDescription(
+        key=f"income_{period}_token",
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=2,
+        period=period,
+        value_fn=lambda totals: totals.token,
+        in_token=True,
+    )
+    for period in Period
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -191,14 +212,30 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
+    sensors, income_sensors = SENSORS, INCOME_SENSORS
+    if coordinator.network.token:
+        sensors += TOKEN_SENSORS
+        income_sensors += TOKEN_INCOME_SENSORS
     async_add_entities(
         [
-            *(IotappuhassSensor(coordinator, description) for description in SENSORS),
+            *(IotappuhassSensor(coordinator, description) for description in sensors),
             *(PriceSensor(coordinator, description) for description in PRICE_SENSORS),
-            *(IncomeSensor(coordinator, description) for description in INCOME_SENSORS),
+            *(ValueSensor(coordinator, description) for description in VALUE_SENSORS),
+            *(IncomeSensor(coordinator, description) for description in income_sensors),
+            LastPurchaseSensor(coordinator),
             *(TimerEndSensor(coordinator, index) for index in range(TIMER_COUNT)),
         ]
     )
+
+
+def _unit(
+    coordinator: IotappuhassCoordinator,
+    description: WalletSensorDescription | IncomeSensorDescription,
+) -> str:
+    network = coordinator.network
+    if description.in_token and network.token:
+        return network.token.symbol
+    return network.coin
 
 
 class IotappuhassSensor(IotappuhassEntity, SensorEntity):
@@ -212,7 +249,7 @@ class IotappuhassSensor(IotappuhassEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        self._attr_native_unit_of_measurement = coordinator.network.coin
+        self._attr_native_unit_of_measurement = _unit(coordinator, description)
 
     @property
     def native_value(self) -> Decimal | None:
@@ -228,7 +265,7 @@ class IotappuhassSensor(IotappuhassEntity, SensorEntity):
 
 
 class PriceSensor(IotappuhassEntity, SensorEntity):
-    """The market price, or what the wallet is worth."""
+    """The market price."""
 
     entity_description: PriceSensorDescription
     _attr_attribution = ATTRIBUTION
@@ -253,17 +290,69 @@ class PriceSensor(IotappuhassEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
-        """Return whether everything needed is known."""
-        return self.coordinator.price is not None and (
-            super().available or not self.entity_description.uses_wallet
-        )
+        """Return whether the price is known."""
+        return self.coordinator.price is not None
 
     @property
     def native_value(self) -> Decimal | None:
-        """Return the price or value."""
+        """Return the price."""
         if (price := self.coordinator.price) is None:
             return None
-        return self.entity_description.value_fn(price, self.coordinator.data)
+        return self.entity_description.value_fn(price)
+
+
+class ValueSensor(PriceSensor):
+    """What the wallet is worth, all coins together."""
+
+    @property
+    def available(self) -> bool:
+        """Return whether the wallet and all prices needed are known."""
+        return self.coordinator.last_update_success and self.native_value is not None
+
+    @property
+    def native_value(self) -> Decimal | None:
+        """Return the value."""
+        network, data = self.coordinator.network, self.coordinator.data
+        holdings = {network.coin: data.balance + data.stakes.total}
+        if network.token and data.token_balance:
+            holdings[network.token.symbol] = data.token_balance
+        value = Decimal(0)
+        for coin, amount in holdings.items():
+            if (price := self.coordinator.price_of(coin)) is None:
+                return None
+            value += amount * self.entity_description.value_fn(price)
+        return value
+
+
+class LastPurchaseSensor(IotappuhassEntity, SensorEntity):
+    """The name of what was bought last, to show it on a dashboard."""
+
+    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "last_purchase")
+
+    @property
+    def available(self) -> bool:
+        """Stay available: what was bought does not depend on the node."""
+        return True
+
+    @property
+    def native_value(self) -> str | None:
+        """Return the name from the list."""
+        if (purchase := self.coordinator.data.last_purchase) is None:
+            return None
+        return purchase.name or EVENT_UNLISTED
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return what was paid."""
+        if (purchase := self.coordinator.data.last_purchase) is None:
+            return None
+        return {
+            "amount": float(purchase.amount),
+            "coin": purchase.coin,
+            "timestamp": purchase.timestamp,
+        }
 
 
 class IncomeSensor(IotappuhassEntity, SensorEntity):
@@ -280,7 +369,7 @@ class IncomeSensor(IotappuhassEntity, SensorEntity):
         if description.device_class is SensorDeviceClass.MONETARY:
             self._attr_attribution = ATTRIBUTION
         else:
-            self._attr_native_unit_of_measurement = coordinator.network.coin
+            self._attr_native_unit_of_measurement = _unit(coordinator, description)
 
     async def async_added_to_hass(self) -> None:
         """Start again from zero when a new day begins."""

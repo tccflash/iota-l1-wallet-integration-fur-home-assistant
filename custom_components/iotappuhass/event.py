@@ -1,14 +1,21 @@
-"""Payment event for the IOTAppuHASS integration."""
+"""Payment and purchase events for the IOTAppuHASS integration."""
 
 from __future__ import annotations
+
+from typing import Any
 
 from homeassistant.components.event import EventEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.start import async_at_started
 
-from .const import EVENT_PAYMENT
-from .coordinator import IotappuhassConfigEntry, IotappuhassCoordinator, WalletData
+from .const import EVENT_PAYMENT, EVENT_UNLISTED, KIND_FIXED, KIND_TIMER
+from .coordinator import (
+    IotappuhassConfigEntry,
+    IotappuhassCoordinator,
+    Payment,
+    WalletData,
+)
 from .entity import IotappuhassEntity
 from .price import ATTRIBUTION
 
@@ -20,21 +27,26 @@ async def async_setup_entry(
     entry: IotappuhassConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Set up the payment event."""
-    async_add_entities([PaymentEvent(entry.runtime_data)])
+    """Set up the events."""
+    async_add_entities(
+        [PaymentEvent(entry.runtime_data), PurchaseEvent(entry.runtime_data)]
+    )
 
 
-class PaymentEvent(IotappuhassEntity, EventEntity):
+class WalletEvent(IotappuhassEntity, EventEntity):
     """Fires once for each received payment."""
 
     _attr_attribution = ATTRIBUTION
-    _attr_event_types = [EVENT_PAYMENT]
 
-    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+    def __init__(self, coordinator: IotappuhassCoordinator, key: str) -> None:
         """Initialize the event."""
-        super().__init__(coordinator, "payment")
+        super().__init__(coordinator, key)
         # A failed update notifies as well, with the data of the last good one.
         self._fired: WalletData | None = None
+
+    def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
+        """Return the type of the event and what is special about it."""
+        raise NotImplementedError
 
     @property
     def available(self) -> bool:
@@ -64,14 +76,15 @@ class PaymentEvent(IotappuhassEntity, EventEntity):
         self._fired = data
         for payment in data.payments:
             amount, price = payment.transaction.amount, payment.price
+            event_type, details = self._describe(payment)
             self._trigger_event(
-                EVENT_PAYMENT,
+                event_type,
                 {
                     "amount": float(amount),
-                    "coin": self.coordinator.network.coin,
+                    "coin": payment.transaction.coin,
                     "value_eur": float(amount * price.eur) if price else None,
                     "value_usd": float(amount * price.usd) if price else None,
-                    "below_minimum": payment.below_minimum,
+                    **details,
                     "sender": payment.transaction.counterparties[0],
                     "timestamp": payment.transaction.timestamp.isoformat(),
                     "digest": payment.transaction.digest,
@@ -81,3 +94,32 @@ class PaymentEvent(IotappuhassEntity, EventEntity):
                 },
             )
             self.async_write_ha_state()
+
+
+class PaymentEvent(WalletEvent):
+    """Tells that something was paid."""
+
+    _attr_event_types = [EVENT_PAYMENT]
+
+    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+        """Initialize the event."""
+        super().__init__(coordinator, "payment")
+
+    def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
+        return EVENT_PAYMENT, {"below_minimum": payment.below_minimum}
+
+
+class PurchaseEvent(WalletEvent):
+    """Tells what was bought: the type of the event is the name of the item."""
+
+    def __init__(self, coordinator: IotappuhassCoordinator) -> None:
+        """Initialize the event."""
+        super().__init__(coordinator, "purchase")
+        # Several items can share a name, for example the same coffee in two coins.
+        names = dict.fromkeys(item.name for item in coordinator.items.values())
+        self._attr_event_types = [*names, EVENT_UNLISTED]
+
+    def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
+        if (item := payment.item) is None:
+            return EVENT_UNLISTED, {"kind": None}
+        return item.name, {"kind": KIND_TIMER if item.duration else KIND_FIXED}

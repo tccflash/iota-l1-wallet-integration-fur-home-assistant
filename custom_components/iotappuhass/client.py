@@ -16,8 +16,6 @@ from typing import Any
 
 import aiohttp
 
-# IOTA and Sui both count in billionths of a coin.
-UNITS_PER_COIN = Decimal(1_000_000_000)
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
 PAGE_SIZE = 20
 INCOMPLETE_GRACE = timedelta(hours=1)
@@ -42,6 +40,35 @@ class InvalidAddressError(ValueError):
         self.reason = reason
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Coin:
+    """A coin the wallet can be paid with."""
+
+    symbol: str
+    price_id: str  # at CoinGecko
+    package: str  # without leading zeros
+    module: str
+    decimals: int
+
+    def matches(self, coin_type: str) -> bool:
+        """Return whether this is the type of the real coin, not of a namesake."""
+        package, _, rest = coin_type.partition("::")
+        return (
+            package.startswith("0x")
+            and package[2:].lstrip("0") == self.package
+            and rest == f"{self.module}::{self.symbol}"
+        )
+
+    @property
+    def type(self) -> str:
+        """Return the type for queries."""
+        return f"0x{self.package}::{self.module}::{self.symbol}"
+
+    def amount(self, units: str | int) -> Decimal:
+        """Convert the smallest unit to coins."""
+        return Decimal(units) / 10**self.decimals
+
+
 class Direction(StrEnum):
     """Direction of a transaction as seen from the wallet."""
 
@@ -56,6 +83,7 @@ class Transaction:
     digest: str
     direction: Direction
     amount: Decimal
+    coin: str
     timestamp: datetime
     counterparties: tuple[str, ...]
     fee: Decimal | None = None
@@ -81,8 +109,8 @@ class StakeSummary:
 class TransactionPage:
     """One page of transactions, newest first."""
 
-    # None marks a transaction that did not move coins in the queried direction.
-    items: tuple[tuple[datetime, Transaction | None], ...]
+    # One transaction can move several coins, or none in the queried direction.
+    items: tuple[tuple[datetime, tuple[Transaction, ...]], ...]
     next_cursor: str | None
 
 
@@ -119,11 +147,6 @@ def normalize_name(value: str, suffix: str) -> str | None:
     return name
 
 
-def coins(units: str | int) -> Decimal:
-    """Convert the smallest unit to coins."""
-    return Decimal(units) / UNITS_PER_COIN
-
-
 def is_worth_retrying(timestamp: datetime) -> bool:
     """Return whether details missing in a transaction may still appear.
 
@@ -137,6 +160,7 @@ def build_transaction(
     address: str,
     direction: Direction,
     *,
+    coin: Coin,
     digest: str,
     timestamp: datetime,
     sender: str,
@@ -163,7 +187,8 @@ def build_transaction(
         return Transaction(
             digest=digest,
             direction=direction,
-            amount=coins(received),
+            amount=coin.amount(received),
+            coin=coin.symbol,
             timestamp=timestamp,
             counterparties=(sender,),
         )
@@ -173,12 +198,13 @@ def build_transaction(
     return Transaction(
         digest=digest,
         direction=direction,
-        amount=coins(-received),
+        amount=coin.amount(-received),
+        coin=coin.symbol,
         timestamp=timestamp,
         counterparties=tuple(
             owner for owner, value in changes.items() if owner != address and value > 0
         ),
-        fee=coins(fee),
+        fee=coin.amount(fee),
         is_stake=is_stake,
     )
 
@@ -210,8 +236,8 @@ class WalletClient(ABC):
         """Return the address a name points to."""
 
     @abstractmethod
-    async def get_balance(self, address: str) -> Decimal:
-        """Return the liquid balance."""
+    async def get_balances(self, address: str) -> Mapping[str, Decimal]:
+        """Return the liquid balance of each coin by symbol."""
 
     @abstractmethod
     async def get_stakes(self, address: str) -> StakeSummary:

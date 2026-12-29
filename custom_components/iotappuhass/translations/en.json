@@ -39,6 +39,7 @@
       "init": {
         "title": "Wallet settings",
         "data": {
+          "unlisted_payments": "Payments that are not on the list",
           "rate_currency": "Trigger timers by",
           "rate_amount": "Amount in this currency",
           "time_per_iota": "Running time for this amount",
@@ -51,7 +52,8 @@
           "qr_name": "Name on the QR code"
         },
         "data_description": {
-          "rate_currency": "With euro and dollar each payment is converted at the current price from CoinGecko. If the price is missing, the timer starts once it is available again.",
+          "unlisted_payments": "Applies to every amount that is not exactly on the item list of this wallet. Fill the list on the page of the integration with \"Add item\". Payments in USDC only start a timer if euro or dollar is selected below.",
+          "rate_currency": "Applies to payments that are not on the item list. With euro and dollar each payment is converted at the current price from CoinGecko. If the price is missing, the timer starts once it is available again.",
           "rate_amount": "Example: euro, amount 0.10 and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
           "time_per_iota": "A higher or lower amount gives proportionally more or less time.",
           "minimum_amount": "Smaller payments start no timer. In the currency chosen above, 0 turns the minimum off.",
@@ -89,6 +91,56 @@
       "invalid_qr_name": "The name contains characters that cannot be shown on the QR code, for example emojis."
     }
   },
+  "config_subentries": {
+    "item": {
+      "entry_type": "Item",
+      "initiate_flow": {
+        "user": "Add item",
+        "reconfigure": "Change item"
+      },
+      "step": {
+        "user": {
+          "title": "Add item",
+          "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
+          "data": {
+            "name": "Name",
+            "amount": "Amount",
+            "coin": "Coin",
+            "kind": "Kind",
+            "duration": "Running time"
+          },
+          "data_description": {
+            "name": "For example \"Coffee\". Automations react to exactly this name.",
+            "amount": "Must match exactly. Each amount can be listed only once per coin.",
+            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
+          }
+        },
+        "reconfigure": {
+          "title": "Change item",
+          "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
+          "data": {
+            "name": "Name",
+            "amount": "Amount",
+            "coin": "Coin",
+            "kind": "Kind",
+            "duration": "Running time"
+          },
+          "data_description": {
+            "name": "For example \"Coffee\". Automations react to exactly this name.",
+            "amount": "Must match exactly. Each amount can be listed only once per coin.",
+            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
+          }
+        }
+      },
+      "error": {
+        "invalid_item_name": "Please enter another name.",
+        "item_name_too_long": "The name can have at most 60 characters.",
+        "invalid_amount": "Please enter an amount above 0. IOTA and SUI allow up to 9 decimal places, USDC up to 6.",
+        "already_listed": "This amount is already on the list.",
+        "duration_missing": "A timer needs a running time."
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
       "incoming_transaction": {
@@ -105,6 +157,9 @@
           },
           "amount": {
             "name": "Amount paid"
+          },
+          "token_amount": {
+            "name": "Amount paid in stablecoins"
           }
         }
       }
@@ -144,6 +199,47 @@
           },
           "explorer_url": {
             "name": "Explorer link"
+          }
+        }
+      },
+      "purchase": {
+        "name": "Purchase",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "unlisted": "Unknown amount"
+            }
+          },
+          "amount": {
+            "name": "Amount"
+          },
+          "coin": {
+            "name": "Coin"
+          },
+          "value_eur": {
+            "name": "Value in euro"
+          },
+          "value_usd": {
+            "name": "Value in dollar"
+          },
+          "sender": {
+            "name": "Sender"
+          },
+          "timestamp": {
+            "name": "Time"
+          },
+          "digest": {
+            "name": "Transaction ID"
+          },
+          "explorer_url": {
+            "name": "Explorer link"
+          },
+          "kind": {
+            "name": "Kind",
+            "state": {
+              "fixed": "Fixed",
+              "timer": "Timer"
+            }
           }
         }
       }
@@ -269,6 +365,35 @@
       },
       "income_year_usd": {
         "name": "Income this year in dollar"
+      },
+      "token_balance": {
+        "name": "Balance in {token}"
+      },
+      "income_day_token": {
+        "name": "Income today in {token}"
+      },
+      "income_month_token": {
+        "name": "Income this month in {token}"
+      },
+      "income_year_token": {
+        "name": "Income this year in {token}"
+      },
+      "last_purchase": {
+        "name": "Last purchase",
+        "state": {
+          "unlisted": "Unknown amount"
+        },
+        "state_attributes": {
+          "amount": {
+            "name": "Amount"
+          },
+          "coin": {
+            "name": "Currency"
+          },
+          "timestamp": {
+            "name": "Time"
+          }
+        }
       }
     }
   },
@@ -298,6 +423,18 @@
       "options": {
         "iota": "IOTA",
         "sui": "Sui"
+      }
+    },
+    "unlisted_payments": {
+      "options": {
+        "timer": "Start a timer, running time as set below",
+        "nothing": "Nothing (only report)"
+      }
+    },
+    "kind": {
+      "options": {
+        "fixed": "Fixed: only report what was bought",
+        "timer": "Timer: report it and start a timer"
       }
     }
   }

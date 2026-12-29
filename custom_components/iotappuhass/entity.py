@@ -45,7 +45,12 @@ class IotappuhassEntity(CoordinatorEntity[IotappuhassCoordinator]):
         """Initialize the entity."""
         super().__init__(coordinator)
         self._attr_translation_key = key
-        self._attr_translation_placeholders = {"coin": coordinator.network.coin}
+        self._attr_translation_placeholders = {
+            "coin": coordinator.network.coin,
+            "token": coordinator.network.token.symbol
+            if coordinator.network.token
+            else "",
+        }
         self._attr_unique_id = f"{coordinator.wallet_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.wallet_id)},

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
-import re
 from typing import Any
 
 from .client import (
     ADDRESS,
     PAGE_SIZE,
+    Coin,
     Direction,
     InvalidAddressError,
     NodeError,
@@ -18,11 +19,18 @@ from .client import (
     TransactionPage,
     WalletClient,
     build_transaction,
-    coins,
     is_worth_retrying,
 )
 
-_SUI_COIN = re.compile(r"0x0*2::sui::SUI")
+SUI_COIN = Coin(symbol="SUI", price_id="sui", package="2", module="sui", decimals=9)
+# Issued by Circle itself. Other coins of this name are bridged or fake.
+USDC_COIN = Coin(
+    symbol="USDC",
+    price_id="usd-coin",
+    package="dba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7",
+    module="usdc",
+    decimals=6,
+)
 _STAKE_FUNCTIONS = {
     "request_add_stake",
     "request_add_stake_mul_coin",
@@ -31,8 +39,11 @@ _STAKE_FUNCTIONS = {
 
 _NAME = "query Name($name: String!) { nameRecord(name: $name) { target { address } } }"
 
-_BALANCE = """query Balance($address: SuiAddress!) {
-  address(address: $address) { balance(coinType: "0x2::sui::SUI") { totalBalance } }
+_BALANCE = """query Balance($address: SuiAddress!, $token: String!) {
+  address(address: $address) {
+    native: balance(coinType: "0x2::sui::SUI") { totalBalance }
+    token: balance(coinType: $token) { totalBalance }
+  }
 }"""
 
 _STAKES = """query Stakes($address: SuiAddress!, $cursor: String) {
@@ -97,16 +108,19 @@ def parse_transaction(
     timestamp: datetime,
     address: str,
     direction: Direction,
-) -> Transaction | None:
-    """Convert a transaction, or return None if it is not relevant."""
+) -> tuple[Transaction, ...]:
+    """Convert a transaction. The result is empty if it is not relevant."""
     # The network itself is the sender of system transactions.
     if raw["sender"] is None:
-        return None
-    totals: dict[str, int] = {}
-    for change in changes:
-        owner = change["owner"] and change["owner"]["address"]
-        if owner and _SUI_COIN.fullmatch(change["coinType"]["repr"]):
-            totals[owner] = totals.get(owner, 0) + int(change["amount"])
+        return ()
+
+    def total(coin: Coin) -> dict[str, int]:
+        totals: dict[str, int] = {}
+        for change in changes:
+            owner = change["owner"] and change["owner"]["address"]
+            if owner and coin.matches(change["coinType"]["repr"]):
+                totals[owner] = totals.get(owner, 0) + int(change["amount"])
+        return totals
 
     fee = 0
     if raw["gasInput"]["gasSponsor"]["address"] == address:
@@ -118,19 +132,34 @@ def parse_transaction(
         )
     commands = ((raw["kind"] or {}).get("commands") or {}).get("nodes", ())
     calls = [c["function"] for c in commands if c.get("function")]
-    return build_transaction(
+    native = build_transaction(
         address,
         direction,
+        coin=SUI_COIN,
         digest=raw["digest"],
         timestamp=timestamp,
         sender=raw["sender"]["address"],
-        changes=totals,
+        changes=total(SUI_COIN),
         fee=fee,
         is_stake=any(
             call["module"]["name"] == "sui_system" and call["name"] in _STAKE_FUNCTIONS
             for call in calls
         ),
     )
+    token = None
+    if direction is Direction.INCOMING:
+        token = build_transaction(
+            address,
+            direction,
+            coin=USDC_COIN,
+            digest=raw["digest"],
+            timestamp=timestamp,
+            sender=raw["sender"]["address"],
+            changes=total(USDC_COIN),
+            fee=0,  # always paid in SUI
+            is_stake=False,
+        )
+    return tuple(t for t in (native, token) if t)
 
 
 class SuiClient(WalletClient):
@@ -161,11 +190,14 @@ class SuiClient(WalletClient):
             raise NodeError("Unexpected name format")
         return target
 
-    async def get_balance(self, address: str) -> Decimal:
-        """Return the liquid SUI balance."""
-        data = await self._query(_BALANCE, address=address)
+    async def get_balances(self, address: str) -> Mapping[str, Decimal]:
+        """Return the liquid balance of each coin by symbol."""
+        data = await self._query(_BALANCE, address=address, token=USDC_COIN.type)
         try:
-            return coins(data["address"]["balance"]["totalBalance"])
+            return {
+                coin.symbol: coin.amount(data["address"][key]["totalBalance"])
+                for key, coin in (("native", SUI_COIN), ("token", USDC_COIN))
+            }
         except (KeyError, TypeError, ArithmeticError) as err:
             raise NodeError("Unexpected balance format") from err
 
@@ -190,7 +222,9 @@ class SuiClient(WalletClient):
             except (KeyError, TypeError, ValueError) as err:
                 raise NodeError("Unexpected stake format") from err
             if following is None:
-                return StakeSummary(active=coins(active), pending=coins(pending))
+                return StakeSummary(
+                    active=SUI_COIN.amount(active), pending=SUI_COIN.amount(pending)
+                )
             if following == cursor:
                 raise NodeError("Stakes: no progress")
             cursor = following
@@ -219,22 +253,22 @@ class SuiClient(WalletClient):
         data = await self._query(
             _TRANSACTIONS, filter={key: address}, size=PAGE_SIZE, cursor=cursor
         )
-        items: list[tuple[datetime, Transaction | None]] = []
+        items: list[tuple[datetime, tuple[Transaction, ...]]] = []
         try:
             page = data["transactions"]
             for raw in reversed(page["nodes"]):
                 # Not final yet; the next update sees it with a timestamp.
                 if (timestamp := _timestamp(raw)) is None:
                     continue
-                transaction = None
+                transactions: tuple[Transaction, ...] = ()
                 if raw["effects"].get("balanceChanges") is not None:
                     changes = await self._get_changes(raw)
-                    transaction = parse_transaction(
+                    transactions = parse_transaction(
                         raw, changes, timestamp, address, direction
                     )
                 elif is_worth_retrying(timestamp):
                     raise NodeError(f"Incomplete transaction {raw['digest']}")
-                items.append((timestamp, transaction))
+                items.append((timestamp, transactions))
             info = page["pageInfo"]
             return TransactionPage(
                 items=tuple(items),

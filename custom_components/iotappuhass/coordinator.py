@@ -26,7 +26,8 @@ from .const import (
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
-from .income import Income, Period, Totals, add_income
+from .income import ZERO, Income, Period, Totals, add_income
+from .items import Item, items_of, unlisted_starts_timer
 from .networks import network_of
 from .price import Price, price_coordinator
 from .timers import (
@@ -35,6 +36,7 @@ from .timers import (
     Timers,
     add_payment,
     is_below_minimum,
+    needs_price,
     seconds_per_coin,
 )
 
@@ -59,6 +61,10 @@ def wallet_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
     return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
 
 
+# Coin and amount.
+type Money = tuple[str, Decimal]
+
+
 def _transaction_to_json(transaction: Transaction) -> dict[str, Any]:
     return asdict(transaction) | {
         "amount": str(transaction.amount),
@@ -67,11 +73,12 @@ def _transaction_to_json(transaction: Transaction) -> dict[str, Any]:
     }
 
 
-def _transaction_from_json(data: dict[str, Any]) -> Transaction:
+def _transaction_from_json(data: dict[str, Any], coin: str) -> Transaction:
     return Transaction(
         digest=data["digest"],
         direction=Direction(data["direction"]),
         amount=Decimal(data["amount"]),
+        coin=data.get("coin", coin),
         timestamp=datetime.fromisoformat(data["timestamp"]),
         counterparties=tuple(data["counterparties"]),
         fee=None if data["fee"] is None else Decimal(data["fee"]),
@@ -83,13 +90,15 @@ def _transaction_from_json(data: dict[str, Any]) -> Transaction:
 class Progress:
     """How far the transactions of one direction were processed."""
 
-    # Last relevant transaction. Kept because public nodes prune old ones (after
-    # about 100 days on mainnet).
+    # Last relevant transaction in the native coin. Kept because public nodes prune old
+    # ones (after about 100 days on mainnet).
     last: Transaction | None = None
     # Newest transaction seen, relevant or not.
     newest: datetime | None = None
     # Newest transaction when the wallet was added. Nothing up to it is new.
     baseline: datetime | None = None
+    # The same for the stablecoin, which older versions did not look at.
+    token_baseline: datetime | None = None
     # Relevant transactions already handled within OVERLAP before `newest`.
     handled: dict[str, datetime] = field(default_factory=dict)
 
@@ -99,16 +108,19 @@ class Progress:
             "last": self.last and _transaction_to_json(self.last),
             "newest": self.newest and self.newest.isoformat(),
             "baseline": self.baseline and self.baseline.isoformat(),
+            "token_baseline": self.token_baseline and self.token_baseline.isoformat(),
             "handled": {k: v.isoformat() for k, v in self.handled.items()},
         }
 
     @classmethod
-    def from_json(cls, data: dict[str, Any]) -> Progress:
+    def from_json(cls, data: dict[str, Any], coin: str) -> Progress:
         """Restore the progress."""
+        token_baseline = data.get("token_baseline", data["newest"])
         return cls(
-            last=data["last"] and _transaction_from_json(data["last"]),
+            last=data["last"] and _transaction_from_json(data["last"], coin),
             newest=data["newest"] and datetime.fromisoformat(data["newest"]),
             baseline=data["baseline"] and datetime.fromisoformat(data["baseline"]),
+            token_baseline=token_baseline and datetime.fromisoformat(token_baseline),
             handled={k: datetime.fromisoformat(v) for k, v in data["handled"].items()},
         )
 
@@ -120,6 +132,36 @@ class Payment:
     transaction: Transaction
     price: Price | None  # when it was noticed
     below_minimum: bool | None  # None if that depends on an unknown price
+    item: Item | None  # None if it is not on the list
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Purchase:
+    """What the last payment bought. Stays as it was if the list changes."""
+
+    name: str | None  # None if it was not on the list
+    amount: Decimal
+    coin: str
+    timestamp: datetime
+
+    def to_json(self) -> dict[str, Any]:
+        """Return a storable form."""
+        return {
+            "name": self.name,
+            "amount": str(self.amount),
+            "coin": self.coin,
+            "timestamp": self.timestamp.isoformat(),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Purchase:
+        """Restore the purchase."""
+        return cls(
+            name=data["name"],
+            amount=Decimal(data["amount"]),
+            coin=data["coin"],
+            timestamp=datetime.fromisoformat(data["timestamp"]),
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -127,12 +169,14 @@ class WalletData:
     """Everything the entities show."""
 
     balance: Decimal
+    token_balance: Decimal
     stakes: StakeSummary
     last_outgoing: Transaction | None
     last_incoming: Transaction | None
     incoming_until: datetime | None
     timers: Timers
     income: Income
+    last_purchase: Purchase | None
     payments: tuple[Payment, ...]  # new since the previous update
 
 
@@ -167,37 +211,79 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         # None until the wallet was read once: what it holds then is no new payment.
         self._progress: dict[Direction, Progress] | None = None
         self._timers: Timers = NO_TIMERS
-        # Received amounts that cannot become time yet because the price is missing.
-        self._waiting: tuple[Decimal, ...] = ()
+        self.items = items_of(entry)
+        self._unlisted_starts_timer = unlisted_starts_timer(entry, self.items)
+        self._last_purchase: Purchase | None = None
+        # Received money that cannot become time yet because the price is missing.
+        self._waiting: tuple[Money, ...] = ()
         self._income: Income = {}
-        # Time and amount of payments not yet counted in euro and dollar, because
+        # Time and money of payments not yet counted in euro and dollar, because
         # the price is missing.
-        self._unvalued: tuple[tuple[datetime, Decimal], ...] = ()
+        self._unvalued: tuple[tuple[datetime, Money], ...] = ()
         self.prices = price_coordinator(hass)
 
     @property
     def price(self) -> Price | None:
         """Return the price of the wallet's coin, or None if it is not known."""
-        return self.prices.get(self.network.key)
+        return self.price_of(self.network.coin)
+
+    def price_of(self, coin: str) -> Price | None:
+        """Return the price of one of the coins the wallet can be paid with."""
+        return self.prices.get(self.network.coins[coin].price_id)
+
+    def _in_time(self, coin: str, amount: Decimal) -> Decimal | None:
+        """Return how many seconds a payment buys, or None if the price is missing."""
+        if item := self.items.get((coin, amount)):
+            return Decimal(item.duration.total_seconds()) if item.duration else ZERO
+        if not self._unlisted_starts_timer or not self._has_rate(coin):
+            return ZERO
+        options, price = self.config_entry.options, self.price_of(coin)
+        if (rate := seconds_per_coin(options, price)) is None:
+            return None
+        return ZERO if is_below_minimum(amount, options, price) else amount * rate
+
+    def _has_rate(self, coin: str) -> bool:
+        """Return whether the settings say how long the coin runs a timer.
+
+        A price in IOTA or SUI says nothing about a stablecoin.
+        """
+        return coin == self.network.coin or needs_price(self.config_entry.options)
+
+    def _split(self, coin: str, amount: Decimal) -> tuple[Decimal, Decimal]:
+        """Return the amount as native coin and as stablecoin."""
+        return (amount, ZERO) if coin == self.network.coin else (ZERO, amount)
 
     async def _async_setup(self) -> None:
         """Load progress and timers."""
         if stored := await self._store.async_load():
             self._progress = {
-                direction: Progress.from_json(stored["progress"][direction])
+                direction: Progress.from_json(
+                    stored["progress"][direction], self.network.coin
+                )
                 for direction in Direction
             }
             self._timers = tuple(
                 Timer.from_json(timer) if timer else None for timer in stored["timers"]
             )
-            self._waiting = tuple(map(Decimal, stored.get("waiting", ())))
+            # Before 0.8.0 only the amount was stored.
+            self._waiting = tuple(
+                (self.network.coin, Decimal(entry))
+                if isinstance(entry, str)
+                else (entry[0], Decimal(entry[1]))
+                for entry in stored.get("waiting", ())
+            )
+            if purchase := stored.get("last_purchase"):
+                self._last_purchase = Purchase.from_json(purchase)
             self._income = {
                 Period(period): Totals.from_json(totals)
                 for period, totals in stored.get("income", {}).items()
             }
             self._unvalued = tuple(
-                (datetime.fromisoformat(when), Decimal(amount))
-                for when, amount in stored.get("unvalued", ())
+                (
+                    datetime.fromisoformat(when),
+                    (coin[0] if coin else self.network.coin, Decimal(amount)),
+                )
+                for when, amount, *coin in stored.get("unvalued", ())
             )
 
     @callback
@@ -216,46 +302,59 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
 
     def _start_timers(self, now: datetime) -> None:
         """Turn the waiting payments into running time if possible."""
-        options, price = self.config_entry.options, self.price
-        rate = seconds_per_coin(options, price)
-        if rate is None:
-            return
-        for amount in self._waiting:
-            if not is_below_minimum(amount, options, price):
-                self._timers = add_payment(self._timers, amount, rate, options, now)
-        self._waiting = ()
+        waiting: list[Money] = []
+        for coin, amount in self._waiting:
+            seconds = self._in_time(coin, amount)
+            if seconds is None:
+                waiting.append((coin, amount))
+            elif seconds:
+                native, token = self._split(coin, amount)
+                self._timers = add_payment(
+                    self._timers,
+                    seconds,
+                    self.config_entry.options,
+                    now,
+                    amount=native,
+                    token=token,
+                )
+        self._waiting = tuple(waiting)
 
     def _value_income(self) -> None:
         """Count waiting payments in euro and dollar if possible."""
-        if (price := self.price) is None:
-            return
-        for when, amount in self._unvalued:
-            self._income = add_income(
-                self._income, when, eur=amount * price.eur, usd=amount * price.usd
-            )
-        self._unvalued = ()
+        waiting: list[tuple[datetime, Money]] = []
+        for when, (coin, amount) in self._unvalued:
+            if price := self.price_of(coin):
+                self._income = add_income(
+                    self._income, when, eur=amount * price.eur, usd=amount * price.usd
+                )
+            else:
+                waiting.append((when, (coin, amount)))
+        self._unvalued = tuple(waiting)
 
     async def _scan(self, direction: Direction) -> tuple[Progress, list[Transaction]]:
         """Return the new progress and unhandled transactions, oldest first."""
         old = self._progress[direction] if self._progress else Progress()
         newest = old.newest
-        found: dict[str, Transaction] = {}
+        native = self.network.coin
+        found: dict[str, tuple[Transaction, ...]] = {}
+        found_native = False
         cursor: str | None = None
         finished = False
         catching_up = self._progress is not None
         floor = old.newest - OVERLAP if old.newest else None
         for _ in range(MAX_PAGES_CATCH_UP if catching_up else MAX_PAGES_NEW):
             page = await self._client.get_transactions(self.address, direction, cursor)
-            for timestamp, transaction in page.items:
+            for timestamp, transactions in page.items:
                 newest = max(newest or timestamp, timestamp)
                 if catching_up:
                     finished = floor is not None and timestamp < floor
                 else:
-                    finished = bool(found) and timestamp < newest - OVERLAP
+                    finished = found_native and timestamp < newest - OVERLAP
                 if finished:
                     break
-                if transaction:
-                    found[transaction.digest] = transaction
+                if transactions:
+                    found[transactions[0].digest] = transactions
+                    found_native |= any(t.coin == native for t in transactions)
             cursor = page.next_cursor
             if finished or cursor is None:
                 break
@@ -269,15 +368,23 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         new = sorted(
             (
                 t
-                for digest, t in found.items()
+                for digest, transactions in found.items()
                 if digest not in old.handled
-                and not (old.baseline and t.timestamp <= old.baseline)
+                for t in transactions
+                if not (old.baseline and t.timestamp <= old.baseline)
+                and not (
+                    t.coin != native
+                    and old.token_baseline
+                    and t.timestamp <= old.token_baseline
+                )
             ),
             key=lambda t: t.timestamp,
         )
         last = old.last
         for transaction in new:
-            if last is None or transaction.timestamp >= last.timestamp:
+            if transaction.coin == native and (
+                last is None or transaction.timestamp >= last.timestamp
+            ):
                 last = transaction
         handled = old.handled | {t.digest: t.timestamp for t in new}
         return (
@@ -285,6 +392,7 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 last=last,
                 newest=newest,
                 baseline=old.baseline if catching_up else newest,
+                token_baseline=old.token_baseline if catching_up else newest,
                 handled={
                     digest: timestamp
                     for digest, timestamp in handled.items()
@@ -294,16 +402,29 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
             new,
         )
 
+    def _describe(self, transaction: Transaction) -> Payment:
+        price = self.price_of(transaction.coin)
+        item = self.items.get((transaction.coin, transaction.amount))
+        return Payment(
+            transaction=transaction,
+            price=price,
+            # The minimum is meant for other payments than those of the list.
+            below_minimum=item is None
+            and self._has_rate(transaction.coin)
+            and is_below_minimum(transaction.amount, self.config_entry.options, price),
+            item=item,
+        )
+
     async def _async_update_data(self) -> WalletData:
         """Fetch the wallet."""
         try:
             (
-                balance,
+                balances,
                 stakes,
                 (outgoing, _),
                 (incoming, payments),
             ) = await asyncio.gather(
-                self._client.get_balance(self.address),
+                self._client.get_balances(self.address),
                 self._client.get_stakes(self.address),
                 self._scan(Direction.OUTGOING),
                 self._scan(Direction.INCOMING),
@@ -314,18 +435,25 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
         # From here on nothing can fail halfway: payments, timers, income and progress
         # are stored together, so that each payment counts exactly once.
         now = dt_util.utcnow()
-        price = self.price
         incoming_until = self.data.incoming_until if self.data else None
         if self._progress is None:
             payments = []
         if payments:
             incoming_until = now + self._hold
-            self._waiting += tuple(payment.amount for payment in payments)
-            self._unvalued += tuple((p.timestamp, p.amount) for p in payments)
+            self._waiting += tuple((p.coin, p.amount) for p in payments)
+            self._unvalued += tuple((p.timestamp, (p.coin, p.amount)) for p in payments)
             for payment in payments:
+                native, token = self._split(payment.coin, payment.amount)
                 self._income = add_income(
-                    self._income, payment.timestamp, coins=payment.amount
+                    self._income, payment.timestamp, coins=native, token=token
                 )
+            item = self.items.get((payments[-1].coin, payments[-1].amount))
+            self._last_purchase = Purchase(
+                name=item.name if item else None,
+                amount=payments[-1].amount,
+                coin=payments[-1].coin,
+                timestamp=payments[-1].timestamp,
+            )
         elif self.data is None and incoming.last:
             # First update after a start: only a recent payment counts.
             incoming_until = incoming.last.timestamp + self._hold
@@ -338,7 +466,7 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 _LOGGER.warning(
                     "Payment received, but the %s price is unknown. "
                     "The timer starts once it is available",
-                    self.network.coin,
+                    self._waiting[-1][0],
                 )
 
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}
@@ -348,31 +476,28 @@ class IotappuhassCoordinator(DataUpdateCoordinator[WalletData]):
                 {
                     "progress": {k: v.to_json() for k, v in progress.items()},
                     "timers": [timer and timer.to_json() for timer in self._timers],
-                    "waiting": [str(amount) for amount in self._waiting],
+                    "waiting": [(coin, str(amount)) for coin, amount in self._waiting],
                     "income": {k: v.to_json() for k, v in self._income.items()},
                     "unvalued": [
-                        (when.isoformat(), str(amount))
-                        for when, amount in self._unvalued
+                        (when.isoformat(), str(amount), coin)
+                        for when, (coin, amount) in self._unvalued
                     ],
+                    "last_purchase": self._last_purchase
+                    and self._last_purchase.to_json(),
                 }
             )
 
         return WalletData(
-            balance=balance,
+            balance=balances[self.network.coin],
+            token_balance=balances[self.network.token.symbol]
+            if self.network.token
+            else ZERO,
             stakes=stakes,
             last_outgoing=outgoing.last,
             last_incoming=incoming.last,
             incoming_until=incoming_until,
             timers=self._timers,
             income=self._income,
-            payments=tuple(
-                Payment(
-                    transaction=payment,
-                    price=price,
-                    below_minimum=is_below_minimum(
-                        payment.amount, self.config_entry.options, price
-                    ),
-                )
-                for payment in payments
-            ),
+            last_purchase=self._last_purchase,
+            payments=tuple(self._describe(payment) for payment in payments),
         )

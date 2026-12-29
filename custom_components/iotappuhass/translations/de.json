@@ -39,6 +39,7 @@
       "init": {
         "title": "IOTAppuHASS Einstellungen",
         "data": {
+          "unlisted_payments": "Zahlungen, die nicht auf der Liste stehen",
           "rate_currency": "Timer auslösen nach",
           "rate_amount": "Betrag in dieser Währung",
           "time_per_iota": "Laufzeit für diesen Betrag",
@@ -51,7 +52,8 @@
           "qr_name": "Name auf dem QR-Code"
         },
         "data_description": {
-          "rate_currency": "Bei Euro und Dollar wird jede Zahlung mit dem aktuellen Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
+          "unlisted_payments": "Gilt für jeden Betrag, der nicht genau auf der Artikelliste dieser Wallet steht. Die Liste füllst du auf der Seite der Integration über „Artikel hinzufügen“. Zahlungen in USDC starten nur dann einen Timer, wenn unten Euro oder Dollar gewählt ist.",
+          "rate_currency": "Gilt für Zahlungen, die nicht auf der Artikelliste stehen. Bei Euro und Dollar wird jede Zahlung mit dem aktuellen Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
           "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "time_per_iota": "Ein höherer oder niedrigerer Betrag ergibt anteilig mehr oder weniger Laufzeit.",
           "minimum_amount": "Kleinere Zahlungen starten keinen Timer. In der oben gewählten Währung, 0 schaltet den Mindestbetrag aus.",
@@ -89,6 +91,56 @@
       "invalid_qr_name": "Der Name enthält Zeichen, die auf dem QR-Code nicht dargestellt werden können, zum Beispiel Emojis."
     }
   },
+  "config_subentries": {
+    "item": {
+      "entry_type": "Artikel",
+      "initiate_flow": {
+        "user": "Artikel hinzufügen",
+        "reconfigure": "Artikel ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Artikel hinzufügen",
+          "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
+          "data": {
+            "name": "Name",
+            "amount": "Betrag",
+            "coin": "Coin",
+            "kind": "Art",
+            "duration": "Laufzeit"
+          },
+          "data_description": {
+            "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
+            "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
+            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
+          }
+        },
+        "reconfigure": {
+          "title": "Artikel ändern",
+          "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
+          "data": {
+            "name": "Name",
+            "amount": "Betrag",
+            "coin": "Coin",
+            "kind": "Art",
+            "duration": "Laufzeit"
+          },
+          "data_description": {
+            "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
+            "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
+            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
+          }
+        }
+      },
+      "error": {
+        "invalid_item_name": "Bitte einen anderen Namen eingeben.",
+        "item_name_too_long": "Der Name darf höchstens 60 Zeichen lang sein.",
+        "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA und SUI bis zu 9 Nachkommastellen, bei USDC bis zu 6.",
+        "already_listed": "Dieser Betrag steht schon auf der Liste.",
+        "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht."
+      }
+    }
+  },
   "entity": {
     "binary_sensor": {
       "incoming_transaction": {
@@ -105,6 +157,9 @@
           },
           "amount": {
             "name": "Bezahlter Betrag"
+          },
+          "token_amount": {
+            "name": "Bezahlter Betrag in Stablecoins"
           }
         }
       }
@@ -144,6 +199,47 @@
           },
           "explorer_url": {
             "name": "Explorer-Link"
+          }
+        }
+      },
+      "purchase": {
+        "name": "Kauf",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "unlisted": "Unbekannter Betrag"
+            }
+          },
+          "amount": {
+            "name": "Betrag"
+          },
+          "coin": {
+            "name": "Währung"
+          },
+          "value_eur": {
+            "name": "Wert in Euro"
+          },
+          "value_usd": {
+            "name": "Wert in Dollar"
+          },
+          "sender": {
+            "name": "Absender"
+          },
+          "timestamp": {
+            "name": "Zeitpunkt"
+          },
+          "digest": {
+            "name": "Transaktions-ID"
+          },
+          "explorer_url": {
+            "name": "Explorer-Link"
+          },
+          "kind": {
+            "name": "Art",
+            "state": {
+              "fixed": "Fest",
+              "timer": "Timer"
+            }
           }
         }
       }
@@ -269,6 +365,35 @@
       },
       "income_year_usd": {
         "name": "Einnahmen dieses Jahr in Dollar"
+      },
+      "token_balance": {
+        "name": "Guthaben in {token}"
+      },
+      "income_day_token": {
+        "name": "Einnahmen heute in {token}"
+      },
+      "income_month_token": {
+        "name": "Einnahmen dieser Monat in {token}"
+      },
+      "income_year_token": {
+        "name": "Einnahmen dieses Jahr in {token}"
+      },
+      "last_purchase": {
+        "name": "Letzter Kauf",
+        "state": {
+          "unlisted": "Unbekannter Betrag"
+        },
+        "state_attributes": {
+          "amount": {
+            "name": "Betrag"
+          },
+          "coin": {
+            "name": "Währung"
+          },
+          "timestamp": {
+            "name": "Zeitpunkt"
+          }
+        }
       }
     }
   },
@@ -298,6 +423,18 @@
       "options": {
         "iota": "IOTA",
         "sui": "Sui"
+      }
+    },
+    "unlisted_payments": {
+      "options": {
+        "timer": "Timer starten, Laufzeit nach den Einstellungen unten",
+        "nothing": "Nichts (nur melden)"
+      }
+    },
+    "kind": {
+      "options": {
+        "fixed": "Fest: nur melden, was gekauft wurde",
+        "timer": "Timer: melden und einen Timer starten"
       }
     }
   }

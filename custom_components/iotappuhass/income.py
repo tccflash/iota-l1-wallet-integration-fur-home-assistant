@@ -39,8 +39,9 @@ class Totals:
     """What was received in one period."""
 
     start: datetime
-    coins: Decimal = ZERO
-    eur: Decimal = ZERO
+    coins: Decimal = ZERO  # native coin of the network
+    token: Decimal = ZERO  # accepted stablecoin
+    eur: Decimal = ZERO  # all coins together
     usd: Decimal = ZERO
 
     def to_json(self) -> dict[str, Any]:
@@ -48,6 +49,7 @@ class Totals:
         return {
             "start": self.start.isoformat(),
             "iota": str(self.coins),  # stored under this name since 0.4.0
+            "token": str(self.token),
             "eur": str(self.eur),
             "usd": str(self.usd),
         }
@@ -58,6 +60,7 @@ class Totals:
         return cls(
             start=datetime.fromisoformat(data["start"]),
             coins=Decimal(data["iota"]),
+            token=Decimal(data.get("token", 0)),
             eur=Decimal(data["eur"]),
             usd=Decimal(data["usd"]),
         )
@@ -79,6 +82,7 @@ def add_income(
     when: datetime,
     *,
     coins: Decimal = ZERO,
+    token: Decimal = ZERO,
     eur: Decimal = ZERO,
     usd: Decimal = ZERO,
 ) -> Income:
@@ -92,6 +96,7 @@ def add_income(
         result[period] = Totals(
             start=totals.start,
             coins=totals.coins + coins,
+            token=totals.token + token,
             eur=totals.eur + eur,
             usd=totals.usd + usd,
         )

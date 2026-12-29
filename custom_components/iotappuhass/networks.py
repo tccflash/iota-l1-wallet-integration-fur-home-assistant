@@ -6,22 +6,33 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from .client import WalletClient
+from .client import Coin, WalletClient
 from .const import CONF_NETWORK
-from .iota import IotaClient
-from .sui import SuiClient
+from .iota import IOTA_COIN, IotaClient
+from .sui import SUI_COIN, USDC_COIN, SuiClient
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Network:
     """What differs between the networks."""
 
-    key: str  # also the suffix of names, the ID at CoinGecko and the "currency"
+    key: str  # also the suffix of names and the "currency"
     name: str
-    coin: str
+    native: Coin
+    token: Coin | None = None  # a stablecoin that is accepted as well
     node_url: str
     tx_url: str
     client: type[WalletClient]
+
+    @property
+    def coin(self) -> str:
+        """Return the symbol of the native coin."""
+        return self.native.symbol
+
+    @property
+    def coins(self) -> dict[str, Coin]:
+        """Return all coins the wallet can be paid with, by symbol."""
+        return {c.symbol: c for c in (self.native, self.token) if c}
 
     def wallet_id(self, address: str) -> str:
         """Return a unique ID: the same address can exist on every network."""
@@ -36,7 +47,7 @@ class Network:
 IOTA: Final = Network(
     key="iota",
     name="IOTA",
-    coin="IOTA",
+    native=IOTA_COIN,
     node_url="https://api.mainnet.iota.cafe",
     tx_url="https://explorer.iota.org/txblock/{digest}",
     client=IotaClient,
@@ -44,12 +55,16 @@ IOTA: Final = Network(
 SUI: Final = Network(
     key="sui",
     name="Sui",
-    coin="SUI",
+    native=SUI_COIN,
+    token=USDC_COIN,
     node_url="https://graphql.mainnet.sui.io/graphql",
     tx_url="https://suiscan.xyz/mainnet/tx/{digest}",
     client=SuiClient,
 )
 NETWORKS: Final = {network.key: network for network in (IOTA, SUI)}
+PRICE_IDS: Final = tuple(
+    coin.price_id for network in NETWORKS.values() for coin in network.coins.values()
+)
 
 
 def network_of(data: Mapping[str, Any]) -> Network:

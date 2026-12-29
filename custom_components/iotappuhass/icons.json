@@ -71,11 +71,29 @@
       },
       "income_year_usd": {
         "default": "mdi:calendar-star"
+      },
+      "token_balance": {
+        "default": "mdi:wallet"
+      },
+      "income_day_token": {
+        "default": "mdi:calendar-today"
+      },
+      "income_month_token": {
+        "default": "mdi:calendar-month"
+      },
+      "income_year_token": {
+        "default": "mdi:calendar-star"
+      },
+      "last_purchase": {
+        "default": "mdi:cart-check"
       }
     },
     "event": {
       "payment": {
         "default": "mdi:cash-plus"
+      },
+      "purchase": {
+        "default": "mdi:cart-arrow-down"
       }
     },
     "image": {

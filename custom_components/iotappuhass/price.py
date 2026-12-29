@@ -19,13 +19,13 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from .const import CURRENCY_EUR, CURRENCY_USD, DOMAIN
-from .networks import NETWORKS
+from .networks import PRICE_IDS
 
 _LOGGER = logging.getLogger(__name__)
 
 PRICE_URL = "https://api.coingecko.com/api/v3/simple/price"
 PRICE_PARAMS = {
-    "ids": ",".join(NETWORKS),
+    "ids": ",".join(PRICE_IDS),
     "vs_currencies": "eur,usd",
     "include_24hr_change": "true",
     "include_last_updated_at": "true",
@@ -120,16 +120,16 @@ class PriceCoordinator(DataUpdateCoordinator[Mapping[str, Price]]):
         """Return the new prices. One missing coin must not affect the others."""
         prices = dict(self.data or {})
         errors: list[ValueError] = []
-        for coin in NETWORKS:
+        for coin in PRICE_IDS:
             try:
                 prices[coin] = parse_price(raw, coin)
             except ValueError as err:
                 errors.append(err)
-        if len(errors) == len(NETWORKS):
+        if len(errors) == len(PRICE_IDS):
             raise errors[0]
         if errors:
             _LOGGER.debug(
-                "Price missing for %s of %s coins", len(errors), len(NETWORKS)
+                "Price missing for %s of %s coins", len(errors), len(PRICE_IDS)
             )
         return prices
 

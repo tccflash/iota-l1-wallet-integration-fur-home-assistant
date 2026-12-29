@@ -27,7 +27,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: IotappuhassConfigEntry) 
     entry.runtime_data = coordinator
     coordinator.async_follow_price()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Also called when an item is added to the list, changed or removed.
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
+
+
+async def _async_reload(hass: HomeAssistant, entry: IotappuhassConfigEntry) -> None:
+    hass.config_entries.async_schedule_reload(entry.entry_id)
 
 
 async def async_unload_entry(

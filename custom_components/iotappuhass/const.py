@@ -26,6 +26,21 @@ CONF_TIME_PER_IOTA: Final = "time_per_iota"
 CONF_TIME_UNIT: Final = "time_unit"
 CONF_TIMER_MODE: Final = "timer_mode"
 CONF_TIMER_NAMES: Final = "timer_names"
+# What a payment does that is not on the list of items. Without this option: start a
+# timer as long as the list is empty, otherwise nothing.
+CONF_UNLISTED: Final = "unlisted_payments"
+UNLISTED_TIMER: Final = "timer"
+UNLISTED_NOTHING: Final = "nothing"
+
+# An item of the list is a subentry of the wallet.
+SUBENTRY_ITEM: Final = "item"
+CONF_KIND: Final = "kind"
+CONF_AMOUNT: Final = "amount"
+CONF_COIN: Final = "coin"
+CONF_DURATION: Final = "duration"
+KIND_FIXED: Final = "fixed"
+KIND_TIMER: Final = "timer"
+MAX_ITEM_NAME_LENGTH: Final = 60
 
 UNIT_MILLISECONDS: Final = "ms"
 UNIT_SECONDS: Final = "s"
@@ -42,6 +57,7 @@ DEFAULT_TIME_UNIT: Final = UNIT_SECONDS
 DEFAULT_TIMER_MODE: Final = MODE_ADD
 
 EVENT_PAYMENT: Final = "payment"
+EVENT_UNLISTED: Final = "unlisted"  # a purchase that is not on the list
 
 TIMER_COUNT: Final = 10
 DEFAULT_TIMER_NAMES: Final = {
