@@ -119,8 +119,12 @@ def add_payment(
     *,
     amount: Decimal = ZERO,
     token: Decimal = ZERO,
+    index: int | None = None,
 ) -> Timers:
-    """Return the timers after `amount` or `token` was paid for some seconds."""
+    """Return the timers after `amount` or `token` was paid for some seconds.
+
+    The settings decide which timer that is, unless there is an `index`.
+    """
     seconds = min(seconds, Decimal(MAX_REMAINING.total_seconds()))
     duration = timedelta(seconds=float(seconds))
     running = {
@@ -128,14 +132,17 @@ def add_payment(
         for index, timer in enumerate(timers)
         if timer is not None and timer.ends > now
     }
-    index = 0
-    if options.get(CONF_TIMER_MODE, DEFAULT_TIMER_MODE) == MODE_PARALLEL:
+    if index is not None:
+        pass
+    elif options.get(CONF_TIMER_MODE, DEFAULT_TIMER_MODE) == MODE_PARALLEL:
         # First free timer. If all are running, paid time must not be lost: extend
         # the one that ends first.
         index = next(
             (i for i in range(TIMER_COUNT) if i not in running),
             min(running, key=lambda i: running[i].ends, default=0),
         )
+    else:
+        index = 0
     if current := running.get(index):
         ends = min(current.ends + duration, now + MAX_REMAINING)
         duration = current.duration + (ends - current.ends)

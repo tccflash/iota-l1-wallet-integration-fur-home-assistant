@@ -24,7 +24,7 @@
 Connects **IOTA**, **Sui**, **Solana** and **XRP Ledger** wallets to Home Assistant: show balance, stake and
 transactions, follow the price and the value of the wallet in euro and dollar, add up
 income, and start timers and automations with incoming payments. Fixed amounts can have a
-name, for example 2 SUI = coffee. A payment QR code and ready-made automation blueprints
+name, for example 2 SUI = coffee. You can also control timers by hand and pause wallets. A payment QR code and ready-made automation blueprints
 are included.
 
 All it needs is the public address, or for IOTA and Sui a name such as `name.iota`
@@ -170,15 +170,17 @@ example "SUI price in euro".
 | IOTA price in euro / in dollar | price of 1 IOTA | – |
 | IOTA price change 24 h | percent, based on the euro price | – |
 | Value in euro / in dollar | (balance + staked balance) × price, plus USDC or RLUSD | – |
-| Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, sender, time, ID, explorer link |
-| Purchase | event, one per payment: name from the [item list](#item-list) or "Unknown amount" | as for "Payment", plus the kind |
-| Last purchase | the same name as text | amount, currency, time |
+| Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, during a pause yes/no, sender, time, ID, explorer link |
+| Purchase | event, one per payment: name from the [item list](#item-list) or "Unknown amount" | as for "Payment", plus item, quantity and kind |
+| Last purchase | the same name as text | item, quantity, amount, currency, time |
 | Balance in USDC, income in USDC | Sui and Solana only, in RLUSD on the XRP Ledger | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
 | Payment QR code | picture with the wallet address | address, network, name on the QR code |
 | QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, amount, coin |
 | Timer 1 to Timer 10 | running / not running | end, total duration in seconds, IOTA paid |
 | Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
+| Start timer, Running time for "Start timer", Stop all timers | [control timers by hand](#control-timers-by-hand) | – |
+| Pause | [on/off](#pause) | – |
 
 <p align="center">
   <img src="docs/screenshot-integration.png" alt="Integration with four wallets (in German)" width="320">
@@ -254,13 +256,33 @@ entries as you like:
 You can also change and delete items there. No restart is needed.
 
 - The amount must match exactly and can be listed only once per coin. The same name can
-  have several prices.
+  have several prices. Exception: [several at once](#several-at-once).
 - Amounts are in the coins of the wallet only, not in euro. For a stable price, use USDC or
   RLUSD, which are worth about 1 US dollar.
 - Items of the kind "Timer" run for the time you enter. If a timer is already running,
   "Payment while a timer is running" applies. The minimum amount does not apply to items.
 - **"Purchase"** is an event for automations. It fires for every payment, even if the same
   item is bought twice in a row. **"Last purchase"** shows the name on the dashboard.
+
+### Several at once
+
+With **At most this many at once**, an item also recognises a multiple of its price. For
+coffee at 2 SUI and the setting 5:
+
+| Payment | Reported as |
+|---|---|
+| 2 SUI | Coffee, quantity 1 |
+| 6 SUI | Coffee, quantity 3 |
+| 12 SUI | Unknown amount, because that would be 6 |
+| 5 SUI | Unknown amount |
+
+- The default is 1: only the exact price counts. This also applies to items from earlier
+  versions.
+- A timer runs longer accordingly, so 3 × 90 minutes are 270 minutes.
+- The quantity is an attribute of "Purchase" and "Last purchase" (`quantity` in automations).
+- If the amount itself is on the list, that item applies. Otherwise, if several items fit,
+  the one with the smallest quantity applies. Different items in one payment are not
+  recognised.
 
 ### QR code for every item
 
@@ -294,7 +316,7 @@ This setting is under **Configure** and applies to each wallet separately:
 - **Nothing:** No timer runs.
 
 In both cases "Purchase" reports "Unknown amount" (`unlisted` in automations). The payment
-always counts as income. A payment is never split into several items: with the list above,
+always counts as income. A payment is never split into different items: with the list above,
 6.054 SUI is an unknown amount. With "Start a timer" and 1 SUI = 10 minutes, the timer runs
 for a little over 60 minutes.
 
@@ -322,6 +344,11 @@ https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2h
   an outage when nobody is waiting for it any more. You can change the time; it must be
   larger than the polling interval. You can set a separate action for this case, such as a
   message.
+- If somebody buys [several at once](#several-at-once), the action runs once for each. If the
+  machine can set the quantity itself, turn off **Repeat for several items** and use the
+  variable `quantity` in the action.
+- If you imported the blueprint before version 0.13.0, **re-import** it in the blueprint list
+  for this. Otherwise the action runs only once, even for three coffees.
 - If you rename an item, change the name in the automation too.
 
 ### USDC and RLUSD
@@ -406,6 +433,49 @@ Good to know:
   second so that automations notice it. A running timer is extended by exactly the time
   paid. Set a minimum amount if small payments should not trigger anything.
 - A timer runs for at most 365 days.
+
+### Control timers by hand
+
+For example if somebody pays in cash or something goes wrong. On the device page of the
+wallet:
+
+- **Start timer** works like a payment: depending on "Payment while a timer is running", it
+  extends the running timer or starts another one. **Running time for "Start timer"** sets
+  for how long, from 1 to 1440 minutes.
+- **Stop all timers** ends all timers of the wallet at once. The remaining time is lost.
+
+For one particular timer there are two actions, in automations or under Developer tools →
+Actions:
+
+```yaml
+actions:
+  - action: wallet2home.start_timer  # starts or extends
+    target:
+      entity_id: binary_sensor.wallet2home_timer_2  # enter your own entity ID
+    data:
+      duration: "00:15:00"
+```
+
+`wallet2home.stop_timer` stops a timer and only needs the target.
+
+Time started by hand does not count as a payment, purchase or income. All of this also works
+while the node cannot be reached.
+
+### Pause
+
+The **Pause** switch blocks a wallet, for example if the coffee machine is broken. It
+survives restarts. While it is on:
+
+- New payments neither start nor extend a timer. Running timers keep running.
+- "Purchase" and "Last purchase" report "Paused" (`paused` in automations) instead of the
+  item, so automations for the item do not run. The attributes show what was paid for.
+- "Payment" still reports every payment, with the attribute "During a pause". Income still
+  counts.
+- You can still start timers by hand.
+
+**Important:** The money arrives anyway, because payments cannot be refused. It is best to
+cover the QR code in the meantime. What was paid during the pause is not made up for
+afterwards. If needed, start the timer by hand or return the money.
 
 ### Turn on a device after a payment (blueprint)
 

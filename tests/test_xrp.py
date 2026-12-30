@@ -59,7 +59,7 @@ async def test_values(hass, xrp, xrp_entry):
     assert "is_stake" not in out.attributes
     assert out.attributes["explorer_url"].endswith("/transactions/O1")
     entities = er.async_entries_for_config_entry(er.async_get(hass), xrp_entry.entry_id)
-    assert len(entities) == 46
+    assert len(entities) == 50
     code = hass.states.get("image.xrp_wallet_payment_qr_code").attributes
     assert (code["address"], code["network"]) == (XRP_ME, "XRP Ledger")
 

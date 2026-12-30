@@ -112,13 +112,15 @@
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
-            "duration": "Running time"
+            "duration": "Running time",
+            "max_quantity": "At most this many at once"
           },
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
-            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
+            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
+            "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."
           }
         },
         "reconfigure": {
@@ -130,13 +132,15 @@
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
-            "duration": "Running time"
+            "duration": "Running time",
+            "max_quantity": "At most this many at once"
           },
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
-            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
+            "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
+            "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."
           }
         }
       },
@@ -209,6 +213,9 @@
           },
           "explorer_url": {
             "name": "Explorer link"
+          },
+          "paused": {
+            "name": "During a pause"
           }
         }
       },
@@ -217,7 +224,8 @@
         "state_attributes": {
           "event_type": {
             "state": {
-              "unlisted": "Unknown amount"
+              "unlisted": "Unknown amount",
+              "paused": "Paused"
             }
           },
           "amount": {
@@ -250,6 +258,12 @@
               "fixed": "Fixed",
               "timer": "Timer"
             }
+          },
+          "item": {
+            "name": "Item"
+          },
+          "quantity": {
+            "name": "Quantity"
           }
         }
       }
@@ -414,7 +428,8 @@
       "last_purchase": {
         "name": "Last purchase",
         "state": {
-          "unlisted": "Unknown amount"
+          "unlisted": "Unknown amount",
+          "paused": "Paused"
         },
         "state_attributes": {
           "amount": {
@@ -425,8 +440,32 @@
           },
           "timestamp": {
             "name": "Time"
+          },
+          "item": {
+            "name": "Item"
+          },
+          "quantity": {
+            "name": "Quantity"
           }
         }
+      }
+    },
+    "button": {
+      "start_timer": {
+        "name": "Start timer"
+      },
+      "stop_timers": {
+        "name": "Stop all timers"
+      }
+    },
+    "number": {
+      "manual_duration": {
+        "name": "Running time for \"Start timer\""
+      }
+    },
+    "switch": {
+      "pause": {
+        "name": "Pause"
       }
     }
   },
@@ -473,6 +512,27 @@
         "fixed": "Fixed: only report what was bought",
         "timer": "Timer: report it and start a timer"
       }
+    }
+  },
+  "exceptions": {
+    "no_timer": {
+      "message": "{entity_id} is not a timer. Please choose a timer of Wallet2Home, for example Timer 1."
+    }
+  },
+  "services": {
+    "start_timer": {
+      "name": "Start or extend a timer",
+      "description": "Starts a timer by hand, without a payment. If it is already running, it is extended by the running time.",
+      "fields": {
+        "duration": {
+          "name": "Running time",
+          "description": "How long the timer runs, or by how much it is extended."
+        }
+      }
+    },
+    "stop_timer": {
+      "name": "Stop a timer",
+      "description": "Stops a timer at once. The remaining time is lost."
     }
   }
 }

@@ -103,6 +103,35 @@
       "item_qr_code": {
         "default": "mdi:qrcode"
       }
+    },
+    "button": {
+      "start_timer": {
+        "default": "mdi:timer-plus-outline"
+      },
+      "stop_timers": {
+        "default": "mdi:timer-stop-outline"
+      }
+    },
+    "number": {
+      "manual_duration": {
+        "default": "mdi:timer-cog-outline"
+      }
+    },
+    "switch": {
+      "pause": {
+        "default": "mdi:play-circle-outline",
+        "state": {
+          "on": "mdi:pause-circle"
+        }
+      }
+    }
+  },
+  "services": {
+    "start_timer": {
+      "service": "mdi:timer-plus-outline"
+    },
+    "stop_timer": {
+      "service": "mdi:timer-stop-outline"
     }
   }
 }

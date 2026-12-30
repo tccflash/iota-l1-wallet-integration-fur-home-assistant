@@ -96,6 +96,8 @@
   <div class="two">
     <p><b>Easy to read.</b> The “Purchase” event fires for every payment, even for two coffees in a row. “Last purchase” shows the name on the dashboard.</p>
     <p><b>Dollar coins work too.</b> Sui and Solana wallets also recognize USDC, XRP Ledger wallets RLUSD. Both are worth about 1 US dollar, which keeps your price stable. The address and QR code stay the same.</p>
+    <p><b>Three coffees at once?</b> Set how many of an item can be bought at once. Then 6 SUI count as 3 × coffee, and a timer runs longer accordingly.</p>
+    <p><b>Machine broken?</b> Pause the wallet. Payments still count as income but no longer trigger a purchase or a timer.</p>
   </div>
 </section>
 
@@ -130,6 +132,7 @@
     <div><h3>Start another timer</h3><div class="bars rows"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:25%;--w:50%">Timer 2: 10 min</p></div><p>Both run side by side. Good for several devices or spaces.</p></div>
   </div>
   <p>Timers survive restarts. Payments that arrive while Home Assistant is off are processed afterwards. As little as 0.0001 IOTA is enough for a timer, which runs for at least one second. Set a minimum amount to keep payments that are too small from starting a timer.</p>
+  <p><b>By hand too:</b> Use buttons or an automation to start, extend and stop timers yourself, for example when somebody pays in cash.</p>
 </section>
 
 <section class="band" id="installation">

@@ -21,7 +21,7 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .client import StakeSummary, Transaction
-from .const import EVENT_UNLISTED, TIMER_COUNT
+from .const import EVENT_PAUSED, EVENT_UNLISTED, TIMER_COUNT
 from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator, WalletData
 from .entity import Wallet2HomeEntity, TimerEntity, transaction_attributes
 from .income import Period, Totals, current_totals
@@ -354,7 +354,8 @@ class LastPurchaseSensor(Wallet2HomeEntity, SensorEntity):
         """Return the name from the list."""
         if (purchase := self.coordinator.data.last_purchase) is None:
             return None
-        return purchase.name or EVENT_UNLISTED
+        # An automation for the item must not run during a pause.
+        return EVENT_PAUSED if purchase.paused else purchase.name or EVENT_UNLISTED
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -362,6 +363,8 @@ class LastPurchaseSensor(Wallet2HomeEntity, SensorEntity):
         if (purchase := self.coordinator.data.last_purchase) is None:
             return None
         return {
+            "item": purchase.name,
+            "quantity": purchase.quantity if purchase.name else None,
             "amount": float(purchase.amount),
             "coin": purchase.coin,
             "timestamp": purchase.timestamp,

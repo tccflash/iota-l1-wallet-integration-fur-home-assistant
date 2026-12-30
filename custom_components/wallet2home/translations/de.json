@@ -112,13 +112,15 @@
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
-            "duration": "Laufzeit"
+            "duration": "Laufzeit",
+            "max_quantity": "Höchstens so viele auf einmal"
           },
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
-            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
+            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
+            "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."
           }
         },
         "reconfigure": {
@@ -130,13 +132,15 @@
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
-            "duration": "Laufzeit"
+            "duration": "Laufzeit",
+            "max_quantity": "Höchstens so viele auf einmal"
           },
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
-            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
+            "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
+            "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."
           }
         }
       },
@@ -209,6 +213,9 @@
           },
           "explorer_url": {
             "name": "Explorer-Link"
+          },
+          "paused": {
+            "name": "Während einer Pause"
           }
         }
       },
@@ -217,7 +224,8 @@
         "state_attributes": {
           "event_type": {
             "state": {
-              "unlisted": "Unbekannter Betrag"
+              "unlisted": "Unbekannter Betrag",
+              "paused": "Pausiert"
             }
           },
           "amount": {
@@ -250,6 +258,12 @@
               "fixed": "Fest",
               "timer": "Timer"
             }
+          },
+          "item": {
+            "name": "Artikel"
+          },
+          "quantity": {
+            "name": "Anzahl"
           }
         }
       }
@@ -414,7 +428,8 @@
       "last_purchase": {
         "name": "Letzter Kauf",
         "state": {
-          "unlisted": "Unbekannter Betrag"
+          "unlisted": "Unbekannter Betrag",
+          "paused": "Pausiert"
         },
         "state_attributes": {
           "amount": {
@@ -425,8 +440,32 @@
           },
           "timestamp": {
             "name": "Zeitpunkt"
+          },
+          "item": {
+            "name": "Artikel"
+          },
+          "quantity": {
+            "name": "Anzahl"
           }
         }
+      }
+    },
+    "button": {
+      "start_timer": {
+        "name": "Timer starten"
+      },
+      "stop_timers": {
+        "name": "Alle Timer stoppen"
+      }
+    },
+    "number": {
+      "manual_duration": {
+        "name": "Laufzeit für „Timer starten“"
+      }
+    },
+    "switch": {
+      "pause": {
+        "name": "Pause"
       }
     }
   },
@@ -473,6 +512,27 @@
         "fixed": "Fest: nur melden, was gekauft wurde",
         "timer": "Timer: melden und einen Timer starten"
       }
+    }
+  },
+  "exceptions": {
+    "no_timer": {
+      "message": "{entity_id} ist kein Timer. Bitte einen Timer von Wallet2Home wählen, zum Beispiel Timer 1."
+    }
+  },
+  "services": {
+    "start_timer": {
+      "name": "Timer starten oder verlängern",
+      "description": "Startet einen Timer von Hand, ohne Zahlung. Läuft er schon, wird er um die Laufzeit verlängert.",
+      "fields": {
+        "duration": {
+          "name": "Laufzeit",
+          "description": "Wie lange der Timer läuft oder um wie viel er verlängert wird."
+        }
+      }
+    },
+    "stop_timer": {
+      "name": "Timer stoppen",
+      "description": "Stoppt einen Timer sofort. Die restliche Zeit verfällt."
     }
   }
 }

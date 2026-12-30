@@ -16,7 +16,9 @@ from .const import (
     CONF_COIN,
     CONF_DURATION,
     CONF_KIND,
+    CONF_MAX_QUANTITY,
     CONF_UNLISTED,
+    DEFAULT_MAX_QUANTITY,
     KIND_TIMER,
     SUBENTRY_ITEM,
     UNLISTED_NOTHING,
@@ -33,6 +35,7 @@ class Item:
     amount: Decimal
     coin: str
     duration: timedelta | None  # None if it starts no timer
+    max_quantity: int = DEFAULT_MAX_QUANTITY  # that one payment can buy
 
     @classmethod
     def from_data(cls, data: Mapping[str, Any]) -> Item:
@@ -45,6 +48,7 @@ class Item:
             duration=timedelta(**data[CONF_DURATION])
             if data[CONF_KIND] == KIND_TIMER
             else None,
+            max_quantity=int(data.get(CONF_MAX_QUANTITY, DEFAULT_MAX_QUANTITY)),
         )
 
 
@@ -54,6 +58,26 @@ def exact(amount: float) -> Decimal:
 
 
 type Items = Mapping[tuple[str, Decimal], Item]
+
+
+def find_item(items: Items, coin: str, amount: Decimal) -> tuple[Item | None, int]:
+    """Return what a payment buys and how many of it, None if it is not on the list.
+
+    An item of exactly this amount comes first. Otherwise it can be several of one item,
+    and if that fits more than one, the fewest: 4 are two of 2 rather than four of 1.
+    """
+    if item := items.get((coin, amount)):
+        return item, 1
+    found: tuple[Item | None, int] = (None, 1)
+    for item in items.values():
+        if item.coin != coin or amount % item.amount:
+            continue
+        quantity = int(amount // item.amount)
+        if not 1 <= quantity <= item.max_quantity:
+            continue
+        if found[0] is None or quantity < found[1]:
+            found = (item, quantity)
+    return found
 
 
 def items_of(entry: ConfigEntry) -> Items:

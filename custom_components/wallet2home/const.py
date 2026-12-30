@@ -40,6 +40,10 @@ CONF_COIN: Final = "coin"
 CONF_DURATION: Final = "duration"
 KIND_FIXED: Final = "fixed"
 KIND_TIMER: Final = "timer"
+# How many of the item one payment can buy at most, 1 = only the exact amount.
+CONF_MAX_QUANTITY: Final = "max_quantity"
+DEFAULT_MAX_QUANTITY: Final = 1
+HIGHEST_QUANTITY: Final = 100
 MAX_ITEM_NAME_LENGTH: Final = 60
 MAX_ITEM_DESCRIPTION_LENGTH: Final = 100
 
@@ -59,8 +63,11 @@ DEFAULT_TIMER_MODE: Final = MODE_ADD
 
 EVENT_PAYMENT: Final = "payment"
 EVENT_UNLISTED: Final = "unlisted"  # a purchase that is not on the list
+EVENT_PAUSED: Final = "paused"  # a purchase while the wallet is paused
 
 TIMER_COUNT: Final = 10
+DEFAULT_MANUAL_MINUTES: Final = 10
+MAX_MANUAL_MINUTES: Final = 1440
 DEFAULT_TIMER_NAMES: Final = {
     f"timer_{number}": f"Timer {number}" for number in range(1, TIMER_COUNT + 1)
 }

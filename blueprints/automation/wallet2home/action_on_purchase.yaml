@@ -36,6 +36,13 @@ blueprint:
       description: What should happen after the purchase.
       selector:
         action: {}
+    repeat_action:
+      name: Repeat for several items
+      description: >-
+        If somebody pays for three coffees at once, the action runs three times. Off: it runs once, and the variable "quantity" holds the number.
+      default: true
+      selector:
+        boolean: {}
     extras:
       name: Late payments
       icon: mdi:clock-alert-outline
@@ -74,6 +81,9 @@ triggers:
 # Set when the payment comes in, so waiting for a previous purchase does not count.
 variables:
   max_age: !input max_age
+  repeat_action: !input repeat_action
+  # Not reported before version 0.13.0.
+  quantity: "{{ trigger.to_state.attributes.quantity | default(1, true) }}"
   too_late: >-
     {{ now() - as_datetime(trigger.to_state.attributes.timestamp)
        > timedelta(minutes=max_age) }}
@@ -81,4 +91,7 @@ variables:
 actions:
   - if: "{{ too_late }}"
     then: !input on_late
-    else: !input actions
+    else:
+      - repeat:
+          count: "{{ quantity if repeat_action else 1 }}"
+          sequence: !input actions

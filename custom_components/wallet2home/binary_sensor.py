@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.components.binary_sensor import (
@@ -10,9 +10,10 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
 )
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import TIMER_COUNT
+from .const import DOMAIN, TIMER_COUNT
 from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator
 from .entity import ExpiringEntity, TimerEntity
 
@@ -50,6 +51,22 @@ class IncomingTransactionSensor(ExpiringEntity, BinarySensorEntity):
         """Return whether coins were received recently."""
         return self._is_active
 
+    async def async_start_timer(self, duration: timedelta) -> None:
+        """Refuse the action: this is no timer."""
+        raise _no_timer(self.entity_id)
+
+    async def async_stop_timer(self) -> None:
+        """Refuse the action: this is no timer."""
+        raise _no_timer(self.entity_id)
+
+
+def _no_timer(entity_id: str) -> ServiceValidationError:
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="no_timer",
+        translation_placeholders={"entity_id": entity_id},
+    )
+
 
 class TimerRunningSensor(TimerEntity, BinarySensorEntity):
     """On while a timer is running."""
@@ -79,3 +96,11 @@ class TimerRunningSensor(TimerEntity, BinarySensorEntity):
         if timer.token:
             attributes["token_amount"] = float(timer.token)
         return attributes
+
+    async def async_start_timer(self, duration: timedelta) -> None:
+        """Start this timer, or extend it if it is running."""
+        await self.coordinator.async_start_timer(duration, self._index)
+
+    async def async_stop_timer(self) -> None:
+        """Stop this timer."""
+        await self.coordinator.async_stop_timer(self._index)

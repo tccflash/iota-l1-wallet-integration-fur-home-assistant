@@ -1,0 +1,19 @@
+start_timer:
+  target:
+    entity:
+      integration: wallet2home
+      domain: binary_sensor
+      device_class: running
+  fields:
+    duration:
+      required: true
+      example: "00:10:00"
+      selector:
+        duration:
+
+stop_timer:
+  target:
+    entity:
+      integration: wallet2home
+      domain: binary_sensor
+      device_class: running

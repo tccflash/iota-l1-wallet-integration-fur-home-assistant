@@ -9,12 +9,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.start import async_at_started
 
-from .const import EVENT_PAYMENT, EVENT_UNLISTED, KIND_FIXED, KIND_TIMER
+from .const import EVENT_PAUSED, EVENT_PAYMENT, EVENT_UNLISTED, KIND_FIXED, KIND_TIMER
 from .coordinator import (
     Wallet2HomeConfigEntry,
     Wallet2HomeCoordinator,
     Payment,
-    WalletData,
 )
 from .entity import Wallet2HomeEntity
 from .price import ATTRIBUTION
@@ -41,8 +40,9 @@ class WalletEvent(Wallet2HomeEntity, EventEntity):
     def __init__(self, coordinator: Wallet2HomeCoordinator, key: str) -> None:
         """Initialize the event."""
         super().__init__(coordinator, key)
-        # A failed update notifies as well, with the data of the last good one.
-        self._fired: WalletData | None = None
+        # A failed update or a timer changed by hand notify as well, with the payments
+        # of the last good update.
+        self._fired: tuple[Payment, ...] = ()
 
     def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
         """Return the type of the event and what is special about it."""
@@ -70,11 +70,11 @@ class WalletEvent(Wallet2HomeEntity, EventEntity):
 
     @callback
     def _fire(self) -> None:
-        data = self.coordinator.data
-        if data is self._fired:
+        payments = self.coordinator.data.payments
+        if payments is self._fired:
             return
-        self._fired = data
-        for payment in data.payments:
+        self._fired = payments
+        for payment in payments:
             amount, price = payment.transaction.amount, payment.price
             event_type, details = self._describe(payment)
             self._trigger_event(
@@ -106,7 +106,10 @@ class PaymentEvent(WalletEvent):
         super().__init__(coordinator, "payment")
 
     def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
-        return EVENT_PAYMENT, {"below_minimum": payment.below_minimum}
+        return EVENT_PAYMENT, {
+            "below_minimum": payment.below_minimum,
+            "paused": payment.paused,
+        }
 
 
 class PurchaseEvent(WalletEvent):
@@ -117,9 +120,18 @@ class PurchaseEvent(WalletEvent):
         super().__init__(coordinator, "purchase")
         # Several items can share a name, for example the same coffee in two coins.
         names = dict.fromkeys(item.name for item in coordinator.items.values())
-        self._attr_event_types = [*names, EVENT_UNLISTED]
+        self._attr_event_types = [*names, EVENT_UNLISTED, EVENT_PAUSED]
 
     def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:
-        if (item := payment.item) is None:
-            return EVENT_UNLISTED, {"kind": None}
-        return item.name, {"kind": KIND_TIMER if item.duration else KIND_FIXED}
+        if item := payment.item:
+            event_type = item.name
+            details = {
+                "item": item.name,
+                "quantity": payment.quantity,
+                "kind": KIND_TIMER if item.duration else KIND_FIXED,
+            }
+        else:
+            event_type = EVENT_UNLISTED
+            details = {"item": None, "quantity": None, "kind": None}
+        # Then no automation for the item may run.
+        return EVENT_PAUSED if payment.paused else event_type, details

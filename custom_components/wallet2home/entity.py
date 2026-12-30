@@ -66,6 +66,15 @@ class Wallet2HomeEntity(CoordinatorEntity[Wallet2HomeCoordinator]):
         )
 
 
+class ControlEntity(Wallet2HomeEntity):
+    """An entity to operate the timers with."""
+
+    @property
+    def available(self) -> bool:
+        """Stay usable while the node cannot be reached."""
+        return True
+
+
 class ExpiringEntity(Wallet2HomeEntity):
     """An entity that is active until a point in time and updates itself then."""
 

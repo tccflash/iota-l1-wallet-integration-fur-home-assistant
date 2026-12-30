@@ -45,6 +45,7 @@ from .const import (
     CONF_DURATION,
     CONF_INCOMING_HOLD,
     CONF_KIND,
+    CONF_MAX_QUANTITY,
     CONF_MINIMUM,
     CONF_NETWORK,
     CONF_NODE_URL,
@@ -68,7 +69,10 @@ from .const import (
     DEFAULT_TIMER_MODE,
     DEFAULT_TIMER_NAMES,
     DOMAIN,
+    DEFAULT_MAX_QUANTITY,
+    EVENT_PAUSED,
     EVENT_UNLISTED,
+    HIGHEST_QUANTITY,
     KIND_FIXED,
     KIND_TIMER,
     MAX_ITEM_DESCRIPTION_LENGTH,
@@ -202,6 +206,13 @@ def _item_schema(network: Network) -> vol.Schema:
                 CONF_KIND, [KIND_FIXED, KIND_TIMER], SelectSelectorMode.LIST
             ),
             vol.Optional(CONF_DURATION): DurationSelector(),
+            vol.Required(
+                CONF_MAX_QUANTITY, default=DEFAULT_MAX_QUANTITY
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1, max=HIGHEST_QUANTITY, step=1, mode=NumberSelectorMode.BOX
+                )
+            ),
         }
     )
 
@@ -373,7 +384,7 @@ class ItemFlow(ConfigSubentryFlow):
             coin = network.coins[user_input[CONF_COIN]]
             unique_id = f"{coin.symbol}_{amount.normalize():f}"
             duration = user_input.get(CONF_DURATION) or {}
-            if not name or name.casefold() == EVENT_UNLISTED:
+            if not name or name.casefold() in (EVENT_UNLISTED, EVENT_PAUSED):
                 errors[CONF_NAME] = "invalid_item_name"
             elif len(name) > MAX_ITEM_NAME_LENGTH:
                 errors[CONF_NAME] = "item_name_too_long"
@@ -391,7 +402,12 @@ class ItemFlow(ConfigSubentryFlow):
             elif user_input[CONF_KIND] == KIND_TIMER and not timedelta(**duration):
                 errors[CONF_DURATION] = "duration_missing"
             else:
-                data = {**user_input, CONF_NAME: name, CONF_DESCRIPTION: description}
+                data = {
+                    **user_input,
+                    CONF_NAME: name,
+                    CONF_DESCRIPTION: description,
+                    CONF_MAX_QUANTITY: int(user_input[CONF_MAX_QUANTITY]),
+                }
                 title = f"{name}: {amount.normalize():f} {coin.symbol}"
                 # The wallet is loaded again by its update listener.
                 if current is None:

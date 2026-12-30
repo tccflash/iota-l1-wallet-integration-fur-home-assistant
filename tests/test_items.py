@@ -73,7 +73,7 @@ async def test_edit_the_list(hass, sui, sui_entry):
     assert titles == ["Kaffee: 2 SUI", "Kaffee: 1 USDC", "Waschmaschine: 5.5 USDC"]
     # Loaded again without a restart.
     types = hass.states.get(SUI_PURCHASE).attributes["event_types"]
-    assert types == ["Kaffee", "Waschmaschine", "unlisted"]
+    assert types == ["Kaffee", "Waschmaschine", "unlisted", "paused"]
 
     for data, errors in (
         (item("Tee", 2.0, "SUI"), {"amount": "already_listed"}),
@@ -81,6 +81,7 @@ async def test_edit_the_list(hass, sui, sui_entry):
         (item("Tee", 0.0000001, "USDC"), {"amount": "invalid_amount"}),
         (item(" ", 3, "SUI"), {"name": "invalid_item_name"}),
         (item("Unlisted", 3, "SUI"), {"name": "invalid_item_name"}),
+        (item("Paused", 3, "SUI"), {"name": "invalid_item_name"}),
         (item("x" * 61, 3, "SUI"), {"name": "item_name_too_long"}),
         (item("Tee", 3, "SUI") | {"kind": "timer"}, {"duration": "duration_missing"}),
     ):
@@ -94,11 +95,11 @@ async def test_edit_the_list(hass, sui, sui_entry):
     assert result["reason"] == "reconfigure_successful"
     assert sui_entry.subentries[first].title == "Tee: 2 SUI"
     types = hass.states.get(SUI_PURCHASE).attributes["event_types"]
-    assert types == ["Tee", "Kaffee", "Waschmaschine", "unlisted"]
+    assert types == ["Tee", "Kaffee", "Waschmaschine", "unlisted", "paused"]
     hass.config_entries.async_remove_subentry(sui_entry, first)
     await hass.async_block_till_done()
     types = hass.states.get(SUI_PURCHASE).attributes["event_types"]
-    assert types == ["Kaffee", "Waschmaschine", "unlisted"]
+    assert types == ["Kaffee", "Waschmaschine", "unlisted", "paused"]
 
 
 async def test_iota_wallet_offers_only_iota(hass, node, entry):
