@@ -59,6 +59,10 @@ class Wallet2HomeEntity(CoordinatorEntity[Wallet2HomeCoordinator]):
             manufacturer=coordinator.network.name,
             model="L1 Wallet",
             entry_type=DeviceEntryType.SERVICE,
+            # Shown as a button on the device page: all transactions of the wallet.
+            configuration_url=coordinator.network.address_url.format(
+                address=coordinator.address
+            ),
         )
 
 

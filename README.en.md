@@ -136,6 +136,10 @@ You can add several wallets on different networks. Each has its own settings and
 
 ## Entities
 
+**To the block explorer:** tap "Last incoming transaction" and open the attributes, which
+include the explorer link. The "Visit" link on the device page opens all transactions of the
+wallet.
+
 The table shows an IOTA wallet. Others show SUI or XRP instead of IOTA everywhere, for
 example "SUI price in euro".
 
@@ -144,7 +148,7 @@ example "SUI price in euro".
 | Balance | available IOTA | – |
 | Staked balance (not for XRP) | active and pending stake, without rewards | active, pending, timelocked part, estimated reward |
 | Last outgoing transaction | amount without the fee | time, recipient, fee, staking yes/no, ID, explorer link |
-| Last incoming transaction | amount | time, sender, ID, explorer link |
+| Last incoming transaction | amount, also in USDC or RLUSD | time, sender, ID, explorer link |
 | Incoming transaction | on/off | – |
 | IOTA price in euro / in dollar | price of 1 IOTA | – |
 | IOTA price change 24 h | percent, based on the euro price | – |
@@ -316,8 +320,8 @@ address and the QR code stay the same.
   values in euro and dollar.
 - Amounts in USDC or RLUSD that are not on the list only start a timer if "Trigger timers by"
   is set to euro or dollar. A price in SUI or XRP says nothing about them.
-- "Last transaction" still shows SUI or XRP only. Payments in USDC and RLUSD appear in
-  "Payment", "Purchase" and "Last purchase".
+- "Last incoming transaction" also shows USDC and RLUSD, and the unit changes with it. "Last
+  outgoing transaction" shows SUI or XRP only.
 - There is no such coin for IOTA wallets.
 
 ## Settings

@@ -28,6 +28,7 @@ class Network:
     token: Coin | None = None  # a stablecoin that is accepted as well
     node_url: str
     tx_url: str
+    address_url: str
     client: type[WalletClient]
     normalize_address: Callable[[str], str] = normalize_address
     has_names: bool = True
@@ -59,6 +60,7 @@ IOTA: Final = Network(
     native=IOTA_COIN,
     node_url="https://api.mainnet.iota.cafe",
     tx_url="https://explorer.iota.org/txblock/{digest}",
+    address_url="https://explorer.iota.org/address/{address}",
     client=IotaClient,
 )
 SUI: Final = Network(
@@ -68,6 +70,7 @@ SUI: Final = Network(
     token=USDC_COIN,
     node_url="https://graphql.mainnet.sui.io/graphql",
     tx_url="https://suiscan.xyz/mainnet/tx/{digest}",
+    address_url="https://suiscan.xyz/mainnet/account/{address}",
     client=SuiClient,
 )
 XRP: Final = Network(
@@ -77,6 +80,7 @@ XRP: Final = Network(
     token=RLUSD_COIN,
     node_url="https://xrplcluster.com",
     tx_url="https://livenet.xrpl.org/transactions/{digest}",
+    address_url="https://livenet.xrpl.org/accounts/{address}",
     client=XrpClient,
     normalize_address=normalize_xrp_address,
     has_names=False,

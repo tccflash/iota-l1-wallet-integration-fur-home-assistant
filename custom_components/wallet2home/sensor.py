@@ -20,7 +20,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
-from .client import StakeSummary
+from .client import StakeSummary, Transaction
 from .const import EVENT_UNLISTED, TIMER_COUNT
 from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator, WalletData
 from .entity import Wallet2HomeEntity, TimerEntity, transaction_attributes
@@ -40,6 +40,8 @@ class WalletSensorDescription(SensorEntityDescription):
 
     value_fn: Callable[[WalletData], Decimal | None]
     in_token: bool = False
+    # The unit is the coin of this transaction, if there is one.
+    transaction_fn: Callable[[WalletData], Transaction | None] = lambda data: None
     attributes_fn: Callable[[WalletData, Network], dict[str, Any] | None] = (
         lambda data, network: None
     )
@@ -73,6 +75,7 @@ SENSORS = (
         key="last_outgoing",
         suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.last_outgoing and data.last_outgoing.amount,
+        transaction_fn=lambda data: data.last_outgoing,
         attributes_fn=lambda data, network: transaction_attributes(
             data.last_outgoing, network
         ),
@@ -81,6 +84,7 @@ SENSORS = (
         key="last_incoming",
         suggested_display_precision=COIN_PRECISION,
         value_fn=lambda data: data.last_incoming and data.last_incoming.amount,
+        transaction_fn=lambda data: data.last_incoming,
         attributes_fn=lambda data, network: transaction_attributes(
             data.last_incoming, network
         ),
@@ -251,7 +255,14 @@ class Wallet2HomeSensor(Wallet2HomeEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)
         self.entity_description = description
-        self._attr_native_unit_of_measurement = _unit(coordinator, description)
+
+    @property
+    def native_unit_of_measurement(self) -> str:
+        """Return the coin."""
+        transaction = self.entity_description.transaction_fn(self.coordinator.data)
+        if transaction:
+            return transaction.coin
+        return _unit(self.coordinator, self.entity_description)
 
     @property
     def native_value(self) -> Decimal | None:

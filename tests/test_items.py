@@ -237,15 +237,18 @@ async def test_usdc(hass, sui, sui_entry, freezer):
     assert state(hass, "income_today_in_sui") == 0
     assert state(hass, "income_today_in_euro") == pytest.approx(7.2)
     assert hass.states.get("binary_sensor.sui_wallet_incoming_transaction").state
-    # This sensor shows SUI only.
-    assert (
-        hass.states.get("sensor.sui_wallet_last_incoming_transaction").state
-        == "unknown"
-    )
+    last = hass.states.get("sensor.sui_wallet_last_incoming_transaction")
+    assert (float(last.state), last.attributes["unit_of_measurement"]) == (5, "USDC")
+    assert last.attributes["explorer_url"] == "https://suiscan.xyz/mainnet/tx/P3"
+    # The unit follows the coin.
+    pay_sui(sui, "P4", 2)
+    await poll(hass, freezer)
+    last = hass.states.get("sensor.sui_wallet_last_incoming_transaction")
+    assert (float(last.state), last.attributes["unit_of_measurement"]) == (2, "SUI")
     assert await hass.config_entries.async_reload(sui_entry.entry_id)
     await hass.async_block_till_done()
     assert state(hass, "income_today_in_usdc") == 8
-    assert hass.states.get(SUI_TIMER).attributes["token_amount"] == 5
+    assert state(hass, "last_incoming_transaction") == 2
 
 
 async def test_fake_usdc_is_ignored(hass, sui, sui_entry, freezer):

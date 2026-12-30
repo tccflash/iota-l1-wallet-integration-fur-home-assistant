@@ -145,6 +145,10 @@ und eigene Timer.
 
 ## Entitäten
 
+**Zum Blockexplorer:** „Letzte Transaktion eingehend“ antippen und die Attribute öffnen, dort
+ist der Explorer-Link. Alle Transaktionen der Wallet öffnet der Link „Besuchen“ auf der
+Geräteseite.
+
 Die Tabelle zeigt eine IOTA-Wallet. Sonst steht überall SUI oder XRP statt IOTA, zum
 Beispiel „SUI-Preis in Euro“.
 
@@ -153,7 +157,7 @@ Beispiel „SUI-Preis in Euro“.
 | Guthaben | frei verfügbare IOTA | – |
 | Gestaktes Guthaben (nicht bei XRP) | aktiver und ausstehender Stake, ohne Belohnung | aktiv, ausstehend, davon zeitgesperrt, geschätzte Belohnung |
 | Letzte Transaktion abgehend | Betrag ohne Gebühr | Zeitpunkt, Empfänger, Gebühr, Staking ja/nein, ID, Explorer-Link |
-| Letzte Transaktion eingehend | Betrag | Zeitpunkt, Absender, ID, Explorer-Link |
+| Letzte Transaktion eingehend | Betrag, auch in USDC oder RLUSD | Zeitpunkt, Absender, ID, Explorer-Link |
 | Transaktion eingehend | an/aus | – |
 | IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
 | IOTA-Preis Änderung 24 h | Prozent, bezogen auf den Euro-Preis | – |
@@ -326,8 +330,8 @@ Adresse und QR-Code bleiben gleich.
 - Beträge in USDC oder RLUSD, die nicht auf der Liste stehen, starten nur dann einen Timer,
   wenn „Timer auslösen nach“ auf Euro oder Dollar steht. Ein Preis in SUI oder XRP sagt
   nichts über sie aus.
-- „Letzte Transaktion“ zeigt weiterhin nur SUI oder XRP. Zahlungen in USDC und RLUSD stehen
-  in „Zahlung“, „Kauf“ und „Letzter Kauf“.
+- „Letzte Transaktion eingehend“ zeigt auch USDC und RLUSD, die Einheit wechselt mit. „Letzte
+  Transaktion abgehend“ zeigt nur SUI oder XRP.
 - Bei IOTA gibt es keinen solchen Coin.
 
 ## Einstellungen

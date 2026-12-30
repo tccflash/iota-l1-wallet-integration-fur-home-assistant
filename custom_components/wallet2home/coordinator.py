@@ -90,8 +90,8 @@ def _transaction_from_json(data: dict[str, Any], coin: str) -> Transaction:
 class Progress:
     """How far the transactions of one direction were processed."""
 
-    # Last relevant transaction in the native coin. Kept because public nodes prune old
-    # ones (after about 100 days on mainnet).
+    # Last relevant transaction, in any of the coins. Kept because public nodes prune
+    # old ones (after about 100 days on mainnet).
     last: Transaction | None = None
     # Newest transaction seen, relevant or not.
     newest: datetime | None = None
@@ -337,7 +337,6 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         newest = old.newest
         native = self.network.coin
         found: dict[str, tuple[Transaction, ...]] = {}
-        found_native = False
         cursor: str | None = None
         finished = False
         catching_up = self._progress is not None
@@ -349,12 +348,11 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                 if catching_up:
                     finished = floor is not None and timestamp < floor
                 else:
-                    finished = found_native and timestamp < newest - OVERLAP
+                    finished = bool(found) and timestamp < newest - OVERLAP
                 if finished:
                     break
                 if transactions:
                     found[transactions[0].digest] = transactions
-                    found_native |= any(t.coin == native for t in transactions)
             cursor = page.next_cursor
             if finished or cursor is None:
                 break
@@ -382,9 +380,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         )
         last = old.last
         for transaction in new:
-            if transaction.coin == native and (
-                last is None or transaction.timestamp >= last.timestamp
-            ):
+            if last is None or transaction.timestamp >= last.timestamp:
                 last = transaction
         handled = old.handled | {t.digest: t.timestamp for t in new}
         return (

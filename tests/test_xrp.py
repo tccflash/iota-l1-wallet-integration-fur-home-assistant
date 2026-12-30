@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 
@@ -74,9 +74,29 @@ async def test_payments_in_both_coins(hass, xrp, xrp_entry, freezer):
     await poll(hass, freezer)
     event = hass.states.get(EVENT).attributes
     assert (event["amount"], event["coin"], event["value_usd"]) == (2, "RLUSD", 2)
+    last = hass.states.get(IN)
+    assert (float(last.state), last.attributes["unit_of_measurement"]) == (2, "RLUSD")
+    assert last.attributes["explorer_url"].endswith("/transactions/P2")
     assert value(hass, "sensor.xrp_wallet_income_today_in_xrp") == 1.5
     assert value(hass, "sensor.xrp_wallet_income_today_in_rlusd") == 2
     assert value(hass, "sensor.xrp_wallet_income_today_in_euro") == 4.8
+
+
+async def test_last_payment_before_the_wallet_was_added(hass, xrp, xrp_entry):
+    pay_xrp(xrp, "OLD", rlusd("0.001"), ago=3600)
+    await setup(hass, xrp_entry)
+    last = hass.states.get(IN)
+    assert float(last.state) == 0.001
+    assert last.attributes["unit_of_measurement"] == "RLUSD"
+    assert hass.states.get(PURCHASE).state == "unknown"
+
+
+async def test_link_to_the_explorer(hass, xrp, xrp_entry):
+    await setup(hass, xrp_entry)
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), xrp_entry.entry_id)
+    assert [d.configuration_url for d in devices] == [
+        f"https://livenet.xrpl.org/accounts/{XRP_ME}"
+    ]
 
 
 async def test_items(hass, xrp, xrp_entry, freezer):
