@@ -245,7 +245,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
     def _has_rate(self, coin: str) -> bool:
         """Return whether the settings say how long the coin runs a timer.
 
-        A price in IOTA or SUI says nothing about a stablecoin.
+        A price in the wallet's coin says nothing about a stablecoin.
         """
         return coin == self.network.coin or needs_price(self.config_entry.options)
 

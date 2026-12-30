@@ -36,7 +36,6 @@ from homeassistant.helpers.selector import (
 from .client import (
     InvalidAddressError,
     NodeError,
-    normalize_address,
     normalize_name,
 )
 from .const import (
@@ -221,9 +220,27 @@ async def _can_read(
 def _find_other_network(value: str, network: Network) -> Network | None:
     """Return the network a full name like `name.sui` belongs to if not `network`."""
     for other in NETWORKS.values():
-        if other is not network and value.strip().lower().endswith(f".{other.key}"):
+        if (
+            other is not network
+            and other.has_names
+            and value.strip().lower().endswith(f".{other.key}")
+        ):
             return other
     return None
+
+
+def _normalize_address(value: str, network: Network) -> str:
+    """Return the canonical form of an address of the network."""
+    try:
+        return network.normalize_address(value)
+    except InvalidAddressError:
+        for other in NETWORKS.values():
+            try:
+                other.normalize_address(value)
+            except InvalidAddressError:
+                continue
+            raise InvalidAddressError("other_network") from None
+        raise
 
 
 def _is_http_url(value: str) -> bool:
@@ -271,10 +288,13 @@ class Wallet2HomeConfigFlow(ConfigFlow, domain=DOMAIN):
             try:
                 if _find_other_network(entered, network):
                     raise InvalidAddressError("other_network")
-                if wallet_name := normalize_name(entered, network.key):
+                wallet_name = (
+                    normalize_name(entered, network.key) if network.has_names else None
+                )
+                if wallet_name:
                     address = await client.resolve_name(wallet_name)
                 else:
-                    address = normalize_address(entered)
+                    address = _normalize_address(entered, network)
             except InvalidAddressError as err:
                 errors[CONF_ADDRESS] = err.reason
             except NodeError:

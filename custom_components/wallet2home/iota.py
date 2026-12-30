@@ -11,9 +11,9 @@ from typing import Any
 from .client import (
     ADDRESS,
     PAGE_SIZE,
-    Coin,
     Direction,
     InvalidAddressError,
+    MoveCoin,
     NodeError,
     StakeSummary,
     Transaction,
@@ -23,7 +23,9 @@ from .client import (
     is_worth_retrying,
 )
 
-IOTA_COIN = Coin(symbol="IOTA", price_id="iota", package="2", module="iota", decimals=9)
+IOTA_COIN = MoveCoin(
+    symbol="IOTA", price_id="iota", package="2", module="iota", decimals=9
+)
 _STAKE_FUNCTIONS = {
     "request_add_stake",
     "request_add_stake_mul_coin",

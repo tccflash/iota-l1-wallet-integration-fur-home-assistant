@@ -213,6 +213,8 @@ async def async_setup_entry(
     """Set up the sensors."""
     coordinator = entry.runtime_data
     sensors, income_sensors = SENSORS, INCOME_SENSORS
+    if not coordinator.network.has_staking:
+        sensors = tuple(s for s in sensors if s.key != "staked_balance")
     if coordinator.network.token:
         sensors += TOKEN_SENSORS
         income_sensors += TOKEN_INCOME_SENSORS

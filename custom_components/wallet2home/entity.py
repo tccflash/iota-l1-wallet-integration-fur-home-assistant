@@ -32,7 +32,8 @@ def transaction_attributes(
     }
     if transaction.fee is not None:
         attributes["fee"] = float(transaction.fee)
-        attributes["is_stake"] = transaction.is_stake
+        if network.has_staking:
+            attributes["is_stake"] = transaction.is_stake
     return attributes
 
 

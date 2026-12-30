@@ -46,9 +46,19 @@ class Coin:
 
     symbol: str
     price_id: str  # at CoinGecko
+    decimals: int
+
+    def amount(self, units: str | int) -> Decimal:
+        """Convert the smallest unit to coins."""
+        return Decimal(units) / 10**self.decimals
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MoveCoin(Coin):
+    """A coin on IOTA or Sui."""
+
     package: str  # without leading zeros
     module: str
-    decimals: int
 
     def matches(self, coin_type: str) -> bool:
         """Return whether this is the type of the real coin, not of a namesake."""
@@ -63,10 +73,6 @@ class Coin:
     def type(self) -> str:
         """Return the type for queries."""
         return f"0x{self.package}::{self.module}::{self.symbol}"
-
-    def amount(self, units: str | int) -> Decimal:
-        """Convert the smallest unit to coins."""
-        return Decimal(units) / 10**self.decimals
 
 
 class Direction(StrEnum):
@@ -115,7 +121,7 @@ class TransactionPage:
 
 
 def normalize_address(value: str) -> str:
-    """Return the canonical form of an L1 address. It is the same on all networks."""
+    """Return the canonical form of an address on IOTA or Sui, where it is the same."""
     address = value.strip().lower()
     if ADDRESS.fullmatch(address):
         return address

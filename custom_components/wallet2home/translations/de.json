@@ -3,15 +3,15 @@
     "step": {
       "user": {
         "title": "Wallet2Home hinzufügen",
-        "description": "IOTA- und Sui-Adressen sehen gleich aus. Wähle deshalb das Netzwerk, auf dem deine Wallet liegt. Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
+        "description": "Wähle das Netzwerk, auf dem deine Wallet liegt. IOTA- und Sui-Adressen sehen gleich aus, Adressen des XRP Ledgers beginnen mit r. Es werden nur öffentliche Daten gelesen. Gib niemals deine Seed-Phrase oder einen privaten Schlüssel ein.",
         "data": {
           "network": "Netzwerk",
           "address": "Wallet-Adresse oder Wallet-Name",
           "name": "Name"
         },
         "data_description": {
-          "network": "Lässt sich später nicht ändern. Zahlungen auf dem anderen Netzwerk werden nicht erkannt.",
-          "address": "L1-Adresse (0x gefolgt von 64 Zeichen) oder Name im gewählten Netzwerk, zum Beispiel name.iota, name.sui oder @name.",
+          "network": "Lässt sich später nicht ändern. Zahlungen auf einem anderen Netzwerk werden nicht erkannt.",
+          "address": "Bei IOTA und Sui die L1-Adresse (0x gefolgt von 64 Zeichen) oder ein Name, zum Beispiel name.iota, name.sui oder @name. Beim XRP Ledger die Adresse deiner eigenen Wallet (beginnt mit r), nicht die Einzahlungsadresse einer Börse.",
           "name": "Optional, zum Beispiel „Sparwallet“."
         }
       },
@@ -23,12 +23,14 @@
     "error": {
       "invalid_address": "Das ist weder eine gültige L1-Adresse (0x gefolgt von 64 Zeichen) noch ein Name im gewählten Netzwerk (name.iota, name.sui oder @name).",
       "invalid_name": "Das ist kein gültiger Name. Erlaubt sind Buchstaben von a bis z, Ziffern und Bindestriche, zum Beispiel mein-name.iota oder mein-name.sui.",
-      "other_network": "Dieser Name gehört zu einem anderen Netzwerk. Wähle oben das passende Netzwerk.",
+      "other_network": "Diese Adresse oder dieser Name gehört zu einem anderen Netzwerk. Wähle oben das passende Netzwerk.",
       "name_not_found": "Diesen Namen gibt es im gewählten Netzwerk nicht oder er ist abgelaufen.",
       "name_without_address": "Mit diesem Namen ist keine Adresse verknüpft. Verknüpfe ihn zuerst mit deiner Wallet oder trage die Adresse direkt ein.",
       "legacy_address": "Das ist eine alte Adresse (iota1… oder smr1…). Bitte die neue Adresse aus der aktuellen IOTA-Wallet verwenden.",
       "evm_address": "Das ist eine EVM-Adresse, zum Beispiel von IOTA EVM (L2). Benötigt wird die L1-Adresse mit 64 Zeichen nach 0x.",
-      "cannot_connect": "Der Node des Netzwerks ist nicht erreichbar oder antwortet nicht wie erwartet."
+      "cannot_connect": "Der Node des Netzwerks ist nicht erreichbar oder antwortet nicht wie erwartet.",
+      "invalid_xrp_address": "Das ist keine gültige Adresse des XRP Ledgers. Sie beginnt mit r. Bitte vollständig kopieren, Groß- und Kleinschreibung zählt.",
+      "x_address": "Das ist eine X-Adresse, die ein Ziel-Tag (Destination Tag) enthalten kann. Benötigt wird die normale Adresse deiner eigenen Wallet, sie beginnt mit r."
     },
     "abort": {
       "already_configured": "Diese Wallet ist bereits eingerichtet."
@@ -52,7 +54,7 @@
           "qr_name": "Name auf dem QR-Code"
         },
         "data_description": {
-          "unlisted_payments": "Gilt für jeden Betrag, der nicht genau auf der Artikelliste dieser Wallet steht. Die Liste füllst du auf der Seite der Integration über „Artikel hinzufügen“. Zahlungen in USDC starten nur dann einen Timer, wenn unten Euro oder Dollar gewählt ist.",
+          "unlisted_payments": "Gilt für jeden Betrag, der nicht genau auf der Artikelliste dieser Wallet steht. Die Liste füllst du auf der Seite der Integration über „Artikel hinzufügen“. Zahlungen in USDC oder RLUSD starten nur dann einen Timer, wenn unten Euro oder Dollar gewählt ist.",
           "rate_currency": "Gilt für Zahlungen, die nicht auf der Artikelliste stehen. Bei Euro und Dollar wird jede Zahlung mit dem aktuellen Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
           "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "time_per_iota": "Ein höherer oder niedrigerer Betrag ergibt anteilig mehr oder weniger Laufzeit.",
@@ -60,7 +62,7 @@
           "timer_mode": "Beim Addieren wird immer der erste Timer verwendet. Beim zweiten Verhalten startet jede Zahlung den nächsten freien Timer; laufen alle zehn, wird der verlängert, der zuerst endet.",
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
           "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
-          "node_url": "Bei IOTA die JSON-RPC-Adresse eines L1-Nodes, bei Sui die Adresse eines GraphQL-Dienstes.",
+          "node_url": "Bei IOTA die JSON-RPC-Adresse eines L1-Nodes, bei Sui die Adresse eines GraphQL-Dienstes, beim XRP Ledger die JSON-RPC-Adresse eines Servers.",
           "qr_name": "Optional, zum Beispiel „Wallbox Carport“, höchstens 60 Zeichen. Steht im Klartext über dem QR-Code. Das Netzwerk steht immer darunter."
         },
         "sections": {
@@ -141,7 +143,7 @@
         "item_name_too_long": "Der Name darf höchstens 60 Zeichen lang sein.",
         "description_too_long": "Die Beschreibung darf höchstens 100 Zeichen lang sein.",
         "invalid_description": "Bitte nur Buchstaben, Ziffern und übliche Zeichen verwenden, keine Emojis.",
-        "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA und SUI bis zu 9 Nachkommastellen, bei USDC bis zu 6.",
+        "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA und SUI bis zu 9 Nachkommastellen, bei XRP, USDC und RLUSD bis zu 6.",
         "already_listed": "Dieser Betrag steht schon auf der Liste.",
         "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht."
       }
@@ -432,7 +434,8 @@
         "iota": "IOTA (feste Menge)",
         "eur": "Euro (€)",
         "usd": "US-Dollar ($)",
-        "sui": "SUI (feste Menge)"
+        "sui": "SUI (feste Menge)",
+        "xrp": "XRP (feste Menge)"
       }
     },
     "time_unit": {
@@ -451,7 +454,8 @@
     "network": {
       "options": {
         "iota": "IOTA",
-        "sui": "Sui"
+        "sui": "Sui",
+        "xrp": "XRP Ledger"
       }
     },
     "unlisted_payments": {

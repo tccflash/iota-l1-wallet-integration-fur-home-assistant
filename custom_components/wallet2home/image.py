@@ -63,8 +63,8 @@ class AddressQrCode(Wallet2HomeEntity, ImageEntity):
     """The address as a QR code to pay to.
 
     The code holds only the address, exactly as the official IOTA wallet shows it:
-    there is no common format that includes an amount. Addresses look the same on all
-    networks, so the network is written below.
+    there is no common format that includes an amount. Addresses look the same on
+    several networks, so the network is written below.
     """
 
     _attr_content_type = "image/png"

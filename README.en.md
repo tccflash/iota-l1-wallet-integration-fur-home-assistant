@@ -21,13 +21,13 @@
 
 </div>
 
-Connects **IOTA** and **Sui** wallets to Home Assistant: show balance, stake and
+Connects **IOTA**, **Sui** and **XRP Ledger** wallets to Home Assistant: show balance, stake and
 transactions, follow the price and the value of the wallet in euro and dollar, add up
 income, and start timers and automations with incoming payments. Fixed amounts can have a
 name, for example 2 SUI = coffee. A payment QR code and ready-made automation blueprints
 are included.
 
-All it needs is the public address (`0x` and 64 characters) or a name such as `name.iota`
+All it needs is the public address, or for IOTA and Sui a name such as `name.iota`
 or `name.sui`. Wallet2Home only reads. It never needs a seed phrase or private key.
 
 ## Installation
@@ -50,7 +50,7 @@ connect it when you add the link.
    notice appears: read and confirm it.
 5. Restart Home Assistant.
 6. Settings → Devices & services → Add integration → **Wallet2Home**.
-7. Choose the [network](#iota-or-sui) and enter the public wallet address or the
+7. Choose the [network](#iota-sui-or-xrp-ledger) and enter the public wallet address or the
    [name](#iota-names-and-sui-names). Never enter a seed phrase or private key.
 
 The Marketplace shows **updates**. Restart Home Assistant after updating. Making a backup
@@ -83,19 +83,39 @@ new name as a separate integration, so a normal update is not possible:
 Income starts at zero again. Check that the entity IDs in your automations and
 dashboards are still right, and import the blueprints again.
 
-### IOTA or Sui
+### IOTA, Sui or XRP Ledger
 
-You choose the network when adding a wallet. All features are available for both, with
-small exceptions: estimated rewards and timelocked coins are not shown for Sui. Payments in
-[USDC](#usdc-in-sui-wallets) are only available for Sui.
+You choose the network when adding a wallet. Timers, item list, income, prices and QR codes
+are available for all of them. These are the differences:
+
+| | IOTA | Sui | XRP Ledger |
+|---|---|---|---|
+| Pay with | IOTA | SUI, [USDC](#usdc-and-rlusd) | XRP, [RLUSD](#usdc-and-rlusd) |
+| Address | `0x` and 64 characters | `0x` and 64 characters | starts with `r` |
+| Name instead of address | yes | yes | no |
+| Staked balance | with rewards and timelocked coins | yes | does not exist |
 
 - **IOTA and Sui addresses look the same.** Wallet2Home therefore cannot detect the network
   itself. With the wrong choice, payments are not noticed.
 - The network cannot be changed later. Add the wallet again instead.
 - **Use the address that belongs to each network.** Take the address your wallet app shows
-  for the network you chose. Coins sent to an address of the other network may be lost.
+  for the network you chose. Coins sent to an address of another network may be lost.
 - Each wallet is polled separately. If one network cannot be reached, the wallets on the
-  other one keep working.
+  others keep working.
+
+### Good to know about the XRP Ledger
+
+- **Only use the address of your own wallet**, for example from Xaman. The deposit address of
+  an exchange is shared by many customers: Wallet2Home would count their payments as yours.
+- **Set a minimum amount** if payments that are not on the item list start a timer. Tiny
+  amounts with advertising are often sent to XRP addresses, and each of them would otherwise
+  start a timer for at least one second.
+- A new address only becomes active with a first payment of at least 1 XRP. Until then,
+  Wallet2Home shows 0 XRP.
+- The balance includes the reserve the network holds back: currently 1 XRP, plus 0.2 XRP for
+  enabling RLUSD, for example.
+- Only what really arrived counts. Partial payments that merely pretend to be a high amount
+  are counted with the real amount.
 
 ### IOTA names and Sui names
 
@@ -112,26 +132,27 @@ network. Upper and lower case make no difference.
 
 ### Several wallets
 
-You can add several wallets and mix IOTA and Sui. Each has its own settings and timers.
+You can add several wallets on different networks. Each has its own settings and timers.
 
 ## Entities
 
-A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in euro".
+The table shows an IOTA wallet. Others show SUI or XRP instead of IOTA everywhere, for
+example "SUI price in euro".
 
 | Entity | Value | Attributes |
 |---|---|---|
 | Balance | available IOTA | – |
-| Staked balance | active and pending stake, without rewards | active, pending, timelocked part, estimated reward |
+| Staked balance (not for XRP) | active and pending stake, without rewards | active, pending, timelocked part, estimated reward |
 | Last outgoing transaction | amount without the fee | time, recipient, fee, staking yes/no, ID, explorer link |
 | Last incoming transaction | amount | time, sender, ID, explorer link |
 | Incoming transaction | on/off | – |
 | IOTA price in euro / in dollar | price of 1 IOTA | – |
 | IOTA price change 24 h | percent, based on the euro price | – |
-| Value in euro / in dollar | (balance + staked balance) × price, with USDC for Sui | – |
+| Value in euro / in dollar | (balance + staked balance) × price, plus USDC or RLUSD | – |
 | Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, sender, time, ID, explorer link |
 | Purchase | event, one per payment: name from the [item list](#item-list) or "Unknown amount" | as for "Payment", plus the kind |
 | Last purchase | the same name as text | amount, currency, time |
-| Balance in USDC, income in USDC | Sui wallets only | – |
+| Balance in USDC, income in USDC | Sui wallets only, in RLUSD on the XRP Ledger | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
 | Payment QR code | picture with the wallet address | address, network, name on the QR code |
 | QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, amount, coin |
@@ -149,7 +170,7 @@ A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in eur
 (The screenshots are in German. Home Assistant shows the texts in English if that is your
 language.)
 
-Amounts in IOTA and SUI are shown with 4 decimal places. They are always stored and
+Amounts in IOTA, SUI and XRP are shown with 4 decimal places. They are always stored and
 calculated exactly. You can choose more or fewer decimal places in the settings of each
 entity.
 
@@ -167,7 +188,7 @@ address, exactly like the QR code in the official IOTA wallet.
 (Example pictures: they lead to the website instead of a wallet address.)
 
 - **The network is always shown below the code**, automatically matching the wallet. This
-  makes it clear whether to pay with IOTA or Sui.
+  makes it clear which network to pay on.
 - **You can add a name above the code**, for example "Carport charger":
   Devices & services → Wallet2Home → **Configure** → **Name on the QR code**. At most
   60 characters, no emojis. Leave it empty for no name.
@@ -213,8 +234,8 @@ You can also change and delete items there. No restart is needed.
 
 - The amount must match exactly and can be listed only once per coin. The same name can
   have several prices.
-- Amounts are in IOTA, SUI or USDC only, not in euro. For a stable price, use USDC, which is
-  worth about 1 US dollar.
+- Amounts are in the coins of the wallet only, not in euro. For a stable price, use USDC or
+  RLUSD, which are worth about 1 US dollar.
 - Items of the kind "Timer" run for the time you enter. If a timer is already running,
   "Payment while a timer is running" applies. The minimum amount does not apply to items.
 - **"Purchase"** is an event for automations. It fires for every payment, even if the same
@@ -282,19 +303,22 @@ https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2h
   message.
 - If you rename an item, change the name in the automation too.
 
-### USDC in Sui wallets
+### USDC and RLUSD
 
-Sui wallets also recognize payments in USDC, with the same address and the same QR code.
+Sui wallets also recognize payments in USDC, and XRP Ledger wallets payments in RLUSD. The
+address and the QR code stay the same.
 
-- Only the real USDC issued by Circle on Sui counts. Bridged tokens and tokens of the same
-  name are ignored.
-- USDC has its own sensors for balance and income. It is included in the income and values
-  in euro and dollar.
-- USDC amounts that are not on the list only start a timer if "Trigger timers by" is set to
-  euro or dollar. A price in SUI says nothing about USDC.
-- "Last transaction" still shows SUI only. USDC payments appear in "Payment", "Purchase"
-  and "Last purchase".
-- There is no USDC for IOTA wallets.
+- Only the real USDC issued by Circle on Sui and the real RLUSD issued by Ripple on the XRP
+  Ledger count. Bridged tokens and tokens of the same name are ignored.
+- **RLUSD has to be enabled once in the receiving wallet** ("trust line"), otherwise no
+  payment can arrive. This is done in the wallet app.
+- Both have their own sensors for balance and income. They are included in the income and
+  values in euro and dollar.
+- Amounts in USDC or RLUSD that are not on the list only start a timer if "Trigger timers by"
+  is set to euro or dollar. A price in SUI or XRP says nothing about them.
+- "Last transaction" still shows SUI or XRP only. Payments in USDC and RLUSD appear in
+  "Payment", "Purchase" and "Last purchase".
+- There is no such coin for IOTA wallets.
 
 ## Settings
 
@@ -303,7 +327,7 @@ Devices & services → Wallet2Home → **Configure**
 | Setting | Default | Meaning |
 |---|---|---|
 | Payments that are not on the list | see [item list](#item-list) | start a timer or nothing |
-| Trigger timers by | IOTA or SUI | coin of the wallet, euro or US dollar |
+| Trigger timers by | IOTA, SUI or XRP | coin of the wallet, euro or US dollar |
 | Amount in this currency | 1 | number, decimals allowed |
 | Running time for this amount | 1 | number, decimals allowed |
 | Unit of the running time | Seconds | milliseconds, seconds or minutes |
@@ -315,10 +339,11 @@ Devices & services → Wallet2Home → **Configure**
 | Duration of "Incoming transaction" | 300 s | how long the sensor stays on |
 | Node URL for IOTA | `https://api.mainnet.iota.cafe` | JSON-RPC address of the node |
 | Node URL for Sui | `https://graphql.mainnet.sui.io/graphql` | address of the GraphQL service |
+| Node URL for the XRP Ledger | `https://xrplcluster.com` | JSON-RPC address of the server |
 
 ### Timers
 
-**Trigger timers by** sets whether the quantity of IOTA or SUI counts or its value in euro
+**Trigger timers by** sets whether the quantity of coins counts or its value in euro
 or dollar. Amount and running time determine how long the timer runs. Other amounts give
 proportionally more or less time. Amounts on the [item list](#item-list) have their own
 running time.
@@ -330,7 +355,7 @@ running time.
 | Euro | 0.10 | 10 | Minutes | a payment worth €0.05 gives 5 minutes |
 
 With euro and dollar, the price at the moment Home Assistant processes the payment applies.
-Payments are still made in IOTA or SUI.
+Payments are still made in the coins of the wallet.
 
 - **Add the time to the running timer:** Only timer 1 ever runs. Each further payment
   extends it.
@@ -353,7 +378,7 @@ Good to know:
   separately. Payments that are too small are not added up. With euro and dollar, set the
   minimum a little below your price, because the rate can change between paying and arrival.
 - A renamed timer keeps its entity ID.
-- Even small amounts such as 0.0001 IOTA or SUI trigger a timer. It runs for at least one
+- Even small amounts such as 0.0001 IOTA trigger a timer. It runs for at least one
   second so that automations notice it. A running timer is extended by exactly the time
   paid. Set a minimum amount if small payments should not trigger anything.
 - A timer runs for at most 365 days.
@@ -383,7 +408,7 @@ actions** you can add a message for the start or end, for example.
 - If someone switches a device by hand in between, the automation does not interfere.
 - If the timer starts or ends while Home Assistant is off, the devices are switched
   correctly afterwards. The additional actions do not run in that case.
-- **Pay for one device with IOTA or Sui:** Select several timers under "Timer", for example
+- **Pay for one device on several networks:** Select several timers under "Timer", for example
   timer 1 of the IOTA wallet and timer 1 of the Sui wallet. The device only turns off when
   none of them is running. The times run in parallel and are not added up.
 - Create one automation each for different devices.
@@ -436,7 +461,7 @@ mode: queued
 The price comes from [CoinGecko](https://www.coingecko.com) every 5 minutes, in one request
 for all wallets and coins, without an account or key. If CoinGecko cannot be reached,
 the last price stays valid for up to 6 hours. After that, price and value are
-"unavailable". The balance, transactions and timers priced in IOTA or SUI are not affected.
+"unavailable". The balance, transactions and timers priced in coins are not affected.
 
 ### Example: message for every payment
 
@@ -486,8 +511,10 @@ mode: single
 
 ## What counts as a payment
 
-- Only IOTA, or SUI and USDC for Sui wallets, sent by another address. Your own unstaking, other
-  tokens and fee refunds do not count.
+- Only [coins of the network](#iota-sui-or-xrp-ledger) sent by another address. Your own
+  unstaking, other tokens and fee refunds do not count.
+- On the XRP Ledger, only direct payments count, not cashed checks, released escrows or
+  trades on the built-in exchange.
 - Staking counts as outgoing and is marked in the "Staking" attribute.
 - For Sui, only direct staking counts. Liquid staking tokens are not shown.
 - Timelocked IOTA that is not staked is not shown.
@@ -513,7 +540,8 @@ The website in `docs/` is built from the texts in `website/`. After a change:
 
 ## License
 
-Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA or Sui.
+Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA, Sui or
+Ripple.
 The names and trademarks mentioned belong to their respective owners.
 
 The code is released under the [MIT License](LICENSE).

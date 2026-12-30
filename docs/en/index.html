@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wallet2Home for Home Assistant</title>
-<meta name="description" content="Wallet2Home connects IOTA and Sui wallets to Home Assistant: payments start timers and automations, with balance, income and price always in view.">
+<meta name="description" content="Wallet2Home connects IOTA, Sui and XRP Ledger wallets to Home Assistant: payments start timers and automations, with balance, income and price always in view.">
 <meta property="og:title" content="Wallet2Home for Home Assistant">
 <meta property="og:description" content="Payment arrives, timer runs, device turns on. Free and open source.">
 <meta property="og:image" content="https://tccflash.github.io/wallet2home/en/preview.png">
@@ -27,7 +27,7 @@
   <div>
     <img class="logo" src="../logo.png" alt="Wallet2Home logo" width="240" height="232">
     <h1>Payment arrives,<br>device turns on</h1>
-    <p class="lead">Wallet2Home connects your IOTA or Sui wallet to Home Assistant. Incoming payments start timers and automations. Your balance, income and the price are always in view.</p>
+    <p class="lead">Wallet2Home connects your IOTA, Sui or XRP Ledger wallet to Home Assistant. Incoming payments start timers and automations. Your balance, income and the price are always in view.</p>
     <p class="act"><a class="btn" href="#installation">Install</a><a class="btn line" href="https://github.com/tccflash/wallet2home">View on GitHub</a></p>
     <p class="fine">Free and open source. Requires Home Assistant 2026.10 or later.</p>
   </div>
@@ -53,7 +53,7 @@
     <form id="form">
       <fieldset>
         <legend>1. Settings as in Home Assistant</legend>
-        <label for="net" class="wide">Network of the wallet<select id="net"><option value="IOTA">IOTA</option><option value="SUI">Sui</option></select></label>
+        <label for="net" class="wide">Network of the wallet<select id="net"><option value="IOTA">IOTA</option><option value="SUI">Sui</option><option value="XRP">XRP Ledger</option></select></label>
         <label for="cur">Trigger timers by<select id="cur"><option id="coin" value="coin">IOTA</option><option value="eur">Euro</option></select></label>
         <label for="rate">Amount in this currency<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
         <label for="mins">Running time in minutes<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
@@ -74,12 +74,12 @@
 <section class="band" id="features">
   <h2>What you get in Home Assistant</h2>
   <div class="grid">
-    <article><h3>IOTA and Sui</h3><p>You choose the network when adding a wallet. Both also work side by side, and Sui additionally accepts payments in USDC. If one cannot be reached, the other keeps running.</p></article>
+    <article><h3>IOTA, Sui and XRP Ledger</h3><p>You choose the network when adding a wallet. They all work side by side. Sui additionally accepts payments in USDC, the XRP Ledger in RLUSD. If one network cannot be reached, the others keep running.</p></article>
     <article><h3>Payment event</h3><p>Fires exactly once per payment, with the amount, its value in euro and dollar, and the sender. Ideal for notifications and automations.</p></article>
-    <article><h3>Ten timers</h3><p>Payments start or extend timers, charged in IOTA, SUI, euro or dollar. You choose the names.</p></article>
-    <article><h3>Income</h3><p>Today, this month and this year, each in IOTA, SUI or USDC and combined in euro and dollar. The price at the time the payment arrives counts.</p></article>
+    <article><h3>Ten timers</h3><p>Payments start or extend timers, charged in coins, euro or dollar. You choose the names.</p></article>
+    <article><h3>Income</h3><p>Today, this month and this year, each in coins and combined in euro and dollar. The price at the time the payment arrives counts.</p></article>
     <article><h3>Balance and transactions</h3><p>Available and staked balance, the total value in euro and dollar, and the last incoming and outgoing payment with a link to the explorer.</p></article>
-    <article><h3>Prices</h3><p>The price of IOTA or SUI in euro and dollar and its change over 24 hours, updated every 5 minutes. Price data from <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
+    <article><h3>Prices</h3><p>The price of IOTA, SUI or XRP in euro and dollar and its change over 24 hours, updated every 5 minutes. Price data from <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
   </div>
 </section>
 
@@ -95,7 +95,7 @@
   </table></div>
   <div class="two">
     <p><b>Easy to read.</b> The “Purchase” event fires for every payment, even for two coffees in a row. “Last purchase” shows the name on the dashboard.</p>
-    <p><b>USDC works too.</b> Sui wallets also recognize USDC, which is worth about 1 US dollar. This keeps your price stable. The address and QR code stay the same.</p>
+    <p><b>Dollar coins work too.</b> Sui wallets also recognize USDC, XRP Ledger wallets RLUSD. Both are worth about 1 US dollar, which keeps your price stable. The address and QR code stay the same.</p>
   </div>
 </section>
 
@@ -129,7 +129,7 @@
     <div><h3>Add the time</h3><div class="bars"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:50%;--w:50%">+ 10 min</p></div><p>Timer 1 runs for 20 minutes in total. Good for a single device.</p></div>
     <div><h3>Start another timer</h3><div class="bars rows"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:25%;--w:50%">Timer 2: 10 min</p></div><p>Both run side by side. Good for several devices or spaces.</p></div>
   </div>
-  <p>Timers survive restarts. Payments that arrive while Home Assistant is off are processed afterwards. As little as 0.0001 IOTA or SUI is enough for a timer, which runs for at least one second. Set a minimum amount to keep payments that are too small from starting a timer.</p>
+  <p>Timers survive restarts. Payments that arrive while Home Assistant is off are processed afterwards. As little as 0.0001 IOTA is enough for a timer, which runs for at least one second. Set a minimum amount to keep payments that are too small from starting a timer.</p>
 </section>
 
 <section class="band" id="installation">
@@ -141,7 +141,7 @@
     <li><b>Install</b>Open Wallet2Home, install it, then read and confirm the risk notice.</li>
     <li><b>Restart</b>Restart Home Assistant once.</li>
     <li><b>Add the integration</b>Settings, Devices &amp; services, Add integration, Wallet2Home.</li>
-    <li><b>Enter network and wallet</b>Choose IOTA or Sui and enter the public address or your name, for example “name.iota” or “name.sui”. Done.</li>
+    <li><b>Enter network and wallet</b>Choose IOTA, Sui or XRP Ledger and enter the public address. For IOTA and Sui your name works too, for example “name.iota”. Done.</li>
   </ol>
   <p>Choose the right network: the address alone does not reveal it, and payments on the other one are not noticed.</p>
   <p>If you enter a name, you see the address it points to before saving. Only the address is stored: if the name expires or belongs to someone else later, nothing changes for you.</p>
@@ -153,7 +153,7 @@
   <h2>Wallet2Home only reads and cannot spend anything</h2>
   <div class="two">
     <p><b>Only the public address or your wallet name is needed.</b> Never enter your seed phrase or private key. You will never be asked for them.</p>
-    <p><b>Who sees what?</b> The IOTA or Sui node sees your wallet address, your wallet name during setup, and your IP address. CoinGecko, used for the price, only sees your IP address.</p>
+    <p><b>Who sees what?</b> The node of the network sees your wallet address, your wallet name during setup, and your IP address. CoinGecko, used for the price, only sees your IP address.</p>
   </div>
 </section>
 
@@ -162,7 +162,7 @@
   <div class="two">
     <div><h3>Turn on a device for the time paid</h3>
       <p>There is a ready-made blueprint for this, no YAML needed. The device is on while the timer runs and turns off afterwards. This also works across a restart.</p>
-      <p><b>Pay with IOTA or Sui:</b> Simply select the timers of both wallets. The device only turns off when none of them is running.</p>
+      <p><b>Pay on several networks:</b> Simply select the timers of all wallets. The device only turns off when none of them is running.</p>
       <ol class="short">
         <li><b>Import the blueprint</b>Click the button and confirm in Home Assistant.</li>
         <li><b>Create the automation</b>Select timer 1 and your socket or light.</li>
@@ -209,12 +209,12 @@ max: 50
 <footer class="band dark">
   <img src="../logo.png" alt="" width="120" height="116">
   <div>
-    <p>Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA or Sui. All names and trademarks mentioned belong to their respective owners.</p>
+    <p>Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA, Sui or Ripple. All names and trademarks mentioned belong to their respective owners.</p>
     <p>The code is released under the <a href="https://github.com/tccflash/wallet2home/blob/main/LICENSE">MIT License</a>. Logo and icon: © 2026 tccflash, all rights reserved.</p>
     <p><a href="https://github.com/tccflash/wallet2home/releases">Releases</a> · <a href="https://github.com/tccflash/wallet2home/issues">Report a problem</a></p>
   </div>
 </footer>
 <script type="application/json" id="texts">{"on": "Socket on", "off": "Socket off", "send": "Send a test payment.", "second": "{time} second", "seconds": "{time} seconds", "minutes": "{time} minutes", "hours": "{time} hours", "rule": "{amount} gives {time} of running time.", "below": "{amount} is below the minimum amount.", "invalid": "Please enter a valid number in every field.", "number": "Please enter a number, for example {example}", "received": "{amount} ({value}) received.", "started": "Timer 1 started for {time}.", "extended": "Timer 1 extended by {time}.", "no_timer": "Below the minimum amount, no timer.", "copied": "Copied", "marked": "Selected, copy it now"}</script>
-<script src="../script.js?v=f0d57ec0"></script>
+<script src="../script.js?v=11d19792"></script>
 </body>
 </html>

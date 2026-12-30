@@ -1,6 +1,6 @@
 {
   const $ = (id) => document.getElementById(id);
-  const PRICES = { IOTA: 0.0224, SUI: 0.52 }; // example prices, not live
+  const PRICES = { IOTA: 0.0224, SUI: 0.52, XRP: 0.71 }; // example prices, not live
   const YEAR = 365 * 86400;
   const lang = document.documentElement.lang;
   const texts = JSON.parse($("texts").textContent);
@@ -87,7 +87,7 @@
   const examples = () => {
     const euro = $("cur").value === "eur";
     $("rate").value = euro ? num(0.1) : "1";
-    $("pay").value = !euro ? "1" : coin() === "SUI" ? num(0.2) : "5";
+    $("pay").value = !euro ? "1" : coin() === "IOTA" ? "5" : num(0.2);
     $("min").value = "0";
     check();
   };

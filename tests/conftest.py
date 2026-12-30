@@ -1,4 +1,4 @@
-"""Fixtures: in-memory IOTA and Sui nodes behind Home Assistant's HTTP mock."""
+"""Fixtures: in-memory IOTA, Sui and XRP Ledger nodes behind Home Assistant's HTTP mock."""
 
 import json
 import re
@@ -16,6 +16,11 @@ OTHER = "0x" + "b2" * 32
 IOTA = "0x2::iota::IOTA"
 SUI = "0x" + "2".zfill(64) + "::sui::SUI"
 USDC = "0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::USDC"
+
+XRP_ME = "rG1QQv2nh2gr7RCZ1P8YYcBUKCCN633jCn"
+XRP_OTHER = "rPT1Sjq2YGrBMTttX4GZHjKu9dyfzbpAYe"
+RLUSD_ISSUER = "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"
+RLUSD_CURRENCY = "524C555344000000000000000000000000000000"
 
 
 def tx(digest, sender, changes, *, when=1_700_000_000_000, fee=1_000_000, calls=()):
@@ -247,6 +252,98 @@ class FakeSui:
         }
 
 
+def rlusd(value, issuer=RLUSD_ISSUER, currency=RLUSD_CURRENCY):
+    return {"currency": currency, "issuer": issuer, "value": value}
+
+
+def xrp_tx(
+    digest,
+    sender,
+    recipient,
+    delivered,
+    *,
+    when="2023-11-14T22:13:20Z",
+    kind="Payment",
+    result="tesSUCCESS",
+    change=None,
+    **fields,
+):
+    """Build a transaction as the XRP Ledger returns it.
+
+    `change` is the wallet's XRP before and after it, in drops.
+    """
+    nodes = [{"ModifiedNode": {"LedgerEntryType": "DirectoryNode"}}]
+    if change:
+        before, after = change
+        nodes.append(
+            {
+                "ModifiedNode": {
+                    "LedgerEntryType": "AccountRoot",
+                    "FinalFields": {"Account": XRP_ME, "Balance": str(after)},
+                    "PreviousFields": {"Balance": str(before)},
+                }
+            }
+        )
+    meta = {"TransactionResult": result, "AffectedNodes": nodes}
+    if delivered is not None:
+        meta["delivered_amount"] = delivered
+    tx_json = {"TransactionType": kind, "Account": sender, "Fee": "12", **fields}
+    if recipient:
+        tx_json["Destination"] = recipient
+    return {
+        "hash": digest,
+        "validated": True,
+        "close_time_iso": when,
+        "tx_json": tx_json,
+        "meta": meta,
+    }
+
+
+class FakeXrp:
+    """Answers the methods the integration uses."""
+
+    def __init__(self):
+        self.balance = "25000000"  # None: the address never received anything
+        self.lines = []
+        self.transactions = []  # newest first
+        self.failing = set()
+
+    async def handle(self, method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import (
+            AiohttpClientMockResponse,
+        )
+
+        request = data if isinstance(data, dict) else json.loads(data)
+        name, (params,) = request["method"], request["params"]
+        assert (params["api_version"], params["account"]) == (2, XRP_ME)
+        if name in self.failing:
+            result = {"status": "error", "error": "tooBusy"}
+        elif self.balance is None:
+            result = {"status": "error", "error": "actNotFound"}
+        else:
+            result = {"status": "success", **getattr(self, name)(params)}
+        return AiohttpClientMockResponse(method, url, json={"result": result})
+
+    def account_info(self, params):
+        assert params["ledger_index"] == "validated"
+        return {"account_data": {"Balance": self.balance}}
+
+    def account_lines(self, params):
+        assert params["ledger_index"] == "validated"
+        return {"lines": self.lines}
+
+    def account_tx(self, params):
+        assert params["ledger_index_min"] == params["ledger_index_max"] == -1
+        start = params["marker"]["seq"] if "marker" in params else 0
+        end = start + params["limit"]
+        more = (
+            {"marker": {"ledger": 7, "seq": end}}
+            if end < len(self.transactions)
+            else {}
+        )
+        return {"transactions": self.transactions[start:end], **more}
+
+
 class FakePrice:
     """Answers price requests."""
 
@@ -279,6 +376,16 @@ class FakePrice:
                 "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
             },
             "usd-coin": {
+                "eur": 0.9,
+                "usd": 1,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            },
+            "ripple": {
+                "eur": 2,
+                "usd": 2.2,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            },
+            "ripple-usd": {
                 "eur": 0.9,
                 "usd": 1,
                 "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
@@ -336,6 +443,28 @@ async def sui_entry(hass):
         title="Sui wallet",
         unique_id=f"sui_{ME}",
         data={"network": "sui", "address": ME},
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+def xrp(aioclient_mock):
+    """Fake XRP Ledger server at the default URL."""
+    fake = FakeXrp()
+    aioclient_mock.post(NETWORKS["xrp"].node_url, side_effect=fake.handle)
+    return fake
+
+
+@pytest.fixture
+async def xrp_entry(hass):
+    """XRP Ledger wallet entry, not yet set up."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="XRP wallet",
+        unique_id=f"xrp_{XRP_ME}",
+        data={"network": "xrp", "address": XRP_ME},
     )
     entry.add_to_hass(hass)
     return entry

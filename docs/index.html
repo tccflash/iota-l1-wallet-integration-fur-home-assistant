@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wallet2Home für Home Assistant</title>
-<meta name="description" content="Wallet2Home verbindet IOTA- und Sui-Wallets mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.">
+<meta name="description" content="Wallet2Home verbindet Wallets auf IOTA, Sui und dem XRP Ledger mit Home Assistant: Zahlungen starten Timer und Automationen, Guthaben, Einnahmen und Preis immer im Blick.">
 <meta property="og:title" content="Wallet2Home für Home Assistant">
 <meta property="og:description" content="Zahlung kommt an, Timer läuft, Gerät geht an. Kostenlos und quelloffen.">
 <meta property="og:image" content="https://tccflash.github.io/wallet2home/preview.png">
@@ -27,7 +27,7 @@
   <div>
     <img class="logo" src="logo.png" alt="Logo von Wallet2Home" width="240" height="232">
     <h1>Zahlung kommt an,<br>Gerät geht an</h1>
-    <p class="lead">Wallet2Home verbindet deine Wallet auf IOTA oder Sui mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.</p>
+    <p class="lead">Wallet2Home verbindet deine Wallet auf IOTA, Sui oder dem XRP Ledger mit Home Assistant. Eingehende Zahlungen starten Timer und Automationen. Guthaben, Einnahmen und Preis hast du dabei immer im Blick.</p>
     <p class="act"><a class="btn" href="#installation">Installieren</a><a class="btn line" href="https://github.com/tccflash/wallet2home">Auf GitHub ansehen</a></p>
     <p class="fine">Kostenlos und quelloffen. Ab Home Assistant 2026.10.</p>
   </div>
@@ -53,7 +53,7 @@
     <form id="form">
       <fieldset>
         <legend>1. Einstellungen wie in Home Assistant</legend>
-        <label for="net" class="wide">Netzwerk der Wallet<select id="net"><option value="IOTA">IOTA</option><option value="SUI">Sui</option></select></label>
+        <label for="net" class="wide">Netzwerk der Wallet<select id="net"><option value="IOTA">IOTA</option><option value="SUI">Sui</option><option value="XRP">XRP Ledger</option></select></label>
         <label for="cur">Timer auslösen nach<select id="cur"><option id="coin" value="coin">IOTA</option><option value="eur">Euro</option></select></label>
         <label for="rate">Betrag in dieser Währung<input id="rate" type="text" inputmode="decimal" autocomplete="off" value="1" required></label>
         <label for="mins">Laufzeit dafür in Minuten<input id="mins" type="text" inputmode="decimal" autocomplete="off" value="10" required></label>
@@ -74,12 +74,12 @@
 <section class="band" id="funktionen">
   <h2>Was du in Home Assistant bekommst</h2>
   <div class="grid">
-    <article><h3>IOTA und Sui</h3><p>Beim Hinzufügen wählst du das Netzwerk. Beide funktionieren auch nebeneinander, bei Sui sind zusätzlich Zahlungen in USDC möglich. Ist eines nicht erreichbar, läuft das andere weiter.</p></article>
+    <article><h3>IOTA, Sui und XRP Ledger</h3><p>Beim Hinzufügen wählst du das Netzwerk. Alle funktionieren auch nebeneinander. Bei Sui sind zusätzlich Zahlungen in USDC möglich, beim XRP Ledger in RLUSD. Ist ein Netzwerk nicht erreichbar, laufen die anderen weiter.</p></article>
     <article><h3>Zahlungs-Ereignis</h3><p>Löst bei jeder Zahlung genau einmal aus, mit Betrag, Wert in Euro und Dollar und Absender. Ideal für Nachrichten und Automationen.</p></article>
-    <article><h3>Zehn Timer</h3><p>Zahlungen starten oder verlängern Timer, abgerechnet nach IOTA, SUI, Euro oder Dollar. Die Namen wählst du selbst.</p></article>
-    <article><h3>Einnahmen</h3><p>Heute, dieser Monat und dieses Jahr, jeweils in IOTA, SUI oder USDC und zusammen in Euro und Dollar. Es zählt der Preis beim Eingang der Zahlung.</p></article>
+    <article><h3>Zehn Timer</h3><p>Zahlungen starten oder verlängern Timer, abgerechnet nach Coins, Euro oder Dollar. Die Namen wählst du selbst.</p></article>
+    <article><h3>Einnahmen</h3><p>Heute, dieser Monat und dieses Jahr, jeweils in Coins und zusammen in Euro und Dollar. Es zählt der Preis beim Eingang der Zahlung.</p></article>
     <article><h3>Guthaben und Transaktionen</h3><p>Freies und gestaktes Guthaben, der Gesamtwert in Euro und Dollar und die letzte ein- und ausgehende Zahlung mit Link zum Explorer.</p></article>
-    <article><h3>Preise</h3><p>Preis von IOTA oder SUI in Euro und Dollar und die Änderung in 24 Stunden, alle 5 Minuten aktualisiert. Preisdaten von <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
+    <article><h3>Preise</h3><p>Preis von IOTA, SUI oder XRP in Euro und Dollar und die Änderung in 24 Stunden, alle 5 Minuten aktualisiert. Preisdaten von <a href="https://www.coingecko.com">CoinGecko</a>.</p></article>
   </div>
 </section>
 
@@ -95,7 +95,7 @@
   </table></div>
   <div class="two">
     <p><b>Einfach auslesen.</b> Das Ereignis „Kauf“ löst bei jeder Zahlung aus, auch bei zwei Kaffee nacheinander. „Letzter Kauf“ zeigt den Namen im Dashboard.</p>
-    <p><b>Auch mit USDC.</b> Sui-Wallets erkennen zusätzlich USDC, das ungefähr 1 US-Dollar wert ist. So bleibt der Preis stabil. Es gilt dieselbe Adresse und derselbe QR-Code.</p>
+    <p><b>Auch mit Dollar-Coins.</b> Sui-Wallets erkennen zusätzlich USDC, Wallets auf dem XRP Ledger RLUSD. Beide sind ungefähr 1 US-Dollar wert, so bleibt der Preis stabil. Adresse und QR-Code bleiben gleich.</p>
   </div>
 </section>
 
@@ -129,7 +129,7 @@
     <div><h3>Zeit addieren</h3><div class="bars"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:50%;--w:50%">+ 10 min</p></div><p>Timer 1 läuft insgesamt 20 Minuten. Gut für ein einzelnes Gerät.</p></div>
     <div><h3>Weiteren Timer starten</h3><div class="bars rows"><p style="--l:0%;--w:50%">Timer 1: 10 min</p><p class="more" style="--l:25%;--w:50%">Timer 2: 10 min</p></div><p>Beide laufen nebeneinander. Gut für mehrere Geräte oder Plätze.</p></div>
   </div>
-  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Schon 0,0001 IOTA oder SUI reichen für einen Timer, er läuft mindestens eine Sekunde. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
+  <p>Timer überstehen Neustarts. Zahlungen, die eingehen, während Home Assistant aus ist, werden danach nachgeholt. Schon 0,0001 IOTA reichen für einen Timer, er läuft mindestens eine Sekunde. Mit dem Mindestbetrag lösen zu kleine Zahlungen keinen Timer aus.</p>
 </section>
 
 <section class="band" id="installation">
@@ -141,7 +141,7 @@
     <li><b>Installieren</b>Wallet2Home öffnen, installieren und den Risikohinweis lesen und bestätigen.</li>
     <li><b>Neu starten</b>Home Assistant einmal neu starten.</li>
     <li><b>Integration hinzufügen</b>Einstellungen, Geräte &amp; Dienste, Integration hinzufügen, Wallet2Home.</li>
-    <li><b>Netzwerk und Wallet angeben</b>IOTA oder Sui wählen und die öffentliche Adresse oder deinen Namen eingeben, zum Beispiel „name.iota“ oder „name.sui“. Fertig.</li>
+    <li><b>Netzwerk und Wallet angeben</b>IOTA, Sui oder XRP Ledger wählen und die öffentliche Adresse eingeben, bei IOTA und Sui geht auch dein Name, zum Beispiel „name.iota“. Fertig.</li>
   </ol>
   <p>Wähle das richtige Netzwerk: An der Adresse allein ist es nicht zu erkennen, und Zahlungen auf dem anderen werden nicht bemerkt.</p>
   <p>Bei einem Namen siehst du vor dem Speichern die gefundene Adresse. Gespeichert wird nur sie: Läuft der Name ab oder gehört er später jemand anderem, ändert sich bei dir nichts.</p>
@@ -153,7 +153,7 @@
   <h2>Wallet2Home liest nur und kann nichts ausgeben</h2>
   <div class="two">
     <p><b>Nur die öffentliche Adresse oder dein Wallet-Name ist nötig.</b> Gib niemals deine Seed-Phrase oder deinen privaten Schlüssel ein, danach wird auch nie gefragt.</p>
-    <p><b>Wer sieht was?</b> Der Node von IOTA oder Sui sieht deine Wallet-Adresse, beim Einrichten auch deinen Wallet-Namen, und deine IP. CoinGecko sieht für den Preis nur deine IP.</p>
+    <p><b>Wer sieht was?</b> Der Node des Netzwerks sieht deine Wallet-Adresse, beim Einrichten auch deinen Wallet-Namen, und deine IP. CoinGecko sieht für den Preis nur deine IP.</p>
   </div>
 </section>
 
@@ -162,7 +162,7 @@
   <div class="two">
     <div><h3>Gerät für die bezahlte Zeit einschalten</h3>
       <p>Dafür gibt es eine fertige Vorlage, ganz ohne YAML. Das Gerät ist an, solange der Timer läuft, und geht danach aus. Das klappt auch über einen Neustart hinweg.</p>
-      <p><b>Mit IOTA oder Sui bezahlen:</b> Wähle einfach die Timer beider Wallets aus. Das Gerät geht erst aus, wenn keiner mehr läuft.</p>
+      <p><b>Auf mehreren Netzwerken bezahlen:</b> Wähle einfach die Timer aller Wallets aus. Das Gerät geht erst aus, wenn keiner mehr läuft.</p>
       <ol class="short">
         <li><b>Vorlage importieren</b>Auf den Knopf klicken und in Home Assistant bestätigen.</li>
         <li><b>Automation erstellen</b>Timer 1 und deine Steckdose oder Lampe auswählen.</li>
@@ -209,12 +209,12 @@ max: 50
 <footer class="band dark">
   <img src="logo.png" alt="" width="120" height="116">
   <div>
-    <p>Wallet2Home ist ein unabhängiges Projekt und gehört nicht zu Home Assistant, IOTA oder Sui. Alle genannten Namen und Marken gehören ihren jeweiligen Inhabern.</p>
+    <p>Wallet2Home ist ein unabhängiges Projekt und gehört nicht zu Home Assistant, IOTA, Sui oder Ripple. Alle genannten Namen und Marken gehören ihren jeweiligen Inhabern.</p>
     <p>Der Code steht unter der <a href="https://github.com/tccflash/wallet2home/blob/main/LICENSE">MIT-Lizenz</a>. Logo und Icon: © 2026 tccflash, alle Rechte vorbehalten.</p>
     <p><a href="https://github.com/tccflash/wallet2home/releases">Versionen</a> · <a href="https://github.com/tccflash/wallet2home/issues">Fehler melden</a></p>
   </div>
 </footer>
 <script type="application/json" id="texts">{"on": "Steckdose an", "off": "Steckdose aus", "send": "Sende eine Testzahlung.", "second": "{time} Sekunde", "seconds": "{time} Sekunden", "minutes": "{time} Minuten", "hours": "{time} Stunden", "rule": "{amount} ergibt {time} Laufzeit.", "below": "{amount} liegt unter dem Mindestbetrag.", "invalid": "Bitte in jedes Feld eine gültige Zahl eintragen.", "number": "Bitte eine Zahl eingeben, zum Beispiel {example}", "received": "{amount} ({value}) erhalten.", "started": "Timer 1 gestartet für {time}.", "extended": "Timer 1 verlängert um {time}.", "no_timer": "Unter dem Mindestbetrag, kein Timer.", "copied": "Kopiert", "marked": "Markiert, jetzt kopieren"}</script>
-<script src="script.js?v=f0d57ec0"></script>
+<script src="script.js?v=11d19792"></script>
 </body>
 </html>

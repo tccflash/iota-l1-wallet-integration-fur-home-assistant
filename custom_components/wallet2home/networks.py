@@ -2,14 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from .client import Coin, WalletClient
+from .client import Coin, WalletClient, normalize_address
 from .const import CONF_NETWORK
 from .iota import IOTA_COIN, IotaClient
 from .sui import SUI_COIN, USDC_COIN, SuiClient
+from .xrp import (
+    RLUSD_COIN,
+    XRP_COIN,
+    XrpClient,
+    normalize_address as normalize_xrp_address,
+)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -23,6 +29,9 @@ class Network:
     node_url: str
     tx_url: str
     client: type[WalletClient]
+    normalize_address: Callable[[str], str] = normalize_address
+    has_names: bool = True
+    has_staking: bool = True
 
     @property
     def coin(self) -> str:
@@ -61,7 +70,19 @@ SUI: Final = Network(
     tx_url="https://suiscan.xyz/mainnet/tx/{digest}",
     client=SuiClient,
 )
-NETWORKS: Final = {network.key: network for network in (IOTA, SUI)}
+XRP: Final = Network(
+    key="xrp",
+    name="XRP Ledger",
+    native=XRP_COIN,
+    token=RLUSD_COIN,
+    node_url="https://xrplcluster.com",
+    tx_url="https://livenet.xrpl.org/transactions/{digest}",
+    client=XrpClient,
+    normalize_address=normalize_xrp_address,
+    has_names=False,
+    has_staking=False,
+)
+NETWORKS: Final = {network.key: network for network in (IOTA, SUI, XRP)}
 PRICE_IDS: Final = tuple(
     coin.price_id for network in NETWORKS.values() for coin in network.coins.values()
 )

@@ -10,9 +10,9 @@ from typing import Any
 from .client import (
     ADDRESS,
     PAGE_SIZE,
-    Coin,
     Direction,
     InvalidAddressError,
+    MoveCoin,
     NodeError,
     StakeSummary,
     Transaction,
@@ -22,9 +22,9 @@ from .client import (
     is_worth_retrying,
 )
 
-SUI_COIN = Coin(symbol="SUI", price_id="sui", package="2", module="sui", decimals=9)
+SUI_COIN = MoveCoin(symbol="SUI", price_id="sui", package="2", module="sui", decimals=9)
 # Issued by Circle itself. Other coins of this name are bridged or fake.
-USDC_COIN = Coin(
+USDC_COIN = MoveCoin(
     symbol="USDC",
     price_id="usd-coin",
     package="dba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7",
@@ -114,7 +114,7 @@ def parse_transaction(
     if raw["sender"] is None:
         return ()
 
-    def total(coin: Coin) -> dict[str, int]:
+    def total(coin: MoveCoin) -> dict[str, int]:
         totals: dict[str, int] = {}
         for change in changes:
             owner = change["owner"] and change["owner"]["address"]
