@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 from typing import Any
 
+from . import base58
 from .client import (
     PAGE_SIZE,
     Coin,
@@ -36,14 +37,9 @@ _NO_ACCOUNT = "actNotFound"
 
 
 def _decode(address: str) -> bytes | None:
-    """Return what a Base58 address holds, or None if it has a typo."""
-    number = 0
-    for char in address:
-        if (digit := _ALPHABET.find(char)) < 0:
-            return None
-        number = number * 58 + digit
-    zeros = len(address) - len(address.lstrip(_ALPHABET[0]))
-    data = bytes(zeros) + number.to_bytes((number.bit_length() + 7) // 8)
+    """Return what an address holds, or None if it has a typo."""
+    if (data := base58.decode(address, _ALPHABET)) is None:
+        return None
     payload, checksum = data[:-4], data[-4:]
     return (
         payload if sha256(sha256(payload).digest()).digest()[:4] == checksum else None

@@ -212,6 +212,7 @@ async def _can_read(
     client = network.client(async_get_clientsession(hass), url)
     try:
         await client.get_balances(address)
+        await client.get_stakes(address)
     except NodeError:
         return False
     return True

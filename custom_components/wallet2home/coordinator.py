@@ -42,11 +42,6 @@ from .timers import (
 
 _LOGGER = logging.getLogger(__name__)
 
-# Limits per direction: when looking for the last transaction of a new wallet, and
-# when catching up from a known point, where nothing may be skipped.
-MAX_PAGES_NEW = 5
-MAX_PAGES_CATCH_UP = 50
-
 # The public endpoint is a group of nodes that can lag or order transactions
 # differently. This much is therefore read again each time and matched by digest.
 OVERLAP = timedelta(minutes=10)
@@ -341,7 +336,13 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         finished = False
         catching_up = self._progress is not None
         floor = old.newest - OVERLAP if old.newest else None
-        for _ in range(MAX_PAGES_CATCH_UP if catching_up else MAX_PAGES_NEW):
+        # Limited when looking for the last transaction of a new wallet, and when catching
+        # up from a known point, where nothing should be skipped.
+        for _ in range(
+            self._client.max_pages_catch_up
+            if catching_up
+            else self._client.max_pages_new
+        ):
             page = await self._client.get_transactions(self.address, direction, cursor)
             for timestamp, transactions in page.items:
                 newest = max(newest or timestamp, timestamp)
@@ -413,6 +414,8 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
 
     async def _async_update_data(self) -> WalletData:
         """Fetch the wallet."""
+        if self._progress is None:
+            self._client.start_over(self.address)
         try:
             (
                 balances,
@@ -482,6 +485,8 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                     and self._last_purchase.to_json(),
                 }
             )
+
+        self._client.all_handled(self.address)
 
         return WalletData(
             balance=balances[self.network.coin],

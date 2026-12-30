@@ -21,7 +21,7 @@
 
 </div>
 
-Connects **IOTA**, **Sui** and **XRP Ledger** wallets to Home Assistant: show balance, stake and
+Connects **IOTA**, **Sui**, **Solana** and **XRP Ledger** wallets to Home Assistant: show balance, stake and
 transactions, follow the price and the value of the wallet in euro and dollar, add up
 income, and start timers and automations with incoming payments. Fixed amounts can have a
 name, for example 2 SUI = coffee. A payment QR code and ready-made automation blueprints
@@ -50,7 +50,7 @@ connect it when you add the link.
    notice appears: read and confirm it.
 5. Restart Home Assistant.
 6. Settings → Devices & services → Add integration → **Wallet2Home**.
-7. Choose the [network](#iota-sui-or-xrp-ledger) and enter the public wallet address or the
+7. Choose the [network](#networks) and enter the public wallet address or the
    [name](#iota-names-and-sui-names). Never enter a seed phrase or private key.
 
 The Marketplace shows **updates**. Restart Home Assistant after updating. Making a backup
@@ -83,17 +83,17 @@ new name as a separate integration, so a normal update is not possible:
 Income starts at zero again. Check that the entity IDs in your automations and
 dashboards are still right, and import the blueprints again.
 
-### IOTA, Sui or XRP Ledger
+### Networks
 
 You choose the network when adding a wallet. Timers, item list, income, prices and QR codes
 are available for all of them. These are the differences:
 
-| | IOTA | Sui | XRP Ledger |
-|---|---|---|---|
-| Pay with | IOTA | SUI, [USDC](#usdc-and-rlusd) | XRP, [RLUSD](#usdc-and-rlusd) |
-| Address | `0x` and 64 characters | `0x` and 64 characters | starts with `r` |
-| Name instead of address | yes | yes | no |
-| Staked balance | with rewards and timelocked coins | yes | does not exist |
+| | IOTA | Sui | Solana | XRP Ledger |
+|---|---|---|---|---|
+| Pay with | IOTA | SUI, [USDC](#usdc-and-rlusd) | SOL, [USDC](#usdc-and-rlusd) | XRP, [RLUSD](#usdc-and-rlusd) |
+| Address | `0x` and 64 characters | `0x` and 64 characters | 32 to 44 letters and digits | starts with `r` |
+| Name instead of address | yes | yes | no | no |
+| Staked balance | with rewards and timelocked coins | yes | yes | does not exist |
 
 - **IOTA and Sui addresses look the same.** Wallet2Home therefore cannot detect the network
   itself. With the wrong choice, payments are not noticed.
@@ -102,6 +102,23 @@ are available for all of them. These are the differences:
   for the network you chose. Coins sent to an address of another network may be lost.
 - Each wallet is polled separately. If one network cannot be reached, the wallets on the
   others keep working.
+
+### Good to know about Solana
+
+- **Take the address your wallet app shows under "Receive".** Addresses of token accounts and
+  programs, including shared wallets (multisig), are not accepted.
+- **Set a minimum amount** if payments that are not on the item list start a timer. Tiny
+  amounts with advertising are often sent to Solana addresses too.
+- The first payment in SOL to an empty address currently has to be at least about 0.0004 SOL,
+  otherwise the network rejects it.
+- A payment counts once it is final. This usually takes less than half a minute, plus the
+  polling interval.
+- **The public server allows only a few requests.** Wallet2Home therefore reads no more than 8
+  transactions in 10 seconds. Single payments are not affected. After adding a wallet and
+  after a restart, it can take up to a minute until the values appear, though, and very many payments at once or a long outage take longer. Up to 200 missed transactions per wallet are caught up on. If you
+  need more, enter a provider of your own under "Node URL".
+- The staked balance already includes the rewards, because the network adds them itself. It
+  is updated every 10 minutes.
 
 ### Good to know about the XRP Ledger
 
@@ -140,7 +157,7 @@ You can add several wallets on different networks. Each has its own settings and
 include the explorer link. The "Visit" link on the device page opens all transactions of the
 wallet.
 
-The table shows an IOTA wallet. Others show SUI or XRP instead of IOTA everywhere, for
+The table shows an IOTA wallet. Others show SUI, SOL or XRP instead of IOTA everywhere, for
 example "SUI price in euro".
 
 | Entity | Value | Attributes |
@@ -156,7 +173,7 @@ example "SUI price in euro".
 | Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, sender, time, ID, explorer link |
 | Purchase | event, one per payment: name from the [item list](#item-list) or "Unknown amount" | as for "Payment", plus the kind |
 | Last purchase | the same name as text | amount, currency, time |
-| Balance in USDC, income in USDC | Sui wallets only, in RLUSD on the XRP Ledger | – |
+| Balance in USDC, income in USDC | Sui and Solana only, in RLUSD on the XRP Ledger | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
 | Payment QR code | picture with the wallet address | address, network, name on the QR code |
 | QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, amount, coin |
@@ -174,7 +191,7 @@ example "SUI price in euro".
 (The screenshots are in German. Home Assistant shows the texts in English if that is your
 language.)
 
-Amounts in IOTA, SUI and XRP are shown with 4 decimal places. They are always stored and
+Amounts in IOTA, SUI, SOL and XRP are shown with 4 decimal places. They are always stored and
 calculated exactly. You can choose more or fewer decimal places in the settings of each
 entity.
 
@@ -309,19 +326,21 @@ https://github.com/tccflash/wallet2home/blob/main/blueprints/automation/wallet2h
 
 ### USDC and RLUSD
 
-Sui wallets also recognize payments in USDC, and XRP Ledger wallets payments in RLUSD. The
-address and the QR code stay the same.
+Sui and Solana wallets also recognize payments in USDC, and XRP Ledger wallets payments in
+RLUSD. The address and the QR code stay the same.
 
-- Only the real USDC issued by Circle on Sui and the real RLUSD issued by Ripple on the XRP
-  Ledger count. Bridged tokens and tokens of the same name are ignored.
+- Only the real USDC issued by Circle on Sui and Solana and the real RLUSD issued by Ripple on
+  the XRP Ledger count. Bridged tokens and tokens of the same name are ignored.
+- **The sender has to choose the same network.** USDC exists on many networks. Sent on the
+  wrong one, it does not arrive in this wallet.
 - **RLUSD has to be enabled once in the receiving wallet** ("trust line"), otherwise no
   payment can arrive. This is done in the wallet app.
 - Both have their own sensors for balance and income. They are included in the income and
   values in euro and dollar.
 - Amounts in USDC or RLUSD that are not on the list only start a timer if "Trigger timers by"
-  is set to euro or dollar. A price in SUI or XRP says nothing about them.
+  is set to euro or dollar. A price in SUI, SOL or XRP says nothing about them.
 - "Last incoming transaction" also shows USDC and RLUSD, and the unit changes with it. "Last
-  outgoing transaction" shows SUI or XRP only.
+  outgoing transaction" shows SUI, SOL or XRP only.
 - There is no such coin for IOTA wallets.
 
 ## Settings
@@ -331,7 +350,7 @@ Devices & services → Wallet2Home → **Configure**
 | Setting | Default | Meaning |
 |---|---|---|
 | Payments that are not on the list | see [item list](#item-list) | start a timer or nothing |
-| Trigger timers by | IOTA, SUI or XRP | coin of the wallet, euro or US dollar |
+| Trigger timers by | IOTA, SUI, SOL or XRP | coin of the wallet, euro or US dollar |
 | Amount in this currency | 1 | number, decimals allowed |
 | Running time for this amount | 1 | number, decimals allowed |
 | Unit of the running time | Seconds | milliseconds, seconds or minutes |
@@ -343,6 +362,7 @@ Devices & services → Wallet2Home → **Configure**
 | Duration of "Incoming transaction" | 300 s | how long the sensor stays on |
 | Node URL for IOTA | `https://api.mainnet.iota.cafe` | JSON-RPC address of the node |
 | Node URL for Sui | `https://graphql.mainnet.sui.io/graphql` | address of the GraphQL service |
+| Node URL for Solana | `https://api.mainnet.solana.com` | JSON-RPC address of the server |
 | Node URL for the XRP Ledger | `https://xrplcluster.com` | JSON-RPC address of the server |
 
 ### Timers
@@ -515,12 +535,15 @@ mode: single
 
 ## What counts as a payment
 
-- Only [coins of the network](#iota-sui-or-xrp-ledger) sent by another address. Your own
+- Only [coins of the network](#networks) sent by another address. Your own
   unstaking, other tokens and fee refunds do not count.
+- On Solana, nothing your wallet signed itself counts, for example a swap. Wrapped SOL is not
+  recognized, nor is USDC sent to an account other than the usual USDC account of your wallet.
+  Wallet apps send to the usual one.
 - On the XRP Ledger, only direct payments count, not cashed checks, released escrows or
   trades on the built-in exchange.
 - Staking counts as outgoing and is marked in the "Staking" attribute.
-- For Sui, only direct staking counts. Liquid staking tokens are not shown.
+- For Sui and Solana, only direct staking counts. Liquid staking tokens are not shown.
 - Timelocked IOTA that is not staked is not shown.
 - The official IOTA node only knows about the last 100 days. Older transactions are
   "unknown" after the setup, and so is a direction without a payment among its last 100
@@ -544,8 +567,8 @@ The website in `docs/` is built from the texts in `website/`. After a change:
 
 ## License
 
-Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA, Sui or
-Ripple.
+Wallet2Home is an independent project and not affiliated with Home Assistant, IOTA, Sui,
+Solana, Circle or Ripple.
 The names and trademarks mentioned belong to their respective owners.
 
 The code is released under the [MIT License](LICENSE).

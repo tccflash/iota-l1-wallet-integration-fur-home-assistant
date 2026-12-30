@@ -9,6 +9,12 @@ from typing import Any, Final
 from .client import Coin, WalletClient, normalize_address
 from .const import CONF_NETWORK
 from .iota import IOTA_COIN, IotaClient
+from .solana import (
+    SOL_COIN,
+    USDC_COIN as SOLANA_USDC_COIN,
+    SolanaClient,
+    normalize_address as normalize_solana_address,
+)
 from .sui import SUI_COIN, USDC_COIN, SuiClient
 from .xrp import (
     RLUSD_COIN,
@@ -86,9 +92,26 @@ XRP: Final = Network(
     has_names=False,
     has_staking=False,
 )
-NETWORKS: Final = {network.key: network for network in (IOTA, SUI, XRP)}
+SOLANA: Final = Network(
+    key="sol",
+    name="Solana",
+    native=SOL_COIN,
+    token=SOLANA_USDC_COIN,
+    node_url="https://api.mainnet.solana.com",
+    tx_url="https://explorer.solana.com/tx/{digest}",
+    address_url="https://explorer.solana.com/address/{address}",
+    client=SolanaClient,
+    normalize_address=normalize_solana_address,
+    has_names=False,
+)
+NETWORKS: Final = {network.key: network for network in (IOTA, SUI, XRP, SOLANA)}
+# USDC exists on several networks at the same price.
 PRICE_IDS: Final = tuple(
-    coin.price_id for network in NETWORKS.values() for coin in network.coins.values()
+    dict.fromkeys(
+        coin.price_id
+        for network in NETWORKS.values()
+        for coin in network.coins.values()
+    )
 )
 
 

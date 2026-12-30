@@ -1,4 +1,4 @@
-"""Fixtures: in-memory IOTA, Sui and XRP Ledger nodes behind Home Assistant's HTTP mock."""
+"""Fixtures: in-memory IOTA, Sui, Solana and XRP Ledger nodes behind Home Assistant's HTTP mock."""
 
 import json
 import re
@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.wallet2home.const import DOMAIN
 from custom_components.wallet2home.networks import NETWORKS
+from custom_components.wallet2home.solana import token_account
 from custom_components.wallet2home.price import PRICE_URL
 
 ME = "0x" + "a1" * 32
@@ -344,6 +345,189 @@ class FakeXrp:
         return {"transactions": self.transactions[start:end], **more}
 
 
+SOL_ME = "2GV4znj34w9fLLHrn9sjsnN9qq4WNRgki8wWAdqS5T6i"
+SOL_OTHER = "iFE1R1cib6rVBSw49eS9qLmo1uK8Weg7i8JtjxK6Cgd"
+SOL_USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+
+
+def sol_tx(
+    digest,
+    signer,
+    sol=None,
+    usdc=None,
+    *,
+    when=1_700_000_000,
+    fee=5000,
+    payer=None,
+    err=None,
+    mint=SOL_USDC,
+    programs=(),
+):
+    """Build a transaction as a Solana node returns it.
+
+    `sol` and `usdc` are the changes by address, network fee aside. As on the real
+    network, someone who only receives USDC is not among the accounts.
+    """
+    payer = payer or signer
+    changes = {payer: 0, signer: 0, **(sol or {})}
+    changes[payer] -= fee
+
+    def balances(after):
+        return [
+            {
+                "accountIndex": 9,
+                "mint": mint,
+                "owner": owner,
+                "uiTokenAmount": {"amount": str(10**9 + (change if after else 0))},
+            }
+            for owner, change in (usdc or {}).items()
+        ]
+
+    return {
+        "digest": digest,
+        "when": when,
+        "addresses": set(changes),
+        "owners": {*(usdc or {})},
+        "raw": {
+            "meta": {
+                "err": err,
+                "fee": fee,
+                "preBalances": [10**12 for _ in changes],
+                "postBalances": [10**12 + change for change in changes.values()],
+                "preTokenBalances": balances(after=False),
+                "postTokenBalances": balances(after=True),
+            },
+            "transaction": {
+                "message": {
+                    "accountKeys": [
+                        {"pubkey": key, "signer": key in (signer, payer)}
+                        for key in changes
+                    ],
+                    "instructions": [{"programId": program} for program in programs],
+                }
+            },
+        },
+    }
+
+
+class FakeSolana:
+    """Answers the methods the integration uses."""
+
+    def __init__(self):
+        self.balance = 3_000_000_000
+        self.usdc = []  # one amount per account
+        self.stakes = []
+        self.transactions = []  # newest first
+        self.failing = set()
+        self.unlimited = 0  # searches that would take long
+        self.limited = 0  # answer this many requests for transactions with 429
+        self.calls = []
+
+    async def handle(self, method, url, data):
+        from pytest_homeassistant_custom_component.test_util.aiohttp import (
+            AiohttpClientMockResponse,
+        )
+
+        request = data if isinstance(data, dict) else json.loads(data)
+        name, params = request["method"], request["params"]
+        self.calls.append(name)
+        if name == "getTransaction" and self.limited:
+            self.limited -= 1
+            return AiohttpClientMockResponse(method, url, status=429, json={})
+        if name in self.failing:
+            body = {"error": {"code": -32005, "message": "Node is behind"}}
+        else:
+            body = {"result": getattr(self, name)(*params)}
+        return AiohttpClientMockResponse(method, url, json=body)
+
+    def getBalance(self, address, options):
+        assert (address, options) == (SOL_ME, {"commitment": "finalized"})
+        return {"value": self.balance}
+
+    def getTokenAccountsByOwner(self, address, mint, options):
+        assert (address, mint) == (SOL_ME, {"mint": SOL_USDC})
+        return {
+            "value": [
+                {
+                    "account": {
+                        "data": {
+                            "parsed": {"info": {"tokenAmount": {"amount": amount}}}
+                        }
+                    }
+                }
+                for amount in self.usdc
+            ]
+        }
+
+    def getEpochInfo(self, options):
+        return {"epoch": 100}
+
+    def getProgramAccounts(self, program, options):
+        assert options["filters"][1] == {"memcmp": {"offset": 44, "bytes": SOL_ME}}
+        return [
+            {
+                "account": {
+                    "lamports": lamports,
+                    "data": {
+                        "parsed": {
+                            "info": {
+                                "stake": epochs
+                                and {
+                                    "delegation": {
+                                        "activationEpoch": str(epochs[0]),
+                                        "deactivationEpoch": str(epochs[1]),
+                                    }
+                                }
+                            }
+                        }
+                    },
+                }
+            }
+            for lamports, epochs in self.stakes
+        ]
+
+    # A slot takes a second here.
+    def getSlot(self, options):
+        return int(dt_util.utcnow().timestamp())
+
+    def getBlocksWithLimit(self, slot, limit, options):
+        return [slot + 1]
+
+    def getBlock(self, slot, options):
+        assert options["transactionDetails"] == "signatures"
+        return {"signatures": [f"OLD{slot}", "OTHER"]}
+
+    def getSignaturesForAddress(self, account, options):
+        assert options["commitment"] == "finalized"
+        found = [
+            {
+                "signature": t["digest"],
+                "slot": t["when"],
+                "blockTime": t["when"],
+                "err": t["raw"]["meta"]["err"],
+            }
+            for t in self.transactions
+            if (
+                account in t["addresses"]
+                if account == SOL_ME
+                else account == token_account(SOL_ME) and SOL_ME in t["owners"]
+            )
+        ]
+        if until := options.get("until"):
+            # Of any account, as on the real network.
+            found = [f for f in found if f["slot"] > int(until.removeprefix("OLD"))]
+        else:
+            self.unlimited += 1
+        start = 0
+        if "before" in options:
+            start = 1 + [f["signature"] for f in found].index(options["before"])
+        return found[start : start + options["limit"]]
+
+    def getTransaction(self, digest, options):
+        assert options["maxSupportedTransactionVersion"] == 1
+        return next(t["raw"] for t in self.transactions if t["digest"] == digest)
+
+
 class FakePrice:
     """Answers price requests."""
 
@@ -383,6 +567,11 @@ class FakePrice:
             "ripple": {
                 "eur": 2,
                 "usd": 2.2,
+                "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
+            },
+            "solana": {
+                "eur": 100,
+                "usd": 110,
                 "last_updated_at": int(dt_util.utcnow().timestamp()) - self.age,
             },
             "ripple-usd": {
@@ -465,6 +654,35 @@ async def xrp_entry(hass):
         title="XRP wallet",
         unique_id=f"xrp_{XRP_ME}",
         data={"network": "xrp", "address": XRP_ME},
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+def solana(aioclient_mock, monkeypatch):
+    """Fake Solana node at the default URL, without waiting for its limits."""
+    # Other tests may have used another clock.
+    monkeypatch.setattr("custom_components.wallet2home.solana._calls", {})
+    monkeypatch.setattr("custom_components.wallet2home.solana._transactions", {})
+    monkeypatch.setattr("custom_components.wallet2home.solana._handled", {})
+    monkeypatch.setattr("custom_components.wallet2home.solana._old_transactions", {})
+    monkeypatch.setattr("custom_components.wallet2home.solana.CALLS_PERIOD", 0)
+    monkeypatch.setattr("custom_components.wallet2home.solana._PAGE_LIFETIME", 0)
+    fake = FakeSolana()
+    aioclient_mock.post(NETWORKS["sol"].node_url, side_effect=fake.handle)
+    return fake
+
+
+@pytest.fixture
+async def sol_entry(hass):
+    """Solana wallet entry, not yet set up."""
+    await hass.config.async_set_time_zone("UTC")
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Solana wallet",
+        unique_id=f"sol_{SOL_ME}",
+        data={"network": "sol", "address": SOL_ME},
     )
     entry.add_to_hass(hass)
     return entry

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Add wallet",
-        "description": "Choose the network your wallet is on. IOTA and Sui addresses look the same, addresses of the XRP Ledger start with r. Only public data is read. Never enter your seed phrase or a private key.",
+        "description": "Choose the network your wallet is on. IOTA and Sui addresses look the same, addresses of the XRP Ledger start with r, addresses on Solana are 32 to 44 letters and digits. Only public data is read. Never enter your seed phrase or a private key.",
         "data": {
           "network": "Network",
           "address": "Wallet address or wallet name",
@@ -11,7 +11,7 @@
         },
         "data_description": {
           "network": "Cannot be changed later. Payments on another network are not recognized.",
-          "address": "For IOTA and Sui the L1 address (0x followed by 64 characters) or a name, for example name.iota, name.sui or @name. For the XRP Ledger the address of your own wallet (starts with r), not the deposit address of an exchange.",
+          "address": "For IOTA and Sui the L1 address (0x followed by 64 characters) or a name, for example name.iota, name.sui or @name. For the XRP Ledger (starts with r) and Solana the address of your own wallet, not the deposit address of an exchange.",
           "name": "Optional, for example \"Savings\"."
         }
       },
@@ -30,6 +30,8 @@
       "evm_address": "This is an EVM address, for example of IOTA EVM (L2). The L1 address with 64 characters after 0x is needed.",
       "cannot_connect": "The node of the network cannot be reached or did not answer as expected.",
       "invalid_xrp_address": "This is not a valid address of the XRP Ledger. It starts with r. Please copy it completely, upper and lower case matter.",
+      "invalid_sol_address": "This is not a valid Solana address. It has 32 to 44 letters and digits. Please copy it completely, upper and lower case matter. Names like name.sol do not work.",
+      "no_sol_wallet": "This is not the address of a wallet. Either it has a typo, or it belongs to a token account or a program. Please copy the address your wallet app shows under \"Receive\".",
       "x_address": "This is an X-address, which can include a destination tag. The normal address of your own wallet is needed, it starts with r."
     },
     "abort": {
@@ -62,7 +64,7 @@
           "timer_mode": "Adding always uses the first timer. Otherwise each payment starts the next free timer; if all ten are running, the one that ends first is extended.",
           "scan_interval": "How often the wallet is read.",
           "incoming_hold": "How long the sensor stays on after a payment arrives.",
-          "node_url": "For IOTA the JSON-RPC address of an L1 node, for Sui the address of a GraphQL service, for the XRP Ledger the JSON-RPC address of a server.",
+          "node_url": "For IOTA the JSON-RPC address of an L1 node, for Sui the address of a GraphQL service, for the XRP Ledger and Solana the JSON-RPC address of a server.",
           "qr_name": "Optional, for example \"Carport charger\", at most 60 characters. Shown in plain text above the QR code. The network is always shown below."
         },
         "sections": {
@@ -143,7 +145,7 @@
         "item_name_too_long": "The name can have at most 60 characters.",
         "description_too_long": "The description can have at most 100 characters.",
         "invalid_description": "Please use only letters, digits and common characters, no emojis.",
-        "invalid_amount": "Please enter an amount greater than 0. IOTA and SUI can have up to 9 decimals, XRP, USDC and RLUSD up to 6.",
+        "invalid_amount": "Please enter an amount greater than 0. IOTA, SUI and SOL can have up to 9 decimals, XRP, USDC and RLUSD up to 6.",
         "already_listed": "This amount is already on the list.",
         "duration_missing": "A timer needs a running time."
       }
@@ -435,7 +437,8 @@
         "eur": "Euro (€)",
         "usd": "US dollar ($)",
         "sui": "SUI (fixed quantity)",
-        "xrp": "XRP (fixed quantity)"
+        "xrp": "XRP (fixed quantity)",
+        "sol": "SOL (fixed quantity)"
       }
     },
     "time_unit": {
@@ -455,7 +458,8 @@
       "options": {
         "iota": "IOTA",
         "sui": "Sui",
-        "xrp": "XRP Ledger"
+        "xrp": "XRP Ledger",
+        "sol": "Solana"
       }
     },
     "unlisted_payments": {

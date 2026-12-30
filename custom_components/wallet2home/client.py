@@ -16,7 +16,7 @@ from typing import Any
 
 import aiohttp
 
-REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=20)
+REQUEST_TIMEOUT = 20
 PAGE_SIZE = 20
 INCOMPLETE_GRACE = timedelta(hours=1)
 
@@ -29,6 +29,10 @@ _MAX_NAME_LENGTH = 235
 
 class NodeError(Exception):
     """The node could not be reached or returned something unusable."""
+
+
+class RateLimitError(NodeError):
+    """The node wants fewer requests."""
 
 
 class InvalidAddressError(ValueError):
@@ -218,6 +222,11 @@ def build_transaction(
 class WalletClient(ABC):
     """Client for one node of a network."""
 
+    # How far to look back when the wallet is new, and for missed transactions later.
+    max_pages_new = 5
+    max_pages_catch_up = 50
+    timeout = REQUEST_TIMEOUT
+
     def __init__(self, session: aiohttp.ClientSession, url: str) -> None:
         """Initialize the client."""
         self._session = session
@@ -227,15 +236,27 @@ class WalletClient(ABC):
         """Send a request and return the JSON object it is answered with."""
         try:
             async with self._session.post(
-                self._url, json=payload, timeout=REQUEST_TIMEOUT
+                self._url,
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
             ) as response:
                 response.raise_for_status()
                 body = await response.json(content_type=None)
+        except aiohttp.ClientResponseError as err:
+            error = RateLimitError if err.status == 429 else NodeError
+            raise error(f"{what}: {err}") from err
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            raise NodeError(f"{what}: {err or type(err).__name__}") from err
+            raise NodeError(f"{what}: {str(err) or type(err).__name__}") from err
         if not isinstance(body, dict):
             raise NodeError(f"{what}: unexpected response")
         return body
+
+    # For clients that remember something between the updates.
+    def start_over(self, address: str) -> None:  # noqa: B027
+        """Prepare for a wallet that is new, even if it was known before."""
+
+    def all_handled(self, address: str) -> None:  # noqa: B027
+        """Note that everything read up to now was processed and never lost again."""
 
     @abstractmethod
     async def resolve_name(self, name: str) -> str:
