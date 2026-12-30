@@ -104,6 +104,7 @@
           "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
           "data": {
             "name": "Name",
+            "description": "Description",
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
@@ -111,6 +112,7 @@
           },
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
+            "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
           }
@@ -120,6 +122,7 @@
           "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
           "data": {
             "name": "Name",
+            "description": "Description",
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
@@ -127,6 +130,7 @@
           },
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
+            "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies."
           }
@@ -135,6 +139,8 @@
       "error": {
         "invalid_item_name": "Please enter another name.",
         "item_name_too_long": "The name can have at most 60 characters.",
+        "description_too_long": "The description can have at most 100 characters.",
+        "invalid_description": "Please use only letters, digits and common characters, no emojis.",
         "invalid_amount": "Please enter an amount above 0. IOTA and SUI allow up to 9 decimal places, USDC up to 6.",
         "already_listed": "This amount is already on the list.",
         "duration_missing": "A timer needs a running time."
@@ -256,6 +262,29 @@
           },
           "qr_name": {
             "name": "Name on the QR code"
+          }
+        }
+      },
+      "item_qr_code": {
+        "name": "QR code {item}",
+        "state_attributes": {
+          "address": {
+            "name": "Address"
+          },
+          "network": {
+            "name": "Network"
+          },
+          "item": {
+            "name": "Item"
+          },
+          "description": {
+            "name": "Description"
+          },
+          "amount": {
+            "name": "Amount"
+          },
+          "coin": {
+            "name": "Coin"
           }
         }
       }

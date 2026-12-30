@@ -16,7 +16,7 @@ from homeassistant.config_entries import (
     OptionsFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_DESCRIPTION, CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -72,6 +72,7 @@ from .const import (
     EVENT_UNLISTED,
     KIND_FIXED,
     KIND_TIMER,
+    MAX_ITEM_DESCRIPTION_LENGTH,
     MAX_ITEM_NAME_LENGTH,
     MAX_QR_NAME_LENGTH,
     MIN_SCAN_INTERVAL,
@@ -187,6 +188,7 @@ def _item_schema(network: Network) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_NAME): TextSelector(),
+            vol.Optional(CONF_DESCRIPTION): TextSelector(),
             vol.Required(CONF_AMOUNT): NumberSelector(
                 NumberSelectorConfig(
                     min=0, max=1_000_000_000, step="any", mode=NumberSelectorMode.BOX
@@ -326,16 +328,15 @@ class ItemFlow(ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Add an item."""
-        return self._show_or_save("user", user_input)
+        return await self._show_or_save("user", user_input)
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Change an item."""
-        return self._show_or_save("reconfigure", user_input)
+        return await self._show_or_save("reconfigure", user_input)
 
-    @callback
-    def _show_or_save(
+    async def _show_or_save(
         self, step_id: str, user_input: dict[str, Any] | None
     ) -> SubentryFlowResult:
         entry = self._get_entry()
@@ -346,6 +347,7 @@ class ItemFlow(ConfigSubentryFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             name = " ".join(user_input[CONF_NAME].split())
+            description = " ".join(user_input.get(CONF_DESCRIPTION, "").split())
             amount = exact(user_input[CONF_AMOUNT])
             coin = network.coins[user_input[CONF_COIN]]
             unique_id = f"{coin.symbol}_{amount.normalize():f}"
@@ -354,6 +356,10 @@ class ItemFlow(ConfigSubentryFlow):
                 errors[CONF_NAME] = "invalid_item_name"
             elif len(name) > MAX_ITEM_NAME_LENGTH:
                 errors[CONF_NAME] = "item_name_too_long"
+            elif len(description) > MAX_ITEM_DESCRIPTION_LENGTH:
+                errors[CONF_DESCRIPTION] = "description_too_long"
+            elif not await self.hass.async_add_executor_job(can_draw, description):
+                errors[CONF_DESCRIPTION] = "invalid_description"
             elif amount <= 0 or amount != round(amount, coin.decimals):
                 errors[CONF_AMOUNT] = "invalid_amount"
             elif any(
@@ -364,7 +370,7 @@ class ItemFlow(ConfigSubentryFlow):
             elif user_input[CONF_KIND] == KIND_TIMER and not timedelta(**duration):
                 errors[CONF_DURATION] = "duration_missing"
             else:
-                data = {**user_input, CONF_NAME: name}
+                data = {**user_input, CONF_NAME: name, CONF_DESCRIPTION: description}
                 title = f"{name}: {amount.normalize():f} {coin.symbol}"
                 # The wallet is loaded again by its update listener.
                 if current is None:

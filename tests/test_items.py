@@ -1,17 +1,23 @@
 """List of items, purchases and payments in USDC."""
 
 from datetime import timedelta
+from io import BytesIO
 
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from PIL import Image, ImageChops
 import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events
+import zxingcpp
 
 from custom_components.wallet2home.coordinator import wallet_store
+from custom_components.wallet2home.qr import draw
 
 from .conftest import ME, OTHER, SUI, USDC
+from .test_image import fetch
 from .test_init import poll, setup
 from .test_sui import pay_sui
 from .test_timers import options, pay, running, timer
@@ -351,3 +357,73 @@ async def test_update_from_0_7(hass, sui, sui_entry, freezer):
     pay_usdc(sui, "AFTER", 4)
     await poll(hass, freezer)
     assert state(hass, "income_today_in_usdc") == 4
+
+
+async def test_every_item_has_a_qr_code(hass, sui, sui_entry, hass_client):
+    hass.config.language = "de"
+    await setup(hass, sui_entry)
+    coffee = item("Kaffee ☕", 0.5, "USDC") | {"description": " Mit  Milch "}
+    await fill(hass, sui_entry, coffee, item("Wallbox", 1, "SUI", 15))
+    registry = er.async_get(hass)
+
+    def codes():
+        return {
+            e.original_name: e.entity_id
+            for e in er.async_entries_for_config_entry(registry, sui_entry.entry_id)
+            if e.translation_key == "item_qr_code"
+        }
+
+    assert list(codes()) == ["QR-Code Kaffee ☕", "QR-Code Wallbox"]
+    code = codes()["QR-Code Kaffee ☕"]
+    attributes = hass.states.get(code).attributes
+    assert attributes["description"] == "Mit Milch"
+    assert (attributes["amount"], attributes["coin"]) == (0.5, "USDC")
+    assert attributes["network"] == "Sui"
+    pictures = [await fetch(hass_client, entity_id) for entity_id in codes().values()]
+    assert pictures[0] != pictures[1]
+    for png in pictures:
+        picture = Image.open(BytesIO(png)).convert("L")
+        assert [c.text for c in zxingcpp.read_barcodes(picture)] == [ME]
+
+    # The entity stays when the item changes, but the picture does not.
+    first, second = sui_entry.subentries
+    before = hass.states.get(code).state
+    await submit(hass, sui_entry, item("Tee", 1.5, "USDC"), first)
+    assert codes()["QR-Code Tee"] == code
+    assert hass.states.get(code).state != before
+    assert hass.states.get(code).attributes["description"] is None
+    assert await fetch(hass_client, code) != pictures[0]
+    # Two prices for the same name can be told apart.
+    await fill(hass, sui_entry, item("Tee", 2, "SUI"))
+    assert set(codes()) == {
+        "QR-Code Tee (1,5 USDC)",
+        "QR-Code Tee (2 SUI)",
+        "QR-Code Wallbox",
+    }
+    hass.config_entries.async_remove_subentry(sui_entry, second)
+    await hass.async_block_till_done()
+    assert "QR-Code Wallbox" not in codes()
+    assert len(codes()) == 2
+    assert hass.states.get("image.sui_wallet_qr_code_zum_bezahlen")
+
+
+@pytest.mark.parametrize(
+    ("description", "error"),
+    [("x" * 101, "description_too_long"), ("Mit 🥛", "invalid_description")],
+)
+async def test_description_must_fit(hass, node, entry, description, error):
+    await setup(hass, entry)
+    result = await submit(hass, entry, item("Kaffee", 1) | {"description": description})
+    assert result["errors"] == {"description": error}
+
+
+@pytest.mark.parametrize("description", ["", "Kurz", "W" * 100, "lang " * 20])
+def test_captions_do_not_touch_the_code(description):
+    png = draw(
+        ME, "W" * 60, "Netzwerk: Sui", description=description.strip(), price="9" * 25
+    )
+    picture = Image.open(BytesIO(png)).convert("L")
+    inner = ImageChops.invert(picture).getbbox()
+    assert min(inner[0], inner[1]) >= 20
+    assert picture.width - inner[2] >= 20 <= picture.height - inner[3]
+    assert [c.text for c in zxingcpp.read_barcodes(picture)] == [ME]

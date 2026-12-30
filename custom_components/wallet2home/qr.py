@@ -12,6 +12,8 @@ _FONT = Path(__file__).parent / "fonts" / "archivo.ttf"
 _SCALE = 20  # pixels per module
 _BORDER = 4 * _SCALE  # the empty margin scanners need
 _NAME_SIZES = range(84, 39, -4)
+_DESCRIPTION_SIZES = range(52, 39, -4)
+_PRICE_SIZES = range(84, 39, -4)
 _NETWORK_SIZE = 56
 
 
@@ -21,11 +23,17 @@ def _font(size: int) -> ImageFont.FreeTypeFont:
 
 def can_draw(text: str) -> bool:
     """Return whether the font has all characters, which excludes emojis."""
+    return drawable(text) == text
+
+
+def drawable(text: str) -> str:
+    """Return the text without the characters the font does not have."""
     font = _font(40)
     missing = bytes(font.getmask("\U0010ffff"))
-    return all(
-        char == " " or (char.isprintable() and bytes(font.getmask(char)) != missing)
+    return "".join(
+        char
         for char in text
+        if char == " " or (char.isprintable() and bytes(font.getmask(char)) != missing)
     )
 
 
@@ -42,9 +50,11 @@ def _wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str] | No
     return lines
 
 
-def _fit(text: str, width: int) -> tuple[list[str], ImageFont.FreeTypeFont]:
+def _fit(
+    text: str, width: int, sizes: range
+) -> tuple[list[str], ImageFont.FreeTypeFont]:
     """Choose the largest size at which the text needs at most two lines."""
-    for size in _NAME_SIZES:
+    for size in sizes:
         font = _font(size)
         lines = _wrap(text, font, width)
         if lines is not None and len(lines) <= 2:
@@ -58,25 +68,37 @@ def _fit(text: str, width: int) -> tuple[list[str], ImageFont.FreeTypeFont]:
     return [line.strip() for line in lines], font
 
 
-def draw(content: str, name: str, network: str) -> bytes:
-    """Return a PNG: the name if there is one, the QR code and the network."""
+def draw(
+    content: str, name: str, network: str, *, description: str = "", price: str = ""
+) -> bytes:
+    """Return a PNG: name and description, the QR code, price and network."""
     png = BytesIO()
     segno.make(content, error="m", micro=False).save(
         png, kind="png", scale=_SCALE, border=_BORDER // _SCALE
     )
     code = Image.open(png).convert("L")
-    center = code.width // 2
-    lines, name_font = _fit(name, code.width - _BORDER) if name else ([], _font(40))
-    line_height = round(name_font.size * 1.15)
-    # The code brings its own margin, so the captions never get too close to it.
-    top = _BORDER // 2 + len(lines) * line_height if lines else 0
+    width = code.width - _BORDER
 
-    picture = Image.new("L", (code.width, top + code.height + _NETWORK_SIZE), 255)
+    def rows(text: str, sizes: range) -> list[tuple[str, ImageFont.FreeTypeFont, int]]:
+        if not text:
+            return []
+        lines, font = _fit(text, width, sizes)
+        return [(line, font, round(font.size * 1.15)) for line in lines]
+
+    above = rows(name, _NAME_SIZES) + rows(description, _DESCRIPTION_SIZES)
+    below = rows(price, _PRICE_SIZES)
+    # The code brings its own margin, so the captions never get too close to it.
+    top = _BORDER // 2 + sum(height for *_, height in above) if above else 0
+    bottom = sum(height for *_, height in below) + _NETWORK_SIZE
+
+    picture = Image.new("L", (code.width, top + code.height + bottom), 255)
     picture.paste(code, (0, top))
     pen = ImageDraw.Draw(picture)
-    for index, line in enumerate(lines):
-        y = _BORDER // 2 + index * line_height
-        pen.text((center, y), line, fill=0, font=name_font, anchor="ma")
+    center = code.width // 2
+    for y, lines in ((_BORDER // 2, above), (top + code.height - _BORDER // 2, below)):
+        for line, font, height in lines:
+            pen.text((center, y), line, fill=0, font=font, anchor="ma")
+            y += height
     pen.text(
         (center, picture.height - _BORDER // 2),
         network,

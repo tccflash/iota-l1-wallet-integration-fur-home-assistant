@@ -141,6 +141,7 @@ Bei einer Sui-Wallet steht überall SUI statt IOTA, zum Beispiel „SUI-Preis in
 | Guthaben in USDC, Einnahmen in USDC | nur bei Sui-Wallets | – |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
 | QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse, Netzwerk, Name auf dem QR-Code |
+| QR-Code je Artikel, z. B. „QR-Code Kaffee“ | Bild mit Name, Beschreibung, Preis und Netzwerk | Adresse, Netzwerk, Artikel, Beschreibung, Betrag, Coin |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 
@@ -191,7 +192,8 @@ drucken. Den weißen Rand nicht abschneiden, sonst lässt sich der Code schlecht
 Gut zu wissen:
 
 - Den Betrag gibt der Zahlende in seiner Wallet ein. Einen gemeinsamen Standard für
-  QR-Codes mit Betrag gibt es bisher nicht. Den Preis am besten daneben schreiben.
+  QR-Codes mit Betrag gibt es bisher nicht. Bei [Artikeln](#qr-code-für-jeden-artikel)
+  steht der Preis deshalb im Klartext dabei.
 - Den ausgedruckten Code vor dem Aushängen einmal mit der eigenen Wallet scannen, die
   Adresse vergleichen und einen kleinen Betrag senden. Nicht jede Wallet kann QR-Codes
   scannen.
@@ -224,6 +226,29 @@ Dort lassen sich Artikel auch ändern und löschen. Ein Neustart ist nicht nöti
 - **„Kauf“** ist ein Ereignis für Automationen. Es löst bei jeder Zahlung aus, auch wenn
   zweimal hintereinander dasselbe gekauft wird. **„Letzter Kauf“** zeigt den Namen im
   Dashboard.
+
+### QR-Code für jeden Artikel
+
+Jeder Artikel bekommt automatisch ein eigenes Bild, zum Beispiel **QR-Code Kaffee**. Über
+dem Code stehen Name und Beschreibung, darunter Preis und Netzwerk:
+
+<p align="center">
+  <img src="docs/qr-artikel-1.png" alt="QR-Code Kaffee: Großer Becher, mit Milch, Preis 1 SUI, Netzwerk Sui" width="220">
+  &nbsp;
+  <img src="docs/qr-artikel-2.png" alt="QR-Code Wallbox Carport: 15 Minuten laden, Preis 0,5 USDC, Netzwerk Sui" width="220">
+</p>
+
+(Beispielbilder: Statt einer Wallet-Adresse führen sie zur Webseite.)
+
+- Die **Beschreibung** ist freiwillig und wird beim Artikel eingetragen. Höchstens 100
+  Zeichen, ohne Emojis. Emojis im Namen werden auf dem Bild weggelassen.
+- **Der Zahlende gibt den Betrag selbst ein**, und zwar genau wie angegeben. Der Code
+  enthält nur die Adresse, damit ihn jede Wallet lesen kann. Alle Codes einer Wallet führen
+  deshalb zur selben Adresse, den Artikel erkennt Wallet2Home am Betrag.
+- Ändert sich der Artikel, ändert sich auch das Bild. Ausgedruckte Codes dann neu drucken.
+- Wird der Artikel gelöscht, verschwindet auch sein Bild.
+
+Dashboard und Ausdruck funktionieren wie beim [QR-Code der Wallet](#qr-code-zum-bezahlen).
 
 ### Zahlungen, die nicht auf der Liste stehen
 

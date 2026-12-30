@@ -99,6 +99,9 @@
     "image": {
       "qr_code": {
         "default": "mdi:qrcode"
+      },
+      "item_qr_code": {
+        "default": "mdi:qrcode"
       }
     }
   }

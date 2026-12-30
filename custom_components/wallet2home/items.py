@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_DESCRIPTION, CONF_NAME
 
 from .const import (
     CONF_AMOUNT,
@@ -29,6 +29,7 @@ class Item:
     """An item of the list."""
 
     name: str
+    description: str  # only shown on the QR code
     amount: Decimal
     coin: str
     duration: timedelta | None  # None if it starts no timer
@@ -38,6 +39,7 @@ class Item:
         """Read a subentry."""
         return cls(
             name=data[CONF_NAME],
+            description=data.get(CONF_DESCRIPTION, ""),
             amount=exact(data[CONF_AMOUNT]),
             coin=data[CONF_COIN],
             duration=timedelta(**data[CONF_DURATION])

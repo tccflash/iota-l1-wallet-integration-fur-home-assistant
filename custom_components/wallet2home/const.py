@@ -41,6 +41,7 @@ CONF_DURATION: Final = "duration"
 KIND_FIXED: Final = "fixed"
 KIND_TIMER: Final = "timer"
 MAX_ITEM_NAME_LENGTH: Final = 60
+MAX_ITEM_DESCRIPTION_LENGTH: Final = 100
 
 UNIT_MILLISECONDS: Final = "ms"
 UNIT_SECONDS: Final = "s"

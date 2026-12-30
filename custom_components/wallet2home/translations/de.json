@@ -104,6 +104,7 @@
           "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
           "data": {
             "name": "Name",
+            "description": "Beschreibung",
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
@@ -111,6 +112,7 @@
           },
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
+            "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
           }
@@ -120,6 +122,7 @@
           "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
           "data": {
             "name": "Name",
+            "description": "Beschreibung",
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
@@ -127,6 +130,7 @@
           },
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
+            "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet."
           }
@@ -135,6 +139,8 @@
       "error": {
         "invalid_item_name": "Bitte einen anderen Namen eingeben.",
         "item_name_too_long": "Der Name darf höchstens 60 Zeichen lang sein.",
+        "description_too_long": "Die Beschreibung darf höchstens 100 Zeichen lang sein.",
+        "invalid_description": "Bitte nur Buchstaben, Ziffern und übliche Zeichen verwenden, keine Emojis.",
         "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA und SUI bis zu 9 Nachkommastellen, bei USDC bis zu 6.",
         "already_listed": "Dieser Betrag steht schon auf der Liste.",
         "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht."
@@ -256,6 +262,29 @@
           },
           "qr_name": {
             "name": "Name auf dem QR-Code"
+          }
+        }
+      },
+      "item_qr_code": {
+        "name": "QR-Code {item}",
+        "state_attributes": {
+          "address": {
+            "name": "Adresse"
+          },
+          "network": {
+            "name": "Netzwerk"
+          },
+          "item": {
+            "name": "Artikel"
+          },
+          "description": {
+            "name": "Beschreibung"
+          },
+          "amount": {
+            "name": "Betrag"
+          },
+          "coin": {
+            "name": "Coin"
           }
         }
       }

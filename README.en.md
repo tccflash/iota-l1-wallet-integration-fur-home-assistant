@@ -134,6 +134,7 @@ A Sui wallet shows SUI instead of IOTA everywhere, for example "SUI price in eur
 | Balance in USDC, income in USDC | Sui wallets only | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
 | Payment QR code | picture with the wallet address | address, network, name on the QR code |
+| QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, amount, coin |
 | Timer 1 to Timer 10 | running / not running | end, total duration in seconds, IOTA paid |
 | Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
 
@@ -186,7 +187,8 @@ show_state: false
 Good to know:
 
 - The payer enters the amount in their own wallet. There is no common standard for QR codes
-  with an amount yet. It is best to write the price next to the code.
+  with an amount yet.
+  For [items](#qr-code-for-every-item), the price is therefore written next to the code.
 - Before putting up a printed code, scan it with your own wallet, compare the address and
   send a small amount. Not every wallet can scan QR codes.
 - Sending the wrong coin to the address does not start a timer. So do not cut the network
@@ -217,6 +219,29 @@ You can also change and delete items there. No restart is needed.
   "Payment while a timer is running" applies. The minimum amount does not apply to items.
 - **"Purchase"** is an event for automations. It fires for every payment, even if the same
   item is bought twice in a row. **"Last purchase"** shows the name on the dashboard.
+
+### QR code for every item
+
+Every item automatically gets its own picture, for example **QR code Coffee**. Name and
+description are above the code, price and network below:
+
+<p align="center">
+  <img src="docs/en/qr-artikel-1.png" alt="QR code Coffee: large cup, with milk, price 1 SUI, network Sui" width="220">
+  &nbsp;
+  <img src="docs/en/qr-artikel-2.png" alt="QR code Carport charger: 15 minutes of charging, price 0.5 USDC, network Sui" width="220">
+</p>
+
+(Example pictures: they lead to the website instead of a wallet address.)
+
+- The **description** is optional and is entered with the item. At most 100 characters, no
+  emojis. Emojis in the name are left out of the picture.
+- **The payer enters the amount**, exactly as shown. The code holds only the address, so
+  that every wallet can read it. All codes of a wallet therefore lead to the same address,
+  and Wallet2Home recognizes the item by the amount.
+- If the item changes, the picture changes too. Print the code again then.
+- If the item is deleted, its picture disappears as well.
+
+Dashboard and printing work as for the [QR code of the wallet](#payment-qr-code).
 
 ### Payments that are not on the list
 
