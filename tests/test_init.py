@@ -2,9 +2,11 @@
 
 from datetime import timedelta
 
+import aiohttp
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
+import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.wallet2home.const import DOMAIN
@@ -241,3 +243,32 @@ async def test_existing_entities_get_new_precision(hass, node, entry):
     await setup(hass, entry)
     options = registry.async_get(old.entity_id).options["sensor"]
     assert options["suggested_display_precision"] == 4
+
+
+@pytest.mark.parametrize(
+    "lost", [aiohttp.ServerDisconnectedError(), aiohttp.ClientOSError(104, "reset")]
+)
+async def test_connection_closed_while_idle(
+    hass, node, entry, freezer, monkeypatch, lost
+):
+    """A lost connection is no outage, unless it stays that way."""
+    await setup(hass, entry)
+    result, left = node.result, 2
+
+    def lose(name, params):
+        nonlocal left
+        if left:
+            left -= 1
+            raise lost
+        return result(name, params)
+
+    monkeypatch.setattr(node, "result", lose)
+    await poll(hass, freezer)
+    assert left == 0
+    assert hass.states.get(BALANCE).state != "unavailable"
+    left = 1000
+    await poll(hass, freezer)
+    assert hass.states.get(BALANCE).state == "unavailable"
+    left = 0
+    await poll(hass, freezer)
+    assert hass.states.get(BALANCE).state != "unavailable"

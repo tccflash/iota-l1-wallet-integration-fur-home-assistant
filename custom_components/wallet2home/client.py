@@ -17,6 +17,9 @@ from typing import Any
 import aiohttp
 
 REQUEST_TIMEOUT = 20
+
+_ATTEMPTS = 3
+_CONNECTION_LOST = (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError)
 PAGE_SIZE = 20
 INCOMPLETE_GRACE = timedelta(hours=1)
 
@@ -234,19 +237,25 @@ class WalletClient(ABC):
 
     async def _post(self, payload: dict[str, Any], what: str) -> dict[str, Any]:
         """Send a request and return the JSON object it is answered with."""
-        try:
-            async with self._session.post(
-                self._url,
-                json=payload,
-                timeout=aiohttp.ClientTimeout(total=self.timeout),
-            ) as response:
-                response.raise_for_status()
-                body = await response.json(content_type=None)
-        except aiohttp.ClientResponseError as err:
-            error = RateLimitError if err.status == 429 else NodeError
-            raise error(f"{what}: {err}") from err
-        except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            raise NodeError(f"{what}: {str(err) or type(err).__name__}") from err
+        for attempt in range(1, _ATTEMPTS + 1):
+            try:
+                async with self._session.post(
+                    self._url,
+                    json=payload,
+                    timeout=aiohttp.ClientTimeout(total=self.timeout),
+                ) as response:
+                    response.raise_for_status()
+                    body = await response.json(content_type=None)
+                break
+            except aiohttp.ClientResponseError as err:
+                error = RateLimitError if err.status == 429 else NodeError
+                raise error(f"{what}: {err}") from err
+            except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+                # A server can close an idle connection at the very moment it is used
+                # again. Nothing is wrong then, and every request only reads.
+                if attempt < _ATTEMPTS and isinstance(err, _CONNECTION_LOST):
+                    continue
+                raise NodeError(f"{what}: {str(err) or type(err).__name__}") from err
         if not isinstance(body, dict):
             raise NodeError(f"{what}: unexpected response")
         return body

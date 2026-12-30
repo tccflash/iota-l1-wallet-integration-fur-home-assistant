@@ -1,5 +1,6 @@
 """Fixtures: in-memory IOTA, Sui, Solana and XRP Ledger nodes behind Home Assistant's HTTP mock."""
 
+from datetime import UTC, datetime
 import json
 import re
 
@@ -581,6 +582,13 @@ class FakePrice:
             },
         }
         return AiohttpClientMockResponse(method, url, status=self.status, json=body)
+
+
+@pytest.fixture
+def freezer(freezer):
+    """Start at noon, so that no test moves the clock past the end of the day."""
+    freezer.move_to(datetime.now(UTC).replace(hour=12, minute=0, second=0))
+    return freezer
 
 
 @pytest.fixture(autouse=True)

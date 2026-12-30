@@ -47,7 +47,7 @@ async def test_shows_exactly_the_address(hass, node, entry, hass_client, name):
 
 
 async def test_name_and_network_change_the_picture(
-    hass, node, sui, entry, sui_entry, hass_client, freezer
+    freezer, hass, node, sui, entry, sui_entry, hass_client
 ):
     await setup(hass, entry)
     plain = await fetch(hass_client)
