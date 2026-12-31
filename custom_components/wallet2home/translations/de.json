@@ -109,6 +109,7 @@
           "data": {
             "name": "Name",
             "description": "Beschreibung",
+            "icon": "Symbol",
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
@@ -118,6 +119,7 @@
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
+            "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
             "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."
@@ -129,6 +131,7 @@
           "data": {
             "name": "Name",
             "description": "Beschreibung",
+            "icon": "Symbol",
             "amount": "Betrag",
             "coin": "Coin",
             "kind": "Art",
@@ -138,6 +141,7 @@
           "data_description": {
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
+            "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
             "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
             "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."

@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
+from .card import async_setup_card
 from .const import DOMAIN
 from .coordinator import (
     Wallet2HomeConfigEntry,
@@ -29,21 +30,23 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Set up the actions."""
+    """Set up the actions and the dashboard card."""
     async_setup_services(hass)
+    await async_setup_card(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: Wallet2HomeConfigEntry) -> bool:
     """Set up a wallet."""
+    # Also called when an item is added to the list, changed or removed. First of all,
+    # because reading a wallet can take a while and nothing may be missed meanwhile.
+    entry.async_on_unload(entry.add_update_listener(_async_reload))
     coordinator = Wallet2HomeCoordinator(hass, entry)
     await coordinator.prices.async_ensure()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     coordinator.async_follow_price()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    # Also called when an item is added to the list, changed or removed.
-    entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
 

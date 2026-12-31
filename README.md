@@ -15,7 +15,7 @@
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
 
-[Webseite mit Vorführung](https://tccflash.github.io/wallet2home/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
+[Webseite mit Vorführung](https://tccflash.github.io/wallet2home/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Dashboard-Karte](#dashboard-karte) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
 
 <a href="https://tccflash.github.io/wallet2home/"><img src="docs/preview.png" alt="Webseite von Wallet2Home: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
 
@@ -27,7 +27,7 @@ Transaktionen anzeigen, Preis und Wallet-Wert in Euro und Dollar verfolgen,
 Einnahmen zusammenzählen und mit eingehenden Zahlungen Timer und Automationen starten.
 Feste Beträge bekommen auf Wunsch einen Namen, zum Beispiel 2 SUI = Kaffee.
 Timer lassen sich auch von Hand steuern und Wallets pausieren.
-Ein QR-Code zum Bezahlen und fertige Automations-Vorlagen sind dabei.
+Ein QR-Code zum Bezahlen, eine Dashboard-Karte und fertige Automations-Vorlagen sind dabei.
 
 Es genügt die öffentliche Adresse, bei IOTA und Sui auch ein Name wie
 `name.iota` oder `name.sui`. Wallet2Home liest nur;
@@ -383,6 +383,47 @@ in RLUSD. Adresse und QR-Code bleiben gleich.
 - „Letzte Transaktion eingehend“ zeigt auch USDC und RLUSD, die Einheit wechselt mit. „Letzte
   Transaktion abgehend“ zeigt nur SUI, SOL oder XRP.
 - Bei IOTA gibt es keinen solchen Coin.
+
+## Dashboard-Karte
+
+Mit der Karte wird ein Tablet zur Bezahlstation: Artikel antippen, Code scannen, bezahlen.
+Sie kommt mit der Integration, es muss nichts zusätzlich installiert werden.
+
+<p align="center">
+  <img src="docs/karte-1.png" alt="Karte mit den Artikeln Kaffee, Espresso doppelt, Wallbox und Waschmaschine" width="195">
+  <img src="docs/karte-2.png" alt="Karte fragt, womit der Kaffee bezahlt wird: 2 SUI, 1,5 USDC auf Solana oder 20 IOTA" width="195">
+  <img src="docs/karte-3.png" alt="Karte zeigt den QR-Code und den Preis 4 SUI für 2 Stück Kaffee" width="195">
+  <img src="docs/karte-4.png" alt="Karte zeigt nach der Zahlung die Restzeit der Wallbox" width="195">
+</p>
+
+(Beispielbilder: Der QR-Code führt zur Webseite, nicht zu einer Wallet.)
+
+**Hinzufügen:** Dashboard bearbeiten → **Karte hinzufügen** → nach **Wallet2Home** suchen →
+Wallet auswählen. Fehlt die Karte nach einem Update, die Seite neu laden (Strg + F5) oder
+die App ganz schließen und neu öffnen.
+
+| Einstellung | Bedeutung |
+|---|---|
+| Wallets | Eine oder mehrere Wallets |
+| Titel | Leer: der Name auf dem QR-Code oder der Name der Wallet |
+| Artikel | Leer: alle. Sonst erscheinen nur die gewählten, zum Beispiel nur die Wallbox |
+
+- **Mehrere Netzwerke:** Den Artikel in jeder Wallet mit genau demselben Namen anlegen. Er
+  steht dann nur einmal in der Liste, und nach dem Antippen wählt man, womit man bezahlt.
+- **Nach der Zahlung** erscheint „Bezahlt“, bei Artikeln der Art „Timer“ die Restzeit. Das
+  dauert je nach Abfrageintervall etwas. Bei Geräten zum Warten empfehlen sich 10 Sekunden.
+- **Ein falscher Betrag** wird angezeigt, ebenso eine Zahlung während der [Pause](#pause).
+- **Bei Pause** verschwindet der QR-Code, damit niemand etwas bezahlt, das er nicht bekommt.
+- **Stückzahl:** Plus und Minus gibt es bei Artikeln, für die
+  [mehrere Stück](#mehrere-stück-auf-einmal) erlaubt sind.
+- **Ohne Artikel** zeigt die Karte den QR-Code der Wallet und wie lange der Timer für welchen
+  Betrag läuft.
+- Das **Symbol** neben dem Artikel wird beim Artikel ausgewählt.
+- Den Betrag gibt der Zahlende selbst in seiner Wallet ein, genau wie angezeigt.
+- Zahlen zwei Personen fast gleichzeitig, zeigt die Karte die letzte Zahlung. Gezählt werden
+  beide.
+- Guthaben, Einnahmen und Knöpfe zum Starten oder Stoppen zeigt die Karte absichtlich nicht,
+  denn vor dem Tablet kann jeder stehen.
 
 ## Einstellungen
 

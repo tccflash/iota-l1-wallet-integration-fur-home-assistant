@@ -16,12 +16,13 @@ from homeassistant.config_entries import (
     OptionsFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_DESCRIPTION, CONF_NAME
+from homeassistant.const import CONF_DESCRIPTION, CONF_ICON, CONF_NAME
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     DurationSelector,
+    IconSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -192,6 +193,7 @@ def _item_schema(network: Network) -> vol.Schema:
         {
             vol.Required(CONF_NAME): TextSelector(),
             vol.Optional(CONF_DESCRIPTION): TextSelector(),
+            vol.Optional(CONF_ICON): IconSelector(),
             vol.Required(CONF_AMOUNT): NumberSelector(
                 NumberSelectorConfig(
                     min=0, max=1_000_000_000, step="any", mode=NumberSelectorMode.BOX

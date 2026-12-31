@@ -109,6 +109,7 @@
           "data": {
             "name": "Name",
             "description": "Description",
+            "icon": "Icon",
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
@@ -118,6 +119,7 @@
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
+            "icon": "Optional, shown next to the item on the dashboard card.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
             "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."
@@ -129,6 +131,7 @@
           "data": {
             "name": "Name",
             "description": "Description",
+            "icon": "Icon",
             "amount": "Amount",
             "coin": "Coin",
             "kind": "Kind",
@@ -138,6 +141,7 @@
           "data_description": {
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
+            "icon": "Optional, shown next to the item on the dashboard card.",
             "amount": "Must match exactly. Each amount can be listed only once per coin.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
             "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."

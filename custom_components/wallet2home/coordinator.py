@@ -49,6 +49,8 @@ OVERLAP = timedelta(minutes=10)
 
 STORAGE_VERSION = 1
 
+RECENT_PAYMENTS = 10
+
 type Wallet2HomeConfigEntry = ConfigEntry[Wallet2HomeCoordinator]
 
 
@@ -131,6 +133,7 @@ class Payment:
     item: Item | None  # None if it is not on the list
     quantity: int  # how many of the item
     paused: bool  # if nothing may happen
+    noticed: datetime
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -217,10 +220,12 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         self._progress: dict[Direction, Progress] | None = None
         self._timers: Timers = NO_TIMERS
         self.items = items_of(entry)
-        self._unlisted_starts_timer = unlisted_starts_timer(entry, self.items)
+        self.unlisted_starts_timer = unlisted_starts_timer(entry, self.items)
         self._last_purchase: Purchase | None = None
         # While paused, payments count as income but start nothing.
         self.paused = False
+        # For the dashboard card, which may have been away for a moment.
+        self.recent_payments: tuple[Payment, ...] = ()
         # For the button that starts a timer.
         self.manual_minutes: int = DEFAULT_MANUAL_MINUTES
         # Received money that cannot become time yet because the price is missing.
@@ -247,7 +252,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             if not item.duration:
                 return ZERO
             return Decimal(item.duration.total_seconds()) * quantity
-        if not self._unlisted_starts_timer or not self._has_rate(coin):
+        if not self.unlisted_starts_timer or not self._has_rate(coin):
             return ZERO
         options, price = self.config_entry.options, self.price_of(coin)
         if (rate := seconds_per_coin(options, price)) is None:
@@ -417,7 +422,9 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             new,
         )
 
-    def _describe(self, transaction: Transaction, paused: bool) -> Payment:
+    def _describe(
+        self, transaction: Transaction, paused: bool, now: datetime
+    ) -> Payment:
         price = self.price_of(transaction.coin)
         item, quantity = find_item(self.items, transaction.coin, transaction.amount)
         return Payment(
@@ -430,6 +437,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             item=item,
             quantity=quantity,
             paused=paused,
+            noticed=now,
         )
 
     async def _async_save(self) -> None:
@@ -557,6 +565,8 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             await self._async_save()
 
         self._client.all_handled(self.address)
+        described = tuple(self._describe(payment, paused, now) for payment in payments)
+        self.recent_payments = (*self.recent_payments, *described)[-RECENT_PAYMENTS:]
 
         return WalletData(
             balance=balances[self.network.coin],
@@ -570,5 +580,5 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             timers=self._timers,
             income=self._income,
             last_purchase=self._last_purchase,
-            payments=tuple(self._describe(payment, paused) for payment in payments),
+            payments=described,
         )

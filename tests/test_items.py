@@ -2,8 +2,9 @@
 
 from datetime import timedelta
 from io import BytesIO
+from types import MappingProxyType
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER, ConfigSubentry
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -100,6 +101,30 @@ async def test_edit_the_list(hass, sui, sui_entry):
     await hass.async_block_till_done()
     types = hass.states.get(SUI_PURCHASE).attributes["event_types"]
     assert types == ["Kaffee", "Waschmaschine", "unlisted", "paused"]
+
+
+async def test_item_added_while_the_wallet_is_loading(hass, node, entry):
+    real, added = node.result, []
+
+    def result(name, params):
+        if not added:
+            data = item("Kaffee", 2)
+            added.append(
+                ConfigSubentry(
+                    data=MappingProxyType(data),
+                    subentry_type="item",
+                    title="Kaffee: 2 IOTA",
+                    unique_id="IOTA_2",
+                )
+            )
+            hass.config_entries.async_add_subentry(entry, added[0])
+        return real(name, params)
+
+    node.result = result
+    # Loaded again right away, so this may not see it as loaded.
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "Kaffee" in hass.states.get(PURCHASE).attributes["event_types"]
 
 
 async def test_iota_wallet_offers_only_iota(hass, node, entry):
@@ -206,7 +231,7 @@ async def test_choice_in_the_settings(hass, node, entry):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options["unlisted_payments"] == "timer"
-    assert entry.runtime_data._unlisted_starts_timer is True
+    assert entry.runtime_data.unlisted_starts_timer is True
 
 
 async def test_usdc(hass, sui, sui_entry, freezer):

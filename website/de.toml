@@ -150,6 +150,19 @@ buy_1 = '<b>Artikel anlegen</b>Im Menü der Wallet „Artikel hinzufügen“ wä
 buy_2 = '<b>Vorlage importieren</b>Auf den Knopf klicken und in Home Assistant bestätigen.'
 buy_3 = '<b>Automation erstellen</b>Das Ereignis „Kauf“, den Namen des Artikels und die Aktion angeben.'
 buy_file = 'kauf_ausfuehren.yaml'
+nav_card = 'Dashboard-Karte'
+id_card = 'dashboard-karte'
+card_title = 'Ein Tablet wird zur Bezahlstation'
+card_intro = 'Die Dashboard-Karte ist schon dabei. Karte hinzufügen, Wallet auswählen, fertig.'
+card_1_alt = 'Karte mit den Artikeln Kaffee, Espresso doppelt, Wallbox und Waschmaschine'
+card_1 = '<b>Artikel antippen</b>Die Liste kommt direkt aus deinen Wallets.'
+card_2_alt = 'Karte fragt, womit der Kaffee bezahlt wird: 2 SUI, 1,5 USDC auf Solana oder 20 IOTA'
+card_2 = '<b>Coin wählen</b>Gleichnamige Artikel aus mehreren Wallets stehen nur einmal in der Liste.'
+card_3_alt = 'Karte zeigt den QR-Code und den Preis 4 SUI für 2 Stück Kaffee'
+card_3 = '<b>Scannen und bezahlen</b>Der Preis für mehrere Stück wird gleich ausgerechnet.'
+card_4_alt = 'Karte zeigt nach der Zahlung die Restzeit der Wallbox'
+card_4 = '<b>Zahlung sehen</b>„Bezahlt“ oder die Restzeit erscheint von selbst.'
+card_note = 'Bei Pause verschwindet der QR-Code. Guthaben und Einnahmen zeigt die Karte nicht, denn vor dem Tablet kann jeder stehen. Der QR-Code auf dem Bild führt zu dieser Webseite.'
 
 # Messages of the demo. Keep the words in braces.
 [demo]

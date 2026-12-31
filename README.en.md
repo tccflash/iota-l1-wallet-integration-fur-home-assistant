@@ -15,7 +15,7 @@
 ![Home Assistant 2026.10 or later](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-black)
 [![MIT License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
 
-[Website with demo](https://tccflash.github.io/wallet2home/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
+[Website with demo](https://tccflash.github.io/wallet2home/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Dashboard card](#dashboard-card) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
 
 <a href="https://tccflash.github.io/wallet2home/en/"><img src="docs/en/preview.png" alt="Wallet2Home website: a test payment starts the timer and turns the socket on" width="800"></a>
 
@@ -24,7 +24,8 @@
 Connects **IOTA**, **Sui**, **Solana** and **XRP Ledger** wallets to Home Assistant: show balance, stake and
 transactions, follow the price and the value of the wallet in euro and dollar, add up
 income, and start timers and automations with incoming payments. Fixed amounts can have a
-name, for example 2 SUI = coffee. You can also control timers by hand and pause wallets. A payment QR code and ready-made automation blueprints
+name, for example 2 SUI = coffee. You can also control timers by hand and pause wallets.
+A payment QR code, a dashboard card and ready-made automation blueprints
 are included.
 
 All it needs is the public address, or for IOTA and Sui a name such as `name.iota`
@@ -369,6 +370,47 @@ RLUSD. The address and the QR code stay the same.
 - "Last incoming transaction" also shows USDC and RLUSD, and the unit changes with it. "Last
   outgoing transaction" shows SUI, SOL or XRP only.
 - There is no such coin for IOTA wallets.
+
+## Dashboard card
+
+The card turns a tablet into a payment station: tap an item, scan the code, pay. It comes
+with the integration, nothing else has to be installed.
+
+<p align="center">
+  <img src="docs/en/karte-1.png" alt="Card with the items coffee, double espresso, wall box and washing machine" width="195">
+  <img src="docs/en/karte-2.png" alt="Card asks what to pay for the coffee with: 2 SUI, 1.5 USDC on Solana or 20 IOTA" width="195">
+  <img src="docs/en/karte-3.png" alt="Card shows the QR code and the price of 4 SUI for two coffees" width="195">
+  <img src="docs/en/karte-4.png" alt="Card shows the remaining time of the wall box after the payment" width="195">
+</p>
+
+(Example pictures: the QR code leads to the website, not to a wallet.)
+
+**Add it:** edit the dashboard → **Add card** → search for **Wallet2Home** → choose a wallet.
+If the card is missing after an update, reload the page (Ctrl + F5), or close the app
+completely and open it again.
+
+| Setting | Meaning |
+|---|---|
+| Wallets | One or several wallets |
+| Title | Empty: the name on the QR code or the name of the wallet |
+| Items | Empty: all. Otherwise only the chosen ones are shown, for example only the wall box |
+
+- **Several networks:** add the item to every wallet with exactly the same name. It is then
+  listed once, and after tapping it you choose what to pay with.
+- **After the payment** the card shows "Paid", or the remaining time for items of the kind
+  "Timer". This takes a moment, depending on the polling interval. Where people wait for a
+  device, 10 seconds are a good choice.
+- **A wrong amount** is shown, and so is a payment during a [pause](#pause).
+- **While paused** the QR code disappears, so nobody pays for something they will not get.
+- **Quantity:** plus and minus appear for items that allow
+  [several at once](#several-at-once).
+- **Without items** the card shows the QR code of the wallet and how long the timer runs for
+  which amount.
+- The **icon** next to an item is chosen in the item itself.
+- The payer enters the amount in their own wallet, exactly as shown.
+- If two people pay at almost the same time, the card shows the last payment. Both count.
+- The card deliberately shows no balance, no income and no buttons to start or stop, because
+  anyone can stand in front of the tablet.
 
 ## Settings
 

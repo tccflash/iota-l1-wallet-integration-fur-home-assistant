@@ -9,7 +9,7 @@ from decimal import Decimal
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_DESCRIPTION, CONF_NAME
+from homeassistant.const import CONF_DESCRIPTION, CONF_ICON, CONF_NAME
 
 from .const import (
     CONF_AMOUNT,
@@ -32,6 +32,7 @@ class Item:
 
     name: str
     description: str  # only shown on the QR code
+    icon: str = ""  # only shown on the dashboard card, empty for the usual one
     amount: Decimal
     coin: str
     duration: timedelta | None  # None if it starts no timer
@@ -43,6 +44,7 @@ class Item:
         return cls(
             name=data[CONF_NAME],
             description=data.get(CONF_DESCRIPTION, ""),
+            icon=data.get(CONF_ICON, ""),
             amount=exact(data[CONF_AMOUNT]),
             coin=data[CONF_COIN],
             duration=timedelta(**data[CONF_DURATION])
