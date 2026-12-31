@@ -7,7 +7,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
 
-from .conftest import ME, OTHER, SUI, sui_tx
+from .conftest import ME, OTHER, SUI, USDC, sui_tx
 from .test_init import poll, setup
 from .test_timers import options, pay, timer
 
@@ -180,3 +180,23 @@ async def test_missing_price_of_one_coin(hass, node, sui, entry, sui_entry, pric
     assert hass.states.get("sensor.wallet_iota_price_in_euro").state == "0.02"
     state = hass.states.get("sensor.sui_wallet_sui_price_in_euro")
     assert state.state == "unavailable"
+
+
+@pytest.mark.parametrize("token", [USDC, "0x5::x::X"])
+async def test_swap(hass, sui, sui_entry, freezer, token):
+    await setup(hass, sui_entry)
+    now = dt_util.utcnow().isoformat()
+    back = [(ME, SUI, 10**9), (ME, token, -900_000)]
+    sui.transactions.insert(0, sui_tx("BACK", ME, back, when=now))
+    await poll(hass, freezer)
+    assert hass.states.get(OUT).state == "unknown"
+
+    swap = [(ME, SUI, -(10**9) - 1_000_000), (ME, token, 900_000)]
+    now = dt_util.utcnow().isoformat()
+    sui.transactions.insert(0, sui_tx("SWAP", ME, swap, when=now))
+    await poll(hass, freezer)
+    assert float(hass.states.get(OUT).state) == 1
+    assert hass.states.get(OUT).attributes["is_swap"] is True
+    assert hass.states.get(IN).state == "unknown"
+    assert hass.states.get(EVENT).state == "unknown"
+    assert hass.states.get(TIMER).state == "off"

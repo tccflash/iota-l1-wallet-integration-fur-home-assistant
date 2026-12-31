@@ -88,6 +88,27 @@ def _balance_change(meta: Mapping[str, Any], address: str) -> int:
     return 0
 
 
+def _got_token(meta: Mapping[str, Any], address: str) -> bool:
+    """Return whether the wallet has more of any token afterwards."""
+    for wrapper in meta["AffectedNodes"]:
+        ((_, node),) = wrapper.items()
+        if node["LedgerEntryType"] != "RippleState":
+            continue
+        final = node.get("NewFields") or node.get("FinalFields") or {}
+        previous = (node.get("PreviousFields") or {}).get("Balance")
+        if "NewFields" not in node and previous is None:
+            continue
+        change = Decimal(final["Balance"]["value"]) - Decimal(
+            previous["value"] if previous else 0
+        )
+        # The balance is stated from the view of the "low" side of the two.
+        if (final["LowLimit"]["issuer"] == address and change > 0) or (
+            final["HighLimit"]["issuer"] == address and change < 0
+        ):
+            return True
+    return False
+
+
 def parse_transaction(
     raw: dict[str, Any], timestamp: datetime, address: str, direction: Direction
 ) -> tuple[Transaction, ...]:
@@ -139,6 +160,9 @@ def parse_transaction(
             timestamp=timestamp,
             counterparties=(recipient,) if recipient else (),
             fee=XRP_COIN.amount(fee),
+            # Other types put coins into a pool, for example.
+            is_swap=tx["TransactionType"] in ("OfferCreate", "Payment")
+            and _got_token(meta, address),
         ),
     )
 

@@ -81,6 +81,7 @@ def _transaction_from_json(data: dict[str, Any], coin: str) -> Transaction:
         counterparties=tuple(data["counterparties"]),
         fee=None if data["fee"] is None else Decimal(data["fee"]),
         is_stake=data["is_stake"],
+        is_swap=data.get("is_swap", False),
     )
 
 

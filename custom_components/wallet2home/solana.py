@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -25,6 +25,7 @@ from .client import (
     Transaction,
     TransactionPage,
     WalletClient,
+    has_gain,
     is_worth_retrying,
 )
 
@@ -140,6 +141,30 @@ def _token_changes(meta: Mapping[str, Any]) -> dict[str, int]:
     return changes
 
 
+def _is_swap(
+    meta: Mapping[str, Any], address: str, sent: int, deltas: Sequence[int]
+) -> bool:
+    """Return whether the wallet got a token for the SOL it sent.
+
+    `deltas` are the changes in SOL by account index.
+    """
+    own = [
+        (balance, sign)
+        for key, sign in (("preTokenBalances", -1), ("postTokenBalances", 1))
+        for balance in meta[key] or ()
+        if balance.get("owner") == address
+    ]
+    # SOL in the wallet's own token accounts was not spent. It is the deposit for a new
+    # account, or was only wrapped.
+    kept = sum(deltas[index] for index in {b["accountIndex"] for b, _ in own})
+    return sent > kept and has_gain(
+        (balance["mint"], sign * int(balance["uiTokenAmount"]["amount"]))
+        for balance, sign in own
+        # Without decimals it is a single piece (NFT).
+        if balance["uiTokenAmount"]["decimals"] > 0
+    )
+
+
 def parse_transaction(
     raw: dict[str, Any], digest: str, timestamp: datetime, address: str
 ) -> _Parsed:
@@ -204,6 +229,17 @@ def parse_transaction(
                 is_stake=any(
                     instruction["programId"] == _STAKE_PROGRAM
                     for instruction in message["instructions"]
+                ),
+                is_swap=_is_swap(
+                    meta,
+                    address,
+                    sent,
+                    [
+                        after - before
+                        for before, after in zip(
+                            meta["preBalances"], meta["postBalances"], strict=True
+                        )
+                    ],
                 ),
             ),
         ),

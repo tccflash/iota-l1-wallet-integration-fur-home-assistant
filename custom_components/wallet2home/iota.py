@@ -20,6 +20,7 @@ from .client import (
     TransactionPage,
     WalletClient,
     build_transaction,
+    has_gain,
     is_worth_retrying,
 )
 
@@ -81,6 +82,12 @@ def parse_transaction(
             call["module"] in ("iota_system", "timelocked_staking")
             and call["function"] in _STAKE_FUNCTIONS
             for call in calls
+        ),
+        is_swap=has_gain(
+            (change["coinType"], int(change["amount"]))
+            for change in raw["balanceChanges"]
+            if _owner_address(change["owner"]) == address
+            and not IOTA_COIN.matches(change["coinType"])
         ),
     )
     return (transaction,) if transaction else ()

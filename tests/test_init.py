@@ -10,6 +10,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.wallet2home.const import DOMAIN
+from custom_components.wallet2home.coordinator import Progress
 
 from .conftest import IOTA, ME, OTHER, tx
 
@@ -272,3 +273,59 @@ async def test_connection_closed_while_idle(
     left = 0
     await poll(hass, freezer)
     assert hass.states.get(BALANCE).state != "unavailable"
+
+
+async def test_swap(hass, node, entry, freezer):
+    """The coins given away are outgoing. What the wallet gets is no payment."""
+    await setup(hass, entry)
+    token = "0x9::x::X"
+    back = tx("B", ME, [(ME, IOTA, 5_000_000_000), (ME, token, -50)])
+    other = tx("O", ME, [(ME, token, -50), (ME, "0x8::y::Y", 7)])
+    node.incoming = [back, other]
+    node.outgoing = [back, other]
+    await poll(hass, freezer)
+    assert hass.states.get(OUT).state == "unknown"
+
+    swap = tx("S", ME, [(ME, IOTA, -2_001_000_000), (ME, token, 50)], when=NEWER)
+    node.incoming.insert(0, swap)
+    node.outgoing.insert(0, swap)
+    await poll(hass, freezer)
+    assert float(hass.states.get(OUT).state) == 2
+    assert hass.states.get(OUT).attributes["is_swap"] is True
+    assert hass.states.get(IN).state == "unknown"
+    assert hass.states.get(FLAG).state == "off"
+
+
+NEWER = 1_700_000_100_000
+
+
+@pytest.mark.parametrize(
+    "others",
+    [
+        [(OTHER, IOTA, 2_000_000_000)],
+        # Someone else got the token, or it was sent along.
+        [(OTHER, "0x9::x::X", 50)],
+        [(ME, "0x9::x::X", -50), (OTHER, "0x9::x::X", 50)],
+        [(ME, "0x9::x::X", 50), (ME, "0x9::x::X", -50)],
+    ],
+)
+async def test_payment_is_no_swap(hass, node, entry, others):
+    node.outgoing = [tx("S", ME, [(ME, IOTA, -2_001_000_000), *others])]
+    await setup(hass, entry)
+    assert float(hass.states.get(OUT).state) == 2
+    assert hass.states.get(OUT).attributes["is_swap"] is False
+
+
+async def test_transaction_stored_by_an_older_version():
+    stored = {
+        "digest": "S",
+        "direction": "outgoing",
+        "amount": "2",
+        "coin": "IOTA",
+        "timestamp": "2026-12-30T12:00:00+00:00",
+        "counterparties": [],
+        "fee": "0.001",
+        "is_stake": False,
+    }
+    data = {"last": stored, "newest": None, "baseline": None, "handled": {}}
+    assert Progress.from_json(data, "IOTA").last.is_swap is False

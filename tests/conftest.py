@@ -268,13 +268,15 @@ def xrp_tx(
     kind="Payment",
     result="tesSUCCESS",
     change=None,
+    lines=(),
     **fields,
 ):
     """Build a transaction as the XRP Ledger returns it.
 
-    `change` is the wallet's XRP before and after it, in drops.
+    `change` is the wallet's XRP before and after it, in drops. `lines` are the nodes
+    of its other tokens.
     """
-    nodes = [{"ModifiedNode": {"LedgerEntryType": "DirectoryNode"}}]
+    nodes = [{"ModifiedNode": {"LedgerEntryType": "DirectoryNode"}}, *lines]
     if change:
         before, after = change
         nodes.append(
@@ -363,23 +365,34 @@ def sol_tx(
     err=None,
     mint=SOL_USDC,
     programs=(),
+    decimals=6,
+    deposit=0,
 ):
     """Build a transaction as a Solana node returns it.
 
+    `deposit` is the SOL that went into the signer's own token account.
     `sol` and `usdc` are the changes by address, network fee aside. As on the real
     network, someone who only receives USDC is not among the accounts.
     """
     payer = payer or signer
     changes = {payer: 0, signer: 0, **(sol or {})}
     changes[payer] -= fee
+    if signer in (usdc or {}):
+        changes[f"TokenAccountOf{signer}"] = deposit
+    accounts = list(changes)
 
     def balances(after):
         return [
             {
-                "accountIndex": 9,
+                "accountIndex": accounts.index(f"TokenAccountOf{owner}")
+                if owner == signer
+                else 99,
                 "mint": mint,
                 "owner": owner,
-                "uiTokenAmount": {"amount": str(10**9 + (change if after else 0))},
+                "uiTokenAmount": {
+                    "amount": str(10**9 + (change if after else 0)),
+                    "decimals": decimals,
+                },
             }
             for owner, change in (usdc or {}).items()
         ]

@@ -378,3 +378,33 @@ def test_token_account_on_the_real_network():
 
 def test_shortest_addresses():
     assert normalize_address("1" * 32) == "1" * 32
+
+
+@pytest.mark.parametrize(
+    ("spent", "extra", "is_swap"),
+    [
+        (SOL, {}, True),
+        (SOL, {"mint": "Other"}, True),
+        (SOL, {"deposit": 2_039_280}, True),
+        # Claiming a token only costs the deposit, and wrapping SOL is no swap either.
+        (2_039_280, {"deposit": 2_039_280}, False),
+        # A single piece (NFT).
+        (SOL, {"mint": "Picture", "decimals": 0}, False),
+    ],
+)
+async def test_swap(hass, solana, sol_entry, freezer, spent, extra, is_swap):
+    await setup(hass, sol_entry)
+    add(
+        solana,
+        "SWAP",
+        SOL_ME,
+        sol={SOL_ME: -spent, "Pool": spent - extra.get("deposit", 0)},
+        usdc={SOL_ME: 100 * USDC, "Pool": -100 * USDC},
+        **extra,
+    )
+    await poll(hass, freezer)
+    assert value(hass, OUT) == spent / SOL
+    assert hass.states.get(OUT).attributes["is_swap"] is is_swap
+    assert hass.states.get(IN).state == "unknown"
+    assert hass.states.get(EVENT).state == "unknown"
+    assert hass.states.get(TIMER).state == "off"

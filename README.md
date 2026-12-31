@@ -177,7 +177,7 @@ Beispiel „SUI-Preis in Euro“.
 |---|---|---|
 | Guthaben | frei verfügbare IOTA | – |
 | Gestaktes Guthaben (nicht bei XRP) | aktiver und ausstehender Stake, ohne Belohnung | aktiv, ausstehend, davon zeitgesperrt, geschätzte Belohnung |
-| Letzte Transaktion abgehend | Betrag ohne Gebühr | Zeitpunkt, Empfänger, Gebühr, Staking ja/nein, ID, Explorer-Link |
+| Letzte Transaktion abgehend | Betrag ohne Gebühr | Zeitpunkt, Empfänger, Gebühr, Staking ja/nein, Tausch ja/nein, ID, Explorer-Link |
 | Letzte Transaktion eingehend | Betrag, auch in USDC oder RLUSD | Zeitpunkt, Absender, ID, Explorer-Link |
 | Transaktion eingehend | an/aus | – |
 | IOTA-Preis in Euro / in Dollar | Preis für 1 IOTA | – |
@@ -664,13 +664,21 @@ mode: single
 
 - Nur [Coins des Netzwerks](#netzwerke), die eine andere Adresse gesendet
   hat. Eigenes Unstaking, andere Token und Gebühren-Rückerstattungen zählen nicht.
-- Auf Solana zählt nichts, was deine Wallet selbst unterschrieben hat, zum Beispiel ein
-  Tausch. Nicht erkannt werden Wrapped SOL und USDC, das an ein anderes als das übliche
+- Ein Tausch (Swap) in der Wallet zählt nie als Zahlung und startet keinen Timer. Gibst du
+  dabei den Coin des Netzwerks ab, zum Beispiel bei SUI → USDC, erscheint er als abgehend und
+  ist im Attribut „Tausch“ markiert. Andersherum und zwischen zwei Token erscheint er nicht.
+  Hinterlegst du Coins und bekommst dafür einen Token, zum Beispiel bei einem Kredit, sieht
+  das genauso aus und ist ebenfalls markiert.
+- Zahlt ein anderer das Ergebnis aus, sieht das wie eine Zahlung aus und zählt auch so. Das
+  gilt für Bridges, zentrale Börsen und manche Limit-Orders. Am besten tauschst du in einer
+  anderen Wallet oder schaltest so lange „Pause“ ein.
+- Auf Solana werden nicht erkannt: Wrapped SOL und USDC, das an ein anderes als das übliche
   USDC-Konto deiner Wallet geht. Wallet-Apps senden an das übliche.
 - Auf dem XRP Ledger zählen nur direkte Zahlungen, keine eingelösten Schecks, keine
   Treuhand-Auszahlungen und kein Handel an der eingebauten Börse.
 - Staking zählt als abgehend und ist im Attribut „Staking“ markiert.
-- Bei Sui und Solana zählt nur direktes Staking. Liquid-Staking-Token werden nicht angezeigt.
+- Bei Sui und Solana zählt nur direktes Staking. Liquid Staking gilt als Tausch, die Token
+  dafür werden nicht angezeigt.
 - Zeitgesperrte IOTA, die nicht gestakt sind, werden nicht angezeigt.
 - Der offizielle IOTA-Node kennt nur etwa die letzten 100 Tage. Ältere Transaktionen
   sind bei der Einrichtung „unbekannt“, ebenso wenn unter den letzten 100 je

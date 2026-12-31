@@ -165,7 +165,7 @@ example "SUI price in euro".
 |---|---|---|
 | Balance | available IOTA | – |
 | Staked balance (not for XRP) | active and pending stake, without rewards | active, pending, timelocked part, estimated reward |
-| Last outgoing transaction | amount without the fee | time, recipient, fee, staking yes/no, ID, explorer link |
+| Last outgoing transaction | amount without the fee | time, recipient, fee, staking yes/no, swap yes/no, ID, explorer link |
 | Last incoming transaction | amount, also in USDC or RLUSD | time, sender, ID, explorer link |
 | Incoming transaction | on/off | – |
 | IOTA price in euro / in dollar | price of 1 IOTA | – |
@@ -649,13 +649,21 @@ mode: single
 
 - Only [coins of the network](#networks) sent by another address. Your own
   unstaking, other tokens and fee refunds do not count.
-- On Solana, nothing your wallet signed itself counts, for example a swap. Wrapped SOL is not
-  recognized, nor is USDC sent to an account other than the usual USDC account of your wallet.
-  Wallet apps send to the usual one.
+- A swap in the wallet never counts as a payment and starts no timer. If you give away the
+  coin of the network, for example SUI → USDC, it appears as outgoing and is marked in the
+  "Swap" attribute. The other way round and between two tokens, it does not appear.
+  Depositing coins and getting a token for them, for example for a loan, looks the same and
+  is marked as well.
+- If someone else pays out the result, it looks like a payment and counts as one. This applies
+  to bridges, central exchanges and some limit orders. It is best to swap in another wallet,
+  or to turn on "Pause" meanwhile.
+- On Solana, Wrapped SOL is not recognized, nor is USDC sent to an account other than the usual
+  USDC account of your wallet. Wallet apps send to the usual one.
 - On the XRP Ledger, only direct payments count, not cashed checks, released escrows or
   trades on the built-in exchange.
 - Staking counts as outgoing and is marked in the "Staking" attribute.
-- For Sui and Solana, only direct staking counts. Liquid staking tokens are not shown.
+- For Sui and Solana, only direct staking counts. Liquid staking is treated as a swap, and its
+  tokens are not shown.
 - Timelocked IOTA that is not staked is not shown.
 - The official IOTA node only knows about the last 100 days. Older transactions are
   "unknown" after the setup, and so is a direction without a payment among its last 100

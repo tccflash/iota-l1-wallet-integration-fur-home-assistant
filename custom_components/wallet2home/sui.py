@@ -19,6 +19,7 @@ from .client import (
     TransactionPage,
     WalletClient,
     build_transaction,
+    has_gain,
     is_worth_retrying,
 )
 
@@ -144,6 +145,13 @@ def parse_transaction(
         is_stake=any(
             call["module"]["name"] == "sui_system" and call["name"] in _STAKE_FUNCTIONS
             for call in calls
+        ),
+        is_swap=has_gain(
+            (change["coinType"]["repr"], int(change["amount"]))
+            for change in changes
+            if change["owner"]
+            and change["owner"]["address"] == address
+            and not SUI_COIN.matches(change["coinType"]["repr"])
         ),
     )
     token = None

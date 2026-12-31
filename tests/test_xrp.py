@@ -218,3 +218,52 @@ def test_every_typo_is_noticed(position):
     char = "a" if XRP_ME[position] != "a" else "b"
     with pytest.raises(InvalidAddressError):
         normalize_address(XRP_ME[:position] + char + XRP_ME[position + 1 :])
+
+
+def line(before, after, *, low=XRP_ME, high=RLUSD_ISSUER):
+    """Return the change of a token as the ledger describes it."""
+    limits = {"LowLimit": {"issuer": low}, "HighLimit": {"issuer": high}}
+    fields = {"Balance": {"value": after}, **limits}
+    if before is None:
+        node = {"CreatedNode": {"NewFields": fields}}
+    else:
+        previous = {"Balance": {"value": before}} if before != after else {}
+        node = {"ModifiedNode": {"FinalFields": fields, "PreviousFields": previous}}
+    next(iter(node.values()))["LedgerEntryType"] = "RippleState"
+    return node
+
+
+HIGH = {"low": RLUSD_ISSUER, "high": XRP_ME}
+
+
+@pytest.mark.parametrize(
+    ("change", "kind", "to", "is_swap"),
+    [
+        (line("1", "3.5"), "OfferCreate", None, True),
+        (line(None, "2.5"), "OfferCreate", None, True),
+        (line("-1", "-3.5", **HIGH), "OfferCreate", None, True),
+        (line("1", "3.5"), "Payment", XRP_ME, True),
+        (line("3.5", "1"), "Payment", XRP_OTHER, False),
+        (line("-3.5", "-1", **HIGH), "Payment", XRP_OTHER, False),
+        (line("1", "1"), "Payment", XRP_OTHER, False),
+        (line("1", "3.5", low=XRP_OTHER), "Payment", XRP_OTHER, False),
+        (line("1", "3.5"), "AMMDeposit", None, False),
+    ],
+)
+async def test_swap(hass, xrp, xrp_entry, freezer, change, kind, to, is_swap):
+    await setup(hass, xrp_entry)
+    pay_xrp(
+        xrp,
+        "SWAP",
+        rlusd("2.5") if to else None,
+        sender=XRP_ME,
+        to=to,
+        kind=kind,
+        change=(5_000_012, 4_000_000),
+        lines=[change],
+    )
+    await poll(hass, freezer)
+    assert value(hass, OUT) == 1
+    assert hass.states.get(OUT).attributes["is_swap"] is is_swap
+    assert hass.states.get(IN).state == "unknown"
+    assert hass.states.get(EVENT).state == "unknown"

@@ -352,6 +352,9 @@
           },
           "is_stake": {
             "name": "Staking"
+          },
+          "is_swap": {
+            "name": "Swap"
           }
         }
       },

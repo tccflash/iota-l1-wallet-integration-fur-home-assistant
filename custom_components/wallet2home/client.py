@@ -6,7 +6,7 @@ Only public data is read. No keys are needed and nothing is ever signed or sent.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -101,6 +101,8 @@ class Transaction:
     counterparties: tuple[str, ...]
     fee: Decimal | None = None
     is_stake: bool = False
+    # The wallet got another token for the coins.
+    is_swap: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -169,6 +171,14 @@ def is_worth_retrying(timestamp: datetime) -> bool:
     return datetime.now(UTC) - timestamp <= INCOMPLETE_GRACE
 
 
+def has_gain(changes: Iterable[tuple[str, int]]) -> bool:
+    """Return whether there is more of any token afterwards, by type and change."""
+    totals: dict[str, int] = {}
+    for token, change in changes:
+        totals[token] = totals.get(token, 0) + change
+    return any(total > 0 for total in totals.values())
+
+
 def build_transaction(
     address: str,
     direction: Direction,
@@ -180,6 +190,7 @@ def build_transaction(
     changes: Mapping[str, int],
     fee: int,
     is_stake: bool,
+    is_swap: bool = False,
 ) -> Transaction | None:
     """Return the transaction as seen from the wallet, or None if not relevant.
 
@@ -219,6 +230,7 @@ def build_transaction(
         ),
         fee=coin.amount(fee),
         is_stake=is_stake,
+        is_swap=is_swap,
     )
 
 
