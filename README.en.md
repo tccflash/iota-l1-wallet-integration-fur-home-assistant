@@ -15,7 +15,7 @@
 ![Home Assistant 2026.10 or later](https://img.shields.io/badge/Home%20Assistant-2026.10%2B-black)
 [![MIT License](https://img.shields.io/badge/License-MIT-black)](LICENSE)
 
-[Website with demo](https://tccflash.github.io/wallet2home/en/) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Dashboard card](#dashboard-card) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
+[Website with demo](https://tccflash.github.io/wallet2home/en/) · [**Manual**](https://github.com/tccflash/wallet2home/blob/main/MANUAL.en.md) · [Installation](#installation) · [Settings](#settings) · [QR code](#payment-qr-code) · [Item list](#item-list) · [Dashboard card](#dashboard-card) · [Automation blueprint](#turn-on-a-device-after-a-payment-blueprint)
 
 <a href="https://tccflash.github.io/wallet2home/en/"><img src="docs/en/preview.png" alt="Wallet2Home website: a test payment starts the timer and turns the socket on" width="800"></a>
 
@@ -30,6 +30,9 @@ are included.
 
 All it needs is the public address, or for IOTA and Sui a name such as `name.iota`
 or `name.sui`. Wallet2Home only reads. It never needs a seed phrase or private key.
+
+**The [manual](MANUAL.en.md) describes all functions and settings with defaults, examples and
+troubleshooting.**
 
 ## Installation
 

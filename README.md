@@ -15,7 +15,7 @@
 ![Home Assistant ab 2026.10](https://img.shields.io/badge/Home%20Assistant-ab%202026.10-black)
 [![Lizenz MIT](https://img.shields.io/badge/Lizenz-MIT-black)](LICENSE)
 
-[Webseite mit Vorführung](https://tccflash.github.io/wallet2home/) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Dashboard-Karte](#dashboard-karte) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
+[Webseite mit Vorführung](https://tccflash.github.io/wallet2home/) · [**Handbuch**](https://github.com/tccflash/wallet2home/blob/main/HANDBUCH.md) · [Installation](#installation) · [Einstellungen](#einstellungen) · [QR-Code](#qr-code-zum-bezahlen) · [Artikelliste](#artikelliste) · [Dashboard-Karte](#dashboard-karte) · [Automations-Vorlage](#gerät-nach-zahlung-einschalten-vorlage)
 
 <a href="https://tccflash.github.io/wallet2home/"><img src="docs/preview.png" alt="Webseite von Wallet2Home: Eine Testzahlung startet den Timer und schaltet die Steckdose ein" width="800"></a>
 
@@ -32,6 +32,9 @@ Ein QR-Code zum Bezahlen, eine Dashboard-Karte und fertige Automations-Vorlagen 
 Es genügt die öffentliche Adresse, bei IOTA und Sui auch ein Name wie
 `name.iota` oder `name.sui`. Wallet2Home liest nur;
 Seed-Phrase oder privater Schlüssel werden nie benötigt.
+
+**Alle Funktionen und Einstellungen mit Standardwerten, Beispielen und Fehlersuche stehen im
+[Handbuch](HANDBUCH.md).**
 
 ## Installation
 
