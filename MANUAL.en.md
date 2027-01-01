@@ -2,7 +2,7 @@
 
 [Deutsch](HANDBUCH.md) · **English** · [Short guide and installation](README.en.md) · [Website](https://tccflash.github.io/wallet2home/en/)
 
-All functions and settings to look up. As of version 0.15.0.
+All functions and settings to look up. As of version 0.15.1.
 
 1. [Overview](#1-overview)
 2. [Set up a wallet](#2-set-up-a-wallet)
@@ -104,6 +104,8 @@ flowchart TD
 4. Otherwise: "Unknown amount".
 
 - A payment is never split between different items.
+- What was bought is decided once, when the payment arrives. The event, "Last purchase" and the
+  timer follow that decision, even if the list is changed later.
 - Every payment counts exactly once, even after a restart.
 - Payments made while Home Assistant was off are caught up on. Their timer starts then.
 - "Payment" and "Purchase" always report, even below the minimum amount.
@@ -128,12 +130,13 @@ running" also applies to items of the kind "Timer".
 | Trigger timers by | coin of the network | Coin (fixed quantity), euro, US dollar | Whether the quantity of coins counts or its value |
 | Amount in this currency | 1 | 0.0001 to 1,000,000 | For this much … |
 | Running time for this amount | 1 | 0.001 to 86,400,000 | … the timer runs this long. Other amounts in proportion. |
-| Unit of the running time | Seconds | Milliseconds, seconds, minutes | Unit of the running time |
+| Unit of the running time | Minutes | Milliseconds, seconds, minutes | Unit of the running time |
 | Minimum amount (0 = off) | 0 | 0 to 1,000,000 | Smaller payments start no timer. In the currency of "Trigger timers by" and for each payment separately. |
 | Payment while a timer is running | add | Add the time / start another timer | see [Timers](#7-timers) |
 
-> **Important:** The initial setting is **1 coin = 1 second**. Such a short timer is easy to miss.
-> So set the amount and running time right after the setup.
+> **Important:** The initial setting is **1 coin = 1 minute**. Wallets that were added before
+> version 0.15.1 and never configured stay at **1 coin = 1 second**. Such a short timer is easy to
+> miss. It is best to set the amount and running time right after the setup.
 
 > **USDC and RLUSD** only start a timer here if "Trigger timers by" is set to euro or US dollar.
 
@@ -322,6 +325,7 @@ automations are in brackets.
 | Payment | event, one per payment | see [Events](#events) |
 | Purchase | event, one per payment | see [Events](#events) |
 | Last purchase | name of the item, "Unknown amount" (`unlisted`) or "Paused" (`paused`) | item (`item`), quantity (`quantity`), amount (`amount`), coin (`coin`), time (`timestamp`) |
+| Last purchase quantity | quantity of the last purchase, "unknown" for an unknown amount or during a pause | – |
 | Timer 1 to Timer 10 | running / not running | end (`ends`), total duration in seconds (`duration`), coins paid (`amount`), stablecoins paid (`token_amount`) |
 | Timer 1 end to Timer 10 end | time of the end, otherwise "unknown" | – |
 | Start timer, Stop all timers | buttons | – |
@@ -339,7 +343,8 @@ and the controls keep working.
 
 **"Purchase" is the right trigger for items**, because the event fires for every payment. "Last
 purchase" does not change when the same thing is bought twice, and with several payments at once it
-only shows the last one. Use it for display only.
+only shows the last one. Use it for display only. The same applies to "Last purchase
+quantity". In the event, the attribute `quantity` holds the quantity.
 
 | Event | Type (`event_type`) |
 |---|---|
@@ -477,7 +482,7 @@ recognized.
 
 | Problem | Cause and solution |
 |---|---|
-| No timer although the payment arrived | Initially it only runs 1 second per coin: set the amount and running time. Or "Payments that are not on the list" is set to "Nothing", which is the default with items. |
+| No timer although the payment arrived | For older wallets that were never configured, it only runs 1 second per coin: set the amount and running time. Or "Payments that are not on the list" is set to "Nothing", which is the default with items. |
 | No timer with USDC or RLUSD | Set "Trigger timers by" to euro or US dollar, or add an item |
 | "Unknown amount" instead of an item | Wrong coin, amount not exact, too many at once, display older than its validity, or no rate |
 | Wrong item | Prices are too close, see [minimum gap](#how-close-can-prices-be) |

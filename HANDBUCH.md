@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](MANUAL.en.md) · [Kurzanleitung und Installation](README.md) · [Webseite](https://tccflash.github.io/wallet2home/)
 
-Alle Funktionen und Einstellungen zum Nachschlagen. Stand: Version 0.15.0.
+Alle Funktionen und Einstellungen zum Nachschlagen. Stand: Version 0.15.1.
 
 1. [Überblick](#1-überblick)
 2. [Wallet einrichten](#2-wallet-einrichten)
@@ -107,6 +107,8 @@ flowchart TD
 4. Sonst: „Unbekannter Betrag“.
 
 - Eine Zahlung wird nie auf verschiedene Artikel aufgeteilt.
+- Was gekauft wurde, wird einmal beim Eingang entschieden. Ereignis, „Letzter Kauf“ und Timer
+  richten sich danach, auch wenn die Liste später geändert wird.
 - Jede Zahlung zählt genau einmal, auch nach einem Neustart.
 - Zahlungen, während Home Assistant aus war, werden nachgeholt. Ihr Timer startet dann.
 - „Zahlung“ und „Kauf“ werden immer gemeldet, auch unter dem Mindestbetrag.
@@ -131,12 +133,13 @@ Ausnahme: „Zahlung bei laufendem Timer“ gilt auch für Artikel der Art „Ti
 | Timer auslösen nach | Coin des Netzwerks | Coin (feste Menge), Euro, US-Dollar | Ob die Menge der Coins zählt oder ihr Wert |
 | Betrag in dieser Währung | 1 | 0,0001 bis 1.000.000 | Für so viel … |
 | Laufzeit für diesen Betrag | 1 | 0,001 bis 86.400.000 | … läuft der Timer so lange. Andere Beträge anteilig. |
-| Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden, Minuten | Einheit der Laufzeit |
+| Einheit der Laufzeit | Minuten | Millisekunden, Sekunden, Minuten | Einheit der Laufzeit |
 | Mindestbetrag (0 = aus) | 0 | 0 bis 1.000.000 | Kleinere Zahlungen starten keinen Timer. Gilt in der Währung von „Timer auslösen nach“ und für jede Zahlung einzeln. |
 | Zahlung bei laufendem Timer | addieren | Zeit addieren / weiteren Timer starten | siehe [Timer](#7-timer) |
 
-> **Wichtig:** Ab Werk gilt **1 Coin = 1 Sekunde**. So ein kurzer Timer ist leicht zu übersehen.
-> Stell Betrag und Laufzeit deshalb gleich nach dem Einrichten ein.
+> **Wichtig:** Ab Werk gilt **1 Coin = 1 Minute**. Bei Wallets, die vor Version 0.15.1
+> hinzugefügt und nie konfiguriert wurden, bleibt es bei **1 Coin = 1 Sekunde**. So ein kurzer
+> Timer ist leicht zu übersehen. Stell Betrag und Laufzeit am besten gleich nach dem Einrichten ein.
 
 > **USDC und RLUSD** starten hier nur dann einen Timer, wenn „Timer auslösen nach“ auf Euro oder
 > US-Dollar steht.
@@ -326,6 +329,7 @@ Name des Attributs für Automationen.
 | Zahlung | Ereignis, eines je Zahlung | siehe [Ereignisse](#ereignisse) |
 | Kauf | Ereignis, eines je Zahlung | siehe [Ereignisse](#ereignisse) |
 | Letzter Kauf | Name des Artikels, „Unbekannter Betrag“ (`unlisted`) oder „Pausiert“ (`paused`) | Artikel (`item`), Anzahl (`quantity`), Betrag (`amount`), Währung (`coin`), Zeitpunkt (`timestamp`) |
+| Letzter Kauf Anzahl | Anzahl beim letzten Kauf, „unbekannt“ bei unbekanntem Betrag oder Pause | – |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende (`ends`), Gesamtdauer in Sekunden (`duration`), bezahlte Coins (`amount`), bezahlte Stablecoins (`token_amount`) |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 | Timer starten, Alle Timer stoppen | Knöpfe | – |
@@ -343,7 +347,8 @@ Käufe und die Bedienung funktionieren weiter.
 
 **„Kauf“ ist der richtige Auslöser für Artikel**, denn das Ereignis löst bei jeder Zahlung aus.
 „Letzter Kauf“ ändert sich nicht, wenn zweimal dasselbe gekauft wird, und zeigt bei mehreren
-Zahlungen auf einmal nur die letzte. Nimm es nur für die Anzeige.
+Zahlungen auf einmal nur die letzte. Nimm es nur für die Anzeige. Dasselbe gilt
+für „Letzter Kauf Anzahl“. Im Ereignis steht die Anzahl im Attribut `quantity`.
 
 | Ereignis | Typ (`event_type`) |
 |---|---|
@@ -481,7 +486,7 @@ wurde.
 
 | Problem | Ursache und Lösung |
 |---|---|
-| Kein Timer, obwohl die Zahlung ankam | Läuft ab Werk nur 1 Sekunde je Coin: Betrag und Laufzeit einstellen. Oder „Zahlungen, die nicht auf der Liste stehen“ steht auf „Nichts“, was mit Artikeln der Standard ist. |
+| Kein Timer, obwohl die Zahlung ankam | Bei älteren, nie konfigurierten Wallets läuft er nur 1 Sekunde je Coin: Betrag und Laufzeit einstellen. Oder „Zahlungen, die nicht auf der Liste stehen“ steht auf „Nichts“, was mit Artikeln der Standard ist. |
 | Kein Timer bei USDC oder RLUSD | „Timer auslösen nach“ auf Euro oder US-Dollar stellen oder einen Artikel anlegen |
 | „Unbekannter Betrag“ statt Artikel | Falscher Coin, Betrag nicht genau, zu viele Stück, Anzeige älter als die Gültigkeit oder kein Kurs |
 | Falscher Artikel | Preise liegen zu nah beieinander, siehe [Mindestabstand](#wie-nah-dürfen-preise-beieinanderliegen) |

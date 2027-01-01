@@ -189,6 +189,7 @@ Beispiel „SUI-Preis in Euro“.
 | Zahlung | Ereignis, eines je Zahlung | Betrag, Währung, Wert in Euro und Dollar, unter Mindestbetrag ja/nein, während einer Pause ja/nein, Absender, Zeitpunkt, ID, Explorer-Link |
 | Kauf | Ereignis, eines je Zahlung: Name von der [Artikelliste](#artikelliste) oder „Unbekannter Betrag“ | wie bei „Zahlung“, dazu Artikel, Anzahl und Art |
 | Letzter Kauf | derselbe Name als Text | Artikel, Anzahl, Betrag, Währung, Zeitpunkt |
+| Letzter Kauf Anzahl | Anzahl beim letzten Kauf, zum Beispiel 2 | – |
 | Guthaben in USDC, Einnahmen in USDC | nur bei Sui und Solana, beim XRP Ledger in RLUSD | – |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
 | QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse, Netzwerk, Name auf dem QR-Code |
@@ -333,6 +334,7 @@ Bei Kaffee für 2 SUI und der Einstellung 5 gilt:
   Versionen.
 - Ein Timer läuft entsprechend länger, bei 3 × 90 Minuten also 270 Minuten.
 - Die Anzahl steht als Attribut bei „Kauf“ und „Letzter Kauf“ (in Automationen `quantity`).
+  Für die Anzeige gibt es zusätzlich den Sensor „Letzter Kauf Anzahl“.
 - Steht der Betrag selbst auf der Liste, gilt dieser Artikel. Passen sonst mehrere Artikel,
   gilt der mit der kleinsten Anzahl. Verschiedene Artikel in einer Zahlung werden nicht
   erkannt.
@@ -481,7 +483,7 @@ Geräte & Dienste → Wallet2Home → **Konfigurieren**
 | Timer auslösen nach | IOTA, SUI, SOL oder XRP | Coin der Wallet, Euro oder US-Dollar |
 | Betrag in dieser Währung | 1 | Zahl, auch mit Nachkommastellen |
 | Laufzeit für diesen Betrag | 1 | Zahl, auch mit Nachkommastellen |
-| Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
+| Einheit der Laufzeit | Minuten | Millisekunden, Sekunden oder Minuten. Vor Version 0.15.1 hinzugefügte, nie konfigurierte Wallets: Sekunden |
 | Mindestbetrag (0 = aus) | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
 | Erlaubte Abweichung bei Preisen in Euro und Dollar | 2 % | 0 bis 10 %, siehe [Preise in Euro und Dollar](#preise-in-euro-und-dollar) |

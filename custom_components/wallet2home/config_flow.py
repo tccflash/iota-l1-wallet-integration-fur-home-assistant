@@ -97,6 +97,7 @@ from .const import (
     MIN_SCAN_INTERVAL,
     MODE_ADD,
     MODE_PARALLEL,
+    NEW_WALLET_OPTIONS,
     PAY_BOTH,
     SUBENTRY_ITEM,
     UNIT_MILLISECONDS,
@@ -399,6 +400,7 @@ class Wallet2HomeConfigFlow(ConfigFlow, domain=DOMAIN):
                     return self.async_create_entry(
                         title=title or f"{network.name} {address[:6]}…{address[-4:]}",
                         data=data,
+                        options=NEW_WALLET_OPTIONS,
                     )
                 errors["base"] = "cannot_connect"
         return self.async_show_form(
@@ -416,7 +418,9 @@ class Wallet2HomeConfigFlow(ConfigFlow, domain=DOMAIN):
         else, whose payments must not start timers here.
         """
         if user_input is not None:
-            return self.async_create_entry(title=self._title, data=self._data)
+            return self.async_create_entry(
+                title=self._title, data=self._data, options=NEW_WALLET_OPTIONS
+            )
         return self.async_show_form(
             step_id="confirm",
             description_placeholders={

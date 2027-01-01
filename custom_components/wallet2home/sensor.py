@@ -229,6 +229,7 @@ async def async_setup_entry(
             *(ValueSensor(coordinator, description) for description in VALUE_SENSORS),
             *(IncomeSensor(coordinator, description) for description in income_sensors),
             LastPurchaseSensor(coordinator),
+            LastQuantitySensor(coordinator),
             *(TimerEndSensor(coordinator, index) for index in range(TIMER_COUNT)),
         ]
     )
@@ -369,6 +370,27 @@ class LastPurchaseSensor(Wallet2HomeEntity, SensorEntity):
             "coin": purchase.coin,
             "timestamp": purchase.timestamp,
         }
+
+
+class LastQuantitySensor(Wallet2HomeEntity, SensorEntity):
+    """How many of the item the last payment bought."""
+
+    def __init__(self, coordinator: Wallet2HomeCoordinator) -> None:
+        """Initialize the sensor."""
+        super().__init__(coordinator, "last_purchase_quantity")
+
+    @property
+    def available(self) -> bool:
+        """Stay available: what was bought does not depend on the node."""
+        return True
+
+    @property
+    def native_value(self) -> int | None:
+        """Return the quantity, None if nothing from the list may be handed out."""
+        purchase = self.coordinator.data.last_purchase
+        if purchase is None or purchase.paused or not purchase.name:
+            return None
+        return purchase.quantity
 
 
 class IncomeSensor(Wallet2HomeEntity, SensorEntity):

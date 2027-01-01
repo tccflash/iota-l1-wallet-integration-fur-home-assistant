@@ -86,6 +86,9 @@
       },
       "last_purchase": {
         "default": "mdi:cart-check"
+      },
+      "last_purchase_quantity": {
+        "default": "mdi:counter"
       }
     },
     "event": {

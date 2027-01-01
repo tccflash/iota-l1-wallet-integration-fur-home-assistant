@@ -16,6 +16,7 @@ from .test_init import poll, setup
 from .test_items import LAST, PURCHASE, fill, item
 from .test_timers import options, pay, running, timer
 
+QUANTITY = "sensor.wallet_last_purchase_quantity"
 START = "button.wallet_start_timer"
 STOP = "button.wallet_stop_all_timers"
 MINUTES = "number.wallet_running_time_for_start_timer"
@@ -146,6 +147,7 @@ async def test_pause(hass, node, entry, freezer):
     assert hass.states.get(PAYMENT).attributes["paused"] is True
     assert hass.states.get(LAST).state == "paused"
     assert hass.states.get(LAST).attributes["item"] == "Wallbox"
+    assert hass.states.get(QUANTITY).state == "unknown"
 
     await reload(hass, entry)
     assert hass.states.get(PAUSE).state == "on"
@@ -165,6 +167,7 @@ async def test_pause(hass, node, entry, freezer):
 
 async def test_several_items(hass, node, entry, freezer):
     await setup(hass, entry)
+    assert hass.states.get(QUANTITY).state == "unknown"
     await fill(
         hass,
         entry,
@@ -176,15 +179,18 @@ async def test_several_items(hass, node, entry, freezer):
     purchase = hass.states.get(PURCHASE).attributes
     assert (purchase["event_type"], purchase["quantity"]) == ("Kaffee", 3)
     assert hass.states.get(LAST).attributes["quantity"] == 3
+    assert hass.states.get(QUANTITY).state == "3"
     pay(node, "P2", 0.4)
     await poll(hass, freezer)
     purchase = hass.states.get(PURCHASE).attributes
     assert (purchase["event_type"], purchase["quantity"]) == ("unlisted", None)
+    assert hass.states.get(QUANTITY).state == "unknown"
     pay(node, "P3", 10)
     await poll(hass, freezer)
     assert timer(hass).attributes["duration"] == 1800
     await reload(hass, entry)
     assert hass.states.get(LAST).attributes["quantity"] == 2
+    assert hass.states.get(QUANTITY).state == "2"
 
 
 def test_find_item():
@@ -263,3 +269,21 @@ async def test_payment_waiting_for_the_price(hass, node, entry, freezer, price):
     await poll(hass, freezer)
     assert running(hass) == [1]
     assert timer(hass).attributes["ends"] > dt_util.utcnow()
+
+
+async def test_decided_when_it_arrives(hass, node, entry, freezer, price):
+    """A payment waiting for the price stays what was reported about it."""
+    price.status = 500
+    rate = {"rate_currency": "eur", "rate_amount": 0.1, "time_unit": "min"}
+    options(hass, entry, unlisted_payments="timer", **rate)
+    await setup(hass, entry)
+    pay(node, "P1", 50)
+    await poll(hass, freezer)
+    assert hass.states.get(LAST).state == "unlisted"
+    await fill(hass, entry, item("Wallbox", 50, minutes=90))
+    price.status = 200
+    await poll(hass, freezer, 301)
+    await poll(hass, freezer)
+    # 50 IOTA are 1 euro.
+    assert timer(hass).attributes["duration"] == 600
+    assert hass.states.get(LAST).state == "unlisted"

@@ -25,6 +25,8 @@ async def test_create(hass, node):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == {"network": "iota", "address": ME}
     assert result["title"] == "IOTA 0xa1a1…a1a1"
+    # One minute per coin. Wallets without options keep the second they always had.
+    assert result["options"] == {"time_unit": "min"}
     await hass.async_block_till_done()
 
 
@@ -78,6 +80,7 @@ async def test_iota_name_with_own_title(hass, node):
     result = await submit(hass, address="@wallet", name=" Spar ")
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["title"] == "Spar"
+    assert result["options"] == {"time_unit": "min"}
     await hass.async_block_till_done()
 
 

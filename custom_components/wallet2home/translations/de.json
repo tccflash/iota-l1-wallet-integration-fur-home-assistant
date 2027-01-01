@@ -479,6 +479,9 @@
             "name": "Anzahl"
           }
         }
+      },
+      "last_purchase_quantity": {
+        "name": "Letzter Kauf Anzahl"
       }
     },
     "button": {

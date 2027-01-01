@@ -83,7 +83,7 @@ async def test_values(hass, solana, sol_entry):
     assert out.attributes["counterparties"] == ["StakeAccount"]
     assert out.attributes["explorer_url"] == "https://explorer.solana.com/tx/O1"
     entities = er.async_entries_for_config_entry(er.async_get(hass), sol_entry.entry_id)
-    assert len(entities) == 51
+    assert len(entities) == 52
     code = hass.states.get("image.solana_wallet_payment_qr_code").attributes
     assert (code["address"], code["network"]) == (SOL_ME, "Solana")
 

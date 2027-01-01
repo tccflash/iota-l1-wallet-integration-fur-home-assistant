@@ -176,6 +176,7 @@ example "SUI price in euro".
 | Value in euro / in dollar | (balance + staked balance) × price, plus USDC or RLUSD | – |
 | Payment | event, one per payment | amount, currency, value in euro and dollar, below minimum yes/no, during a pause yes/no, sender, time, ID, explorer link |
 | Purchase | event, one per payment: name from the [item list](#item-list) or "Unknown amount" | as for "Payment", plus item, quantity and kind |
+| Last purchase quantity | quantity of the last purchase, for example 2 | – |
 | Last purchase | the same name as text | item, quantity, amount, currency, time |
 | Balance in USDC, income in USDC | Sui and Solana only, in RLUSD on the XRP Ledger | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
@@ -321,6 +322,7 @@ coffee at 2 SUI and the setting 5:
   versions.
 - A timer runs longer accordingly, so 3 × 90 minutes are 270 minutes.
 - The quantity is an attribute of "Purchase" and "Last purchase" (`quantity` in automations).
+  For display, there is also the sensor "Last purchase quantity".
 - If the amount itself is on the list, that item applies. Otherwise, if several items fit,
   the one with the smallest quantity applies. Different items in one payment are not
   recognised.
@@ -468,7 +470,7 @@ Devices & services → Wallet2Home → **Configure**
 | Trigger timers by | IOTA, SUI, SOL or XRP | coin of the wallet, euro or US dollar |
 | Amount in this currency | 1 | number, decimals allowed |
 | Running time for this amount | 1 | number, decimals allowed |
-| Unit of the running time | Seconds | milliseconds, seconds or minutes |
+| Unit of the running time | Minutes | milliseconds, seconds or minutes. Wallets added before version 0.15.1 and never configured: seconds |
 | Minimum amount (0 = off) | 0 | smaller payments start no timer, 0 = off |
 | Payment while a timer is running | add | see below |
 | Accepted difference for prices in euro and dollar | 2 % | 0 to 10 %, see [prices in euro and dollar](#prices-in-euro-and-dollar) |

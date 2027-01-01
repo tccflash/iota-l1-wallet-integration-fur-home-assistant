@@ -150,7 +150,7 @@ async def test_networks_do_not_affect_each_other(
         {e.unique_id for e in er.async_entries_for_config_entry(entities, i.entry_id)}
         for i in (entry, sui_entry)
     ]
-    assert (len(ids[0]), len(ids[1])) == (47, 51)
+    assert (len(ids[0]), len(ids[1])) == (48, 52)
     assert f"{ME}_balance" in ids[0]
     assert f"sui_{ME}_balance" in ids[1]
     devices = dr.async_get(hass)

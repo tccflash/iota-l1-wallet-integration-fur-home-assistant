@@ -72,7 +72,10 @@ MODE_PARALLEL: Final = "parallel"
 DEFAULT_RATE_AMOUNT: Final = 1
 DEFAULT_MINIMUM: Final = 0
 DEFAULT_TIME_PER_IOTA: Final = 1
+# Of wallets from before 0.15.1 that were never configured.
 DEFAULT_TIME_UNIT: Final = UNIT_SECONDS
+# New wallets start with this. A timer of one second per coin is easily missed.
+NEW_WALLET_OPTIONS: Final = {CONF_TIME_UNIT: UNIT_MINUTES}
 DEFAULT_TIMER_MODE: Final = MODE_ADD
 
 EVENT_PAYMENT: Final = "payment"
