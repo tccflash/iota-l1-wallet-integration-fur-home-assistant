@@ -53,10 +53,12 @@
           "scan_interval": "Abfrageintervall",
           "incoming_hold": "Dauer „Transaktion eingehend“",
           "node_url": "Node-URL",
-          "qr_name": "Name auf dem QR-Code"
+          "qr_name": "Name auf dem QR-Code",
+          "price_tolerance": "Erlaubte Abweichung bei Preisen in Euro und Dollar",
+          "price_validity": "Gültigkeit angezeigter Beträge"
         },
         "data_description": {
-          "unlisted_payments": "Gilt für jeden Betrag, der nicht genau auf der Artikelliste dieser Wallet steht. Die Liste füllst du auf der Seite der Integration über „Artikel hinzufügen“. Zahlungen in USDC oder RLUSD starten nur dann einen Timer, wenn unten Euro oder Dollar gewählt ist.",
+          "unlisted_payments": "Gilt für jeden Betrag, der zu keinem Artikel auf der Liste dieser Wallet passt. Die Liste füllst du auf der Seite der Integration über „Artikel hinzufügen“. Zahlungen in USDC oder RLUSD starten nur dann einen Timer, wenn unten Euro oder Dollar gewählt ist.",
           "rate_currency": "Gilt für Zahlungen, die nicht auf der Artikelliste stehen. Bei Euro und Dollar wird jede Zahlung mit dem aktuellen Preis von CoinGecko umgerechnet. Fehlt der Preis, startet der Timer, sobald er wieder verfügbar ist.",
           "rate_amount": "Beispiel: Euro, Betrag 0,10 und Laufzeit 10 Minuten – für 0,10 € läuft der Timer 10 Minuten.",
           "time_per_iota": "Ein höherer oder niedrigerer Betrag ergibt anteilig mehr oder weniger Laufzeit.",
@@ -65,7 +67,9 @@
           "scan_interval": "Wie oft die Wallet abgefragt wird.",
           "incoming_hold": "Wie lange der Sensor nach einem Eingang eingeschaltet bleibt.",
           "node_url": "Bei IOTA die JSON-RPC-Adresse eines L1-Nodes, bei Sui die Adresse eines GraphQL-Dienstes, beim XRP Ledger und bei Solana die JSON-RPC-Adresse eines Servers.",
-          "qr_name": "Optional, zum Beispiel „Wallbox Carport“, höchstens 60 Zeichen. Steht im Klartext über dem QR-Code. Das Netzwerk steht immer darunter."
+          "qr_name": "Optional, zum Beispiel „Wallbox Carport“, höchstens 60 Zeichen. Steht im Klartext über dem QR-Code. Das Netzwerk steht immer darunter.",
+          "price_tolerance": "So viel darf eine Zahlung vom umgerechneten Preis abweichen, zum Beispiel weil jemand rundet. 0 = nur der genaue Betrag. Gilt nicht für feste Coin-Beträge.",
+          "price_validity": "Ändert sich der Kurs, zählt der vorher angezeigte Betrag noch so lange."
         },
         "sections": {
           "timer_names": {
@@ -105,13 +109,15 @@
       "step": {
         "user": {
           "title": "Artikel hinzufügen",
-          "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
+          "description": "Passt eine Zahlung zum Preis, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
           "data": {
             "name": "Name",
             "description": "Beschreibung",
             "icon": "Symbol",
-            "amount": "Betrag",
-            "coin": "Coin",
+            "amount": "Preis",
+            "currency": "Preis in",
+            "coin": "Bezahlen mit",
+            "wallets": "Auch in diesen Wallets",
             "kind": "Art",
             "duration": "Laufzeit",
             "max_quantity": "Höchstens so viele auf einmal"
@@ -120,20 +126,25 @@
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
-            "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
+            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Jeden Preis gibt es pro Coin nur einmal.",
+            "currency": "Bei Euro und Dollar rechnet Wallet2Home den Preis laufend mit dem Kurs von CoinGecko in Coins um. Den aktuellen Betrag zeigt die Dashboard-Karte.",
+            "coin": "„Beides“ geht nur bei einem Preis in Euro oder Dollar. Auf der Dashboard-Karte wählt man dann den Coin.",
+            "wallets": "Legt denselben Artikel auch dort an.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
             "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."
           }
         },
         "reconfigure": {
           "title": "Artikel ändern",
-          "description": "Geht genau dieser Betrag ein, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
+          "description": "Passt eine Zahlung zum Preis, melden „Kauf“ und „Letzter Kauf“ den Namen. Was dann passiert, legst du in einer Automation fest.",
           "data": {
             "name": "Name",
             "description": "Beschreibung",
             "icon": "Symbol",
-            "amount": "Betrag",
-            "coin": "Coin",
+            "amount": "Preis",
+            "currency": "Preis in",
+            "coin": "Bezahlen mit",
+            "wallets": "Auch in diesen Wallets",
             "kind": "Art",
             "duration": "Laufzeit",
             "max_quantity": "Höchstens so viele auf einmal"
@@ -142,10 +153,17 @@
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
-            "amount": "Muss genau stimmen. Jeden Betrag gibt es pro Coin nur einmal.",
+            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Jeden Preis gibt es pro Coin nur einmal.",
+            "currency": "Bei Euro und Dollar rechnet Wallet2Home den Preis laufend mit dem Kurs von CoinGecko in Coins um. Den aktuellen Betrag zeigt die Dashboard-Karte.",
+            "coin": "„Beides“ geht nur bei einem Preis in Euro oder Dollar. Auf der Dashboard-Karte wählt man dann den Coin.",
+            "wallets": "Übernimmt die Änderung auch dort. Ohne Häkchen bleibt der Artikel der anderen Wallet, wie er ist. Gelöscht wird er in jeder Wallet einzeln.",
             "duration": "Nur für die Art „Timer“. Läuft schon ein Timer, gilt die Einstellung „Zahlung bei laufendem Timer“ der Wallet.",
             "max_quantity": "Bei 3 gilt auch der doppelte und dreifache Betrag, „Kauf“ meldet dann die Anzahl und ein Timer läuft entsprechend länger. 1 = nur der genaue Betrag."
           }
+        },
+        "similar": {
+          "title": "Fast derselbe Preis",
+          "description": "„{item}“ kostet zurzeit fast genauso viel wie:\n\n{similar}\n\nWeicht eine Zahlung etwas ab, gilt der Artikel mit dem näheren Preis. Das kann dann der falsche sein. Sicherer ist ein größerer Abstand.\n\nDu kannst den Artikel trotzdem speichern. Zum Ändern dieses Fenster schließen und neu beginnen."
         }
       },
       "error": {
@@ -153,9 +171,12 @@
         "item_name_too_long": "Der Name darf höchstens 60 Zeichen lang sein.",
         "description_too_long": "Die Beschreibung darf höchstens 100 Zeichen lang sein.",
         "invalid_description": "Bitte nur Buchstaben, Ziffern und übliche Zeichen verwenden, keine Emojis.",
-        "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA, SUI und SOL bis zu 9 Nachkommastellen, bei XRP, USDC und RLUSD bis zu 6.",
-        "already_listed": "Dieser Betrag steht schon auf der Liste.",
-        "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht."
+        "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA, SUI und SOL bis zu 9 Nachkommastellen, bei XRP, USDC und RLUSD bis zu 6, bei Euro und Dollar bis zu 2.",
+        "already_listed": "Dieser Preis steht schon auf der Liste.",
+        "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht.",
+        "both_needs_currency": "„Beides“ geht nur bei einem Preis in Euro oder Dollar.",
+        "wallet_already_listed": "Diesen Preis gibt es in der Wallet „{wallet}“ schon.",
+        "wallet_without_coin": "Mit diesem Coin kann die Wallet „{wallet}“ nicht bezahlt werden."
       }
     }
   },
@@ -307,6 +328,9 @@
           },
           "coin": {
             "name": "Coin"
+          },
+          "currency": {
+            "name": "Währung des Preises"
           }
         }
       }
@@ -518,6 +542,18 @@
       "options": {
         "fixed": "Fest: nur melden, was gekauft wurde",
         "timer": "Timer: melden und einen Timer starten"
+      }
+    },
+    "currency": {
+      "options": {
+        "coin": "Coins (fester Betrag)",
+        "eur": "Euro (€)",
+        "usd": "US-Dollar ($)"
+      }
+    },
+    "coin": {
+      "options": {
+        "both": "Beides: Coin des Netzwerks oder Stablecoin"
       }
     }
   },

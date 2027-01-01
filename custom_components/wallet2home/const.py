@@ -37,6 +37,20 @@ SUBENTRY_ITEM: Final = "item"
 CONF_KIND: Final = "kind"
 CONF_AMOUNT: Final = "amount"
 CONF_COIN: Final = "coin"
+PAY_BOTH: Final = "both"  # instead of a coin: whatever the wallet accepts
+# What the amount of an item is stated in: its coin, or euro or dollar. Then the amount
+# in coins follows the market price. Items from before 0.15.0 do not name it.
+CONF_CURRENCY: Final = "currency"
+CURRENCY_COIN: Final = "coin"
+# The same item in several wallets. The choice of the form, and what connects them.
+CONF_WALLETS: Final = "wallets"
+CONF_GROUP: Final = "group"
+# For items in euro and dollar: how much a payment may differ, and for how many minutes an
+# amount that was shown stays valid after the price has changed.
+CONF_TOLERANCE: Final = "price_tolerance"  # percent
+CONF_PRICE_VALIDITY: Final = "price_validity"
+DEFAULT_TOLERANCE: Final = 2
+DEFAULT_PRICE_VALIDITY: Final = 15
 CONF_DURATION: Final = "duration"
 KIND_FIXED: Final = "fixed"
 KIND_TIMER: Final = "timer"

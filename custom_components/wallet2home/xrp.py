@@ -26,7 +26,7 @@ from .client import (
 
 XRP_COIN = Coin(symbol="XRP", price_id="ripple", decimals=6)
 # The ledger allows more decimals, but nobody pays such an amount.
-RLUSD_COIN = Coin(symbol="RLUSD", price_id="ripple-usd", decimals=6)
+RLUSD_COIN = Coin(symbol="RLUSD", price_id="ripple-usd", decimals=6, is_dollar=True)
 # Anyone can issue a coin of this name, so only the one of Ripple itself counts.
 _RLUSD_CURRENCY = b"RLUSD".hex().upper().ljust(40, "0")
 _RLUSD_ISSUER = "rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De"

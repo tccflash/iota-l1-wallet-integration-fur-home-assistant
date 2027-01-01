@@ -177,7 +177,7 @@ example "SUI price in euro".
 | Balance in USDC, income in USDC | Sui and Solana only, in RLUSD on the XRP Ledger | – |
 | Income today / this month / this year | total, each in IOTA, euro and dollar | – |
 | Payment QR code | picture with the wallet address | address, network, name on the QR code |
-| QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, amount, coin |
+| QR code per item, e.g. "QR code Coffee" | picture with name, description, price and network | address, network, item, description, price, coin, for euro and dollar the currency |
 | Timer 1 to Timer 10 | running / not running | end, total duration in seconds, IOTA paid |
 | Timer 1 end to Timer 10 end | time it ends, otherwise "unknown" | – |
 | Start timer, Running time for "Start timer", Stop all timers | [control timers by hand](#control-timers-by-hand) | – |
@@ -243,27 +243,64 @@ Good to know:
 
 ## Item list
 
-The item list gives a fixed amount a name. Every wallet has its own list with as many
+The item list gives a price a name. Every wallet has its own list with as many
 entries as you like:
 
-| Kind | Amount | Coin | Name | What happens |
+| Kind | Price | Pay with | Name | What happens |
 |---|---|---|---|---|
-| Fixed | 2 | SUI | Coffee | "Purchase" reports "Coffee" |
-| Fixed | 1 | USDC | Coffee | "Purchase" reports "Coffee" |
-| Fixed | 3 | SUI | Double espresso | "Purchase" reports "Double espresso" |
-| Timer | 5 | SUI | Washing machine, 90 minutes | "Purchase" reports "Washing machine", a timer runs for 90 minutes |
+| Fixed | $1.99 | SUI or USDC | Cappuccino | "Purchase" reports "Cappuccino" |
+| Fixed | 2 SUI | SUI | Coffee | "Purchase" reports "Coffee" |
+| Fixed | 1 USDC | USDC | Coffee | "Purchase" reports "Coffee" |
+| Fixed | 3 SUI | SUI | Double espresso | "Purchase" reports "Double espresso" |
+| Timer | 5 SUI | SUI | Washing machine, 90 minutes | "Purchase" reports "Washing machine", a timer runs for 90 minutes |
 
 **Add entries:** Devices & services → Wallet2Home → **Add item** in the menu of the wallet.
 You can also change and delete items there. No restart is needed.
 
-- The amount must match exactly and can be listed only once per coin. The same name can
-  have several prices. Exception: [several at once](#several-at-once).
-- Amounts are in the coins of the wallet only, not in euro. For a stable price, use USDC or
-  RLUSD, which are worth about 1 US dollar.
+- The price is either a fixed amount of coins or in [euro or dollar](#prices-in-euro-and-dollar).
+  Each price can be listed only once per coin. The same name can have several prices.
+- With a fixed amount of coins, the payment must match exactly. Exception:
+  [several at once](#several-at-once).
 - Items of the kind "Timer" run for the time you enter. If a timer is already running,
   "Payment while a timer is running" applies. The minimum amount does not apply to items.
 - **"Purchase"** is an event for automations. It fires for every payment, even if the same
   item is bought twice in a row. **"Last purchase"** shows the name on the dashboard.
+
+### Prices in euro and dollar
+
+**Price in** can be set to euro or US dollar. Wallet2Home then converts the price to coins at
+the market price from CoinGecko. For example, a cappuccino for $1.99 costs 3.32 SUI when 1 SUI
+is worth $0.60. The [dashboard card](#dashboard-card) shows the current amount.
+
+**Pay with** sets which coin counts: the coin of the network, the stablecoin (USDC or RLUSD)
+or both.
+
+- **The amount shown stays valid for 15 minutes**, even if the market price changes in the
+  meantime. What counts is when the payment was made.
+- **A difference of up to 2 %** still counts, for example if someone rounds. If two items fit,
+  the one with the closer price counts. If two prices are too close together, Wallet2Home
+  warns you when you add the item.
+- You can change both in the [settings](#settings) of the wallet.
+- Amounts are rounded to three digits, so 3.32 instead of 3.31667 SUI. Market price changes
+  below 0.5 % do not change the amount.
+- Dollar prices in USDC and RLUSD are always 1:1, without any market price.
+- Without a new market price for 6 hours, the item cannot be bought in that coin for the time
+  being. Dollar prices in USDC and RLUSD keep working.
+- Items from earlier versions keep their fixed amount of coins.
+
+### One item in several wallets
+
+Under **Also in these wallets** you can tick more wallets. The item is then added to all of
+them, with the same name and price.
+
+- **Change:** the next time you change the item, the connected wallets are already ticked and
+  get the change as well. Without a check mark, the item there stays as it is and is no longer
+  connected.
+- **Delete:** Home Assistant only ever deletes an item in one wallet. Please delete the others
+  separately.
+- A fixed amount of coins is only possible for wallets with the same coin. For euro and dollar
+  the matching coin is chosen, for example RLUSD instead of USDC. IOTA has no stablecoin:
+  "Both" means only IOTA there.
 
 ### Several at once
 
@@ -277,7 +314,7 @@ coffee at 2 SUI and the setting 5:
 | 12 SUI | Unknown amount, because that would be 6 |
 | 5 SUI | Unknown amount |
 
-- The default is 1: only the exact price counts. This also applies to items from earlier
+- The default is 1: only the single price counts. This also applies to items from earlier
   versions.
 - A timer runs longer accordingly, so 3 × 90 minutes are 270 minutes.
 - The quantity is an attribute of "Purchase" and "Last purchase" (`quantity` in automations).
@@ -303,6 +340,9 @@ description are above the code, price and network below:
 - **The payer enters the amount**, exactly as shown. The code holds only the address, so
   that every wallet can read it. All codes of a wallet therefore lead to the same address,
   and Wallet2Home recognizes the item by the amount.
+- For a price in euro or dollar, the picture shows only that, for example "1.99 $ (SUI/USDC)".
+  This way a printed code stays valid. The dashboard card shows how many coins that currently
+  is.
 - If the item changes, the picture changes too. Print the code again then.
 - If the item is deleted, its picture disappears as well.
 
@@ -377,9 +417,9 @@ The card turns a tablet into a payment station: tap an item, scan the code, pay.
 with the integration, nothing else has to be installed.
 
 <p align="center">
-  <img src="docs/en/karte-1.png" alt="Card with the items coffee, double espresso, wall box and washing machine" width="195">
-  <img src="docs/en/karte-2.png" alt="Card asks what to pay for the coffee with: 2 SUI, 1.5 USDC on Solana or 20 IOTA" width="195">
-  <img src="docs/en/karte-3.png" alt="Card shows the QR code and the price of 4 SUI for two coffees" width="195">
+  <img src="docs/en/karte-1.png" alt="Card with the items coffee for $1.99, double espresso, wall box and washing machine" width="195">
+  <img src="docs/en/karte-2.png" alt="Card asks what to pay for the coffee for $1.99 with: 3.32 SUI, 1.99 USDC or 79.6 IOTA" width="195">
+  <img src="docs/en/karte-3.png" alt="Card shows the QR code and the price of 6.64 SUI, equal to $3.98, for two coffees" width="195">
   <img src="docs/en/karte-4.png" alt="Card shows the remaining time of the wall box after the payment" width="195">
 </p>
 
@@ -395,8 +435,11 @@ completely and open it again.
 | Title | Empty: the name on the QR code or the name of the wallet |
 | Items | Empty: all. Otherwise only the chosen ones are shown, for example only the wall box |
 
-- **Several networks:** add the item to every wallet with exactly the same name. It is then
-  listed once, and after tapping it you choose what to pay with.
+- **Several networks:** add the item [to several wallets](#one-item-in-several-wallets), or give
+  it exactly the same name in every wallet. It is then listed once, and after tapping it you
+  choose what to pay with.
+- **Prices in euro and dollar:** the list shows "$1.99", and after tapping it you see the
+  current amount of coins. It stays the same as long as the QR code is shown.
 - **After the payment** the card shows "Paid", or the remaining time for items of the kind
   "Timer". This takes a moment, depending on the polling interval. Where people wait for a
   device, 10 seconds are a good choice.
@@ -425,6 +468,8 @@ Devices & services → Wallet2Home → **Configure**
 | Unit of the running time | Seconds | milliseconds, seconds or minutes |
 | Minimum amount (0 = off) | 0 | smaller payments start no timer, 0 = off |
 | Payment while a timer is running | add | see below |
+| Accepted difference for prices in euro and dollar | 2 % | 0 to 10 %, see [prices in euro and dollar](#prices-in-euro-and-dollar) |
+| Validity of displayed amounts | 15 min | 10 to 120 min, if the market price changes |
 | Timer names | Timer 1 … Timer 10 | your choice, but all different |
 | Name on the QR code | empty | shown in plain text above the [QR code](#payment-qr-code) |
 | Polling interval | 60 s | 10 to 3600 s |

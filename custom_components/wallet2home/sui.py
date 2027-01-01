@@ -31,6 +31,7 @@ USDC_COIN = MoveCoin(
     package="dba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7",
     module="usdc",
     decimals=6,
+    is_dollar=True,
 )
 _STAKE_FUNCTIONS = {
     "request_add_stake",

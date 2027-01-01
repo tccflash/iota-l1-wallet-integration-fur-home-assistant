@@ -54,6 +54,7 @@ class Coin:
     symbol: str
     price_id: str  # at CoinGecko
     decimals: int
+    is_dollar: bool = False  # a stablecoin worth one dollar
 
     def amount(self, units: str | int) -> Decimal:
         """Convert the smallest unit to coins."""

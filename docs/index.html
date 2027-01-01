@@ -85,7 +85,7 @@
 
 <section class="band soft" id="artikelliste">
   <h2>Ein Betrag, ein Name: 2 SUI = Kaffee</h2>
-  <p class="lead">Leg für jede Wallet deine eigene Liste an. Geht genau dieser Betrag ein, meldet Home Assistant, was gekauft wurde.</p>
+  <p class="lead">Leg für jede Wallet deine eigene Liste an. Geht dieser Betrag ein, meldet Home Assistant, was gekauft wurde.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="Ein Betrag, ein Name: 2 SUI = Kaffee"><table>
     <tr><th>Betrag</th><th>Meldung</th><th>Was passiert</th></tr>
     <tr><td>2 SUI</td><td>Kaffee</td><td>Deine Automation gibt den Kaffee aus</td></tr>
@@ -96,6 +96,7 @@
   <div class="two">
     <p><b>Einfach auslesen.</b> Das Ereignis „Kauf“ löst bei jeder Zahlung aus, auch bei zwei Kaffee nacheinander. „Letzter Kauf“ zeigt den Namen im Dashboard.</p>
     <p><b>Auch mit Dollar-Coins.</b> Wallets auf Sui und Solana erkennen zusätzlich USDC, Wallets auf dem XRP Ledger RLUSD. Beide sind ungefähr 1 US-Dollar wert, so bleibt der Preis stabil. Adresse und QR-Code bleiben gleich.</p>
+    <p><b>Fester Preis in Euro oder Dollar.</b> Ein Cappuccino für 1,99 $ bleibt bei 1,99 $, den Betrag in Coins rechnet Wallet2Home laufend um. Angezeigte Beträge bleiben 15 Minuten gültig, kleine Abweichungen zählen trotzdem. Auf Wunsch legst du den Artikel gleich in mehreren Wallets an.</p>
     <p><b>Drei Kaffee auf einmal?</b> Stell beim Artikel ein, wie viele höchstens auf einmal gehen. Dann werden 6 SUI als 3 × Kaffee erkannt, und ein Timer läuft entsprechend länger.</p>
     <p><b>Maschine defekt?</b> Schalte die Wallet auf Pause. Zahlungen zählen weiter zu den Einnahmen, lösen aber keinen Kauf und keinen Timer mehr aus.</p>
   </div>
@@ -106,7 +107,7 @@
     <h2>QR-Codes für die Wallet und jeden Artikel</h2>
     <p class="lead">Jede Wallet bekommt ihr eigenes Bild, fürs Dashboard, ein Tablet oder zum Ausdrucken an der Steckdose.</p>
     <p><b>Der Name gehört dir.</b> Trag in den Einstellungen zum Beispiel „Wallbox Carport“ ein, dann steht er im Klartext über dem Code.</p>
-    <p><b>Jeder Artikel hat einen eigenen Code.</b> Name, Beschreibung, Preis und Netzwerk stehen automatisch dabei. Ändert sich der Preis, ändert sich auch das Bild.</p>
+    <p><b>Jeder Artikel hat einen eigenen Code.</b> Name, Beschreibung, Preis und Netzwerk stehen automatisch dabei. Ändert sich der Preis, ändert sich auch das Bild. Bei Preisen in Euro oder Dollar bleibt ein Ausdruck auch bei neuem Kurs gültig.</p>
     <p><b>Das Netzwerk steht immer dabei.</b> IOTA- und Sui-Adressen sehen gleich aus. So sieht jeder, womit bezahlt wird. Den Betrag gibt der Zahlende selbst in seiner Wallet ein.</p>
     <p class="fine">Beispielbilder: Diese beiden Codes führen zu dieser Webseite, nicht zu einer Wallet.</p>
   </div>
@@ -117,10 +118,10 @@
   <h2>Ein Tablet wird zur Bezahlstation</h2>
   <p class="lead">Die Dashboard-Karte ist schon dabei. Karte hinzufügen, Wallet auswählen, fertig.</p>
   <div class="cards">
-    <figure><img src="karte-1.png" width="760" height="1184" loading="lazy" alt="Karte mit den Artikeln Kaffee, Espresso doppelt, Wallbox und Waschmaschine"><figcaption><b>Artikel antippen</b>Die Liste kommt direkt aus deinen Wallets.</figcaption></figure>
-    <figure><img src="karte-2.png" width="760" height="1184" loading="lazy" alt="Karte fragt, womit der Kaffee bezahlt wird: 2 SUI, 1,5 USDC auf Solana oder 20 IOTA"><figcaption><b>Coin wählen</b>Gleichnamige Artikel aus mehreren Wallets stehen nur einmal in der Liste.</figcaption></figure>
-    <figure><img src="karte-3.png" width="760" height="1184" loading="lazy" alt="Karte zeigt den QR-Code und den Preis 4 SUI für 2 Stück Kaffee"><figcaption><b>Scannen und bezahlen</b>Der Preis für mehrere Stück wird gleich ausgerechnet.</figcaption></figure>
-    <figure><img src="karte-4.png" width="760" height="1184" loading="lazy" alt="Karte zeigt nach der Zahlung die Restzeit der Wallbox"><figcaption><b>Zahlung sehen</b>„Bezahlt“ oder die Restzeit erscheint von selbst.</figcaption></figure>
+    <figure><img src="karte-1.png" width="760" height="1240" loading="lazy" alt="Karte mit den Artikeln Kaffee für 1,99 $, Espresso doppelt, Wallbox und Waschmaschine"><figcaption><b>Artikel antippen</b>Die Liste kommt direkt aus deinen Wallets.</figcaption></figure>
+    <figure><img src="karte-2.png" width="760" height="1240" loading="lazy" alt="Karte fragt, womit der Kaffee für 1,99 $ bezahlt wird: 3,32 SUI, 1,99 USDC oder 79,6 IOTA"><figcaption><b>Coin wählen</b>Der Betrag folgt dem aktuellen Kurs. Gleichnamige Artikel aus mehreren Wallets stehen nur einmal in der Liste.</figcaption></figure>
+    <figure><img src="karte-3.png" width="760" height="1240" loading="lazy" alt="Karte zeigt den QR-Code und den Preis 6,64 SUI, entspricht 3,98 $, für 2 Stück Kaffee"><figcaption><b>Scannen und bezahlen</b>Der Preis für mehrere Stück wird gleich ausgerechnet.</figcaption></figure>
+    <figure><img src="karte-4.png" width="760" height="1240" loading="lazy" alt="Karte zeigt nach der Zahlung die Restzeit der Wallbox"><figcaption><b>Zahlung sehen</b>„Bezahlt“ oder die Restzeit erscheint von selbst.</figcaption></figure>
   </div>
   <p>Bei Pause verschwindet der QR-Code. Guthaben und Einnahmen zeigt die Karte nicht, denn vor dem Tablet kann jeder stehen. Der QR-Code auf dem Bild führt zu dieser Webseite.</p>
 </section>

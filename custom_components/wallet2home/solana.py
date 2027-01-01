@@ -30,7 +30,7 @@ from .client import (
 )
 
 SOL_COIN = Coin(symbol="SOL", price_id="solana", decimals=9)
-USDC_COIN = Coin(symbol="USDC", price_id="usd-coin", decimals=6)
+USDC_COIN = Coin(symbol="USDC", price_id="usd-coin", decimals=6, is_dollar=True)
 # Anyone can create a token of this name, so only the one of Circle itself counts.
 _USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 

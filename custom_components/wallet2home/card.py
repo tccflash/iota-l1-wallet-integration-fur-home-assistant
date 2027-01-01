@@ -27,6 +27,7 @@ from homeassistant.util import dt as dt_util
 import segno
 import voluptuous as vol
 
+from .client import Coin
 from .const import (
     CONF_MINIMUM,
     CONF_QR_NAME,
@@ -45,7 +46,7 @@ from .const import (
     DOMAIN,
 )
 from .coordinator import Payment, Wallet2HomeCoordinator
-from .items import Item
+from .items import Item, amount_in, coins_of
 
 FILE = "wallet2home-card.js"
 URL = f"/{DOMAIN}/{FILE}"
@@ -71,13 +72,20 @@ def _qr_code(address: str) -> str:
     )
 
 
-def _describe_item(item: Item) -> dict[str, Any]:
+def _describe_item(
+    item: Item, coin: Coin, coordinator: Wallet2HomeCoordinator
+) -> dict[str, Any]:
+    amount = amount_in(item, coin, coordinator.prices.rate(coin.price_id))
     return {
+        # Stays the same when the amount changes with the price.
+        "id": f"{item.currency or ''} {item.amount.normalize():f} {coin.symbol}",
         "name": item.name,
         "description": item.description,
         "icon": item.icon,
-        "amount": float(item.amount),
-        "coin": item.coin,
+        "amount": None if amount is None else float(amount),
+        "coin": coin.symbol,
+        "price": float(item.amount) if item.currency else None,
+        "currency": item.currency and item.currency.upper(),
         "seconds": item.duration and item.duration.total_seconds(),
         "max_quantity": item.max_quantity,
     }
@@ -129,7 +137,11 @@ def _describe_wallet(entry: ConfigEntry) -> dict[str, Any]:
         "coin": coordinator.network.coin,
         "address": coordinator.address,
         "qr_code": _qr_code(coordinator.address),
-        "items": [_describe_item(item) for item in coordinator.items.values()],
+        "items": [
+            _describe_item(item, coin, coordinator)
+            for item in coordinator.items
+            for coin in coins_of(item, coordinator.network)
+        ],
         "rate": _describe_rate(coordinator),
         "timers": [
             {
@@ -165,7 +177,7 @@ def _item_names(
     names = {
         item.name
         for entry in hass.config_entries.async_loaded_entries(DOMAIN)
-        for item in entry.runtime_data.items.values()
+        for item in entry.runtime_data.items
     }
     connection.send_result(msg["id"], sorted(names, key=str.casefold))
 

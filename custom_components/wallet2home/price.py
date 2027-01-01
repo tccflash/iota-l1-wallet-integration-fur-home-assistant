@@ -14,6 +14,7 @@ import aiohttp
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -38,6 +39,14 @@ UPDATE_INTERVAL = timedelta(minutes=5)
 # An older price is not used any more.
 MAX_AGE = timedelta(hours=6)
 
+# Items in euro and dollar keep their amount in coins until the price has moved this much.
+RATE_STEP = Decimal("0.005")
+# How many former rates are kept, for payments that are noticed late.
+MAX_RATES = 100
+# The clocks of the networks are not exactly the same.
+_CLOCK_DIFFERENCE = timedelta(minutes=2)
+STORAGE_VERSION = 1
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Price:
@@ -51,6 +60,26 @@ class Price:
     def in_currency(self, currency: str) -> Decimal:
         """Return the price in one of the supported currencies."""
         return {CURRENCY_EUR: self.eur, CURRENCY_USD: self.usd}[currency]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Rate:
+    """A price that amounts were calculated with, from a certain time on."""
+
+    eur: Decimal
+    usd: Decimal
+    since: datetime
+
+    def in_currency(self, currency: str) -> Decimal:
+        """Return the price in one of the supported currencies."""
+        return {CURRENCY_EUR: self.eur, CURRENCY_USD: self.usd}[currency]
+
+    def is_outdated(self, price: Price) -> bool:
+        """Return whether the price has moved too far away."""
+        return any(
+            abs(new / old - 1) >= RATE_STEP
+            for new, old in ((price.eur, self.eur), (price.usd, self.usd))
+        )
 
 
 def parse_price(raw: Any, coin: str) -> Price:
@@ -85,6 +114,11 @@ class PriceCoordinator(DataUpdateCoordinator[Mapping[str, Price]]):
         )
         self._lock = asyncio.Lock()
         self._attempted: datetime | None = None
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.prices"
+        )
+        # By coin, oldest first. None until they were loaded.
+        self._rates: dict[str, tuple[Rate, ...]] | None = None
 
     def get(self, coin: str) -> Price | None:
         """Return the last known price of a coin unless it is too old."""
@@ -93,9 +127,75 @@ class PriceCoordinator(DataUpdateCoordinator[Mapping[str, Price]]):
             return price
         return None
 
+    def rate(self, coin: str) -> Rate | None:
+        """Return what amounts are calculated with now, None without a price."""
+        rates = (self._rates or {}).get(coin)
+        return rates[-1] if rates and self.get(coin) else None
+
+    def rates_at(self, coin: str, when: datetime, validity: timedelta) -> list[Rate]:
+        """Return all rates a payment of this time may be based on, newest first."""
+        if not (rates := (self._rates or {}).get(coin)):
+            return []
+        # The last one until the price is too old. After a restart that may be unknown.
+        price = self.data.get(coin) if self.data else None
+        last = price.updated + MAX_AGE if price else None
+        ends = (*(rate.since for rate in rates[1:]), last)
+        found = [
+            rate
+            for rate, end in zip(rates, ends, strict=True)
+            if rate.since <= when + _CLOCK_DIFFERENCE
+            and (end is None or when <= end + validity)
+        ]
+        if not found and when < rates[0].since:
+            return [rates[0]]
+        return found[::-1]
+
+    async def _async_load_rates(self) -> None:
+        stored = await self._store.async_load() or {}
+        self._rates = {
+            coin: tuple(
+                Rate(
+                    eur=Decimal(eur),
+                    usd=Decimal(usd),
+                    since=datetime.fromisoformat(since),
+                )
+                for eur, usd, since in rates
+            )
+            for coin, rates in stored.items()
+        }
+
+    async def _async_follow(self, prices: Mapping[str, Price]) -> None:
+        """Take over prices that have moved far enough."""
+        if self._rates is None:
+            await self._async_load_rates()
+        assert self._rates is not None
+        now = dt_util.utcnow()
+        changed = False
+        for coin, price in prices.items():
+            rates = self._rates.get(coin, ())
+            if not rates or rates[-1].is_outdated(price):
+                new = Rate(eur=price.eur, usd=price.usd, since=now)
+                self._rates[coin] = (*rates, new)[-MAX_RATES:]
+                changed = True
+        if changed:
+            await self._store.async_save(
+                {
+                    coin: [(str(r.eur), str(r.usd), r.since.isoformat()) for r in rates]
+                    for coin, rates in self._rates.items()
+                }
+            )
+
+    async def async_forget(self) -> None:
+        """Delete what was stored, with the last wallet."""
+        self._rates = None
+        self._attempted = None
+        await self._store.async_remove()
+
     async def async_ensure(self) -> None:
         """Fetch the price unless that was tried recently. Never fails."""
         async with self._lock:
+            if self._rates is None:
+                await self._async_load_rates()
             if (
                 self._attempted is None
                 or dt_util.utcnow() - self._attempted >= UPDATE_INTERVAL
@@ -109,12 +209,14 @@ class PriceCoordinator(DataUpdateCoordinator[Mapping[str, Price]]):
                 PRICE_URL, params=PRICE_PARAMS, timeout=REQUEST_TIMEOUT
             ) as response:
                 response.raise_for_status()
-                return self._merge(await response.json())
+                prices = self._merge(await response.json())
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             if any(self.get(coin) is None for coin in self.data or ()):
                 # Repeated failures do not notify, but the price just got too old.
                 self.async_update_listeners()
             raise UpdateFailed(f"No price from CoinGecko: {err!r}") from err
+        await self._async_follow(prices)
+        return prices
 
     def _merge(self, raw: Any) -> Mapping[str, Price]:
         """Return the new prices. One missing coin must not affect the others."""

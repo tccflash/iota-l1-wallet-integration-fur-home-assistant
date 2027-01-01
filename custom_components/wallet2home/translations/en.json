@@ -53,10 +53,12 @@
           "scan_interval": "Polling interval",
           "incoming_hold": "Duration of \"Incoming transaction\"",
           "node_url": "Node URL",
-          "qr_name": "Name on the QR code"
+          "qr_name": "Name on the QR code",
+          "price_tolerance": "Accepted difference for prices in euro and dollar",
+          "price_validity": "Validity of displayed amounts"
         },
         "data_description": {
-          "unlisted_payments": "Applies to every amount that is not exactly on the item list of this wallet. Fill the list on the page of the integration with \"Add item\". Payments in USDC or RLUSD only start a timer if euro or dollar is selected below.",
+          "unlisted_payments": "Applies to every amount that matches no item on the list of this wallet. Fill the list on the page of the integration with \"Add item\". Payments in USDC or RLUSD only start a timer if euro or dollar is selected below.",
           "rate_currency": "Applies to payments that are not on the item list. With euro and dollar each payment is converted at the current price from CoinGecko. If the price is missing, the timer starts once it is available again.",
           "rate_amount": "Example: euro, amount 0.10 and running time 10 minutes – 0.10 € runs the timer for 10 minutes.",
           "time_per_iota": "A higher or lower amount gives proportionally more or less time.",
@@ -65,7 +67,9 @@
           "scan_interval": "How often the wallet is read.",
           "incoming_hold": "How long the sensor stays on after a payment arrives.",
           "node_url": "For IOTA the JSON-RPC address of an L1 node, for Sui the address of a GraphQL service, for the XRP Ledger and Solana the JSON-RPC address of a server.",
-          "qr_name": "Optional, for example \"Carport charger\", at most 60 characters. Shown in plain text above the QR code. The network is always shown below."
+          "qr_name": "Optional, for example \"Carport charger\", at most 60 characters. Shown in plain text above the QR code. The network is always shown below.",
+          "price_tolerance": "A payment may differ this much from the converted price, for example because someone rounds. 0 = only the exact amount. Does not apply to fixed amounts of coins.",
+          "price_validity": "If the market price changes, the amount displayed before still counts for this long."
         },
         "sections": {
           "timer_names": {
@@ -105,13 +109,15 @@
       "step": {
         "user": {
           "title": "Add item",
-          "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
+          "description": "If a payment matches the price, \"Purchase\" and \"Last purchase\" report the name. What happens then is up to an automation.",
           "data": {
             "name": "Name",
             "description": "Description",
             "icon": "Icon",
-            "amount": "Amount",
-            "coin": "Coin",
+            "amount": "Price",
+            "currency": "Price in",
+            "coin": "Pay with",
+            "wallets": "Also in these wallets",
             "kind": "Kind",
             "duration": "Running time",
             "max_quantity": "At most this many at once"
@@ -120,20 +126,25 @@
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "icon": "Optional, shown next to the item on the dashboard card.",
-            "amount": "Must match exactly. Each amount can be listed only once per coin.",
+            "amount": "With a fixed amount of coins, the payment must match exactly. Each price exists only once per coin.",
+            "currency": "For euro and dollar, Wallet2Home keeps converting the price to coins at the market price from CoinGecko. The dashboard card shows the current amount.",
+            "coin": "\"Both\" is only possible for a price in euro or dollar. The coin is then chosen on the dashboard card.",
+            "wallets": "Adds the same item there as well.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
             "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."
           }
         },
         "reconfigure": {
           "title": "Change item",
-          "description": "When exactly this amount arrives, \"Purchase\" and \"Last purchase\" report the name. You decide in an automation what happens then.",
+          "description": "If a payment matches the price, \"Purchase\" and \"Last purchase\" report the name. What happens then is up to an automation.",
           "data": {
             "name": "Name",
             "description": "Description",
             "icon": "Icon",
-            "amount": "Amount",
-            "coin": "Coin",
+            "amount": "Price",
+            "currency": "Price in",
+            "coin": "Pay with",
+            "wallets": "Also in these wallets",
             "kind": "Kind",
             "duration": "Running time",
             "max_quantity": "At most this many at once"
@@ -142,10 +153,17 @@
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "icon": "Optional, shown next to the item on the dashboard card.",
-            "amount": "Must match exactly. Each amount can be listed only once per coin.",
+            "amount": "With a fixed amount of coins, the payment must match exactly. Each price exists only once per coin.",
+            "currency": "For euro and dollar, Wallet2Home keeps converting the price to coins at the market price from CoinGecko. The dashboard card shows the current amount.",
+            "coin": "\"Both\" is only possible for a price in euro or dollar. The coin is then chosen on the dashboard card.",
+            "wallets": "Applies the change there as well. Without a check mark, the item of the other wallet stays as it is. It is deleted in each wallet separately.",
             "duration": "Only for the kind \"Timer\". If a timer is already running, the wallet setting \"Payment while a timer is running\" applies.",
             "max_quantity": "With 3, twice and three times the amount count as well. \"Purchase\" then reports the quantity, and a timer runs longer accordingly. 1 = only the exact amount."
           }
+        },
+        "similar": {
+          "title": "Almost the same price",
+          "description": "\"{item}\" currently costs almost as much as:\n\n{similar}\n\nIf a payment differs a little, the item with the closer price counts. That can be the wrong one. A larger difference is safer.\n\nYou can save the item anyway. To change it, close this window and start again."
         }
       },
       "error": {
@@ -153,9 +171,12 @@
         "item_name_too_long": "The name can have at most 60 characters.",
         "description_too_long": "The description can have at most 100 characters.",
         "invalid_description": "Please use only letters, digits and common characters, no emojis.",
-        "invalid_amount": "Please enter an amount greater than 0. IOTA, SUI and SOL can have up to 9 decimals, XRP, USDC and RLUSD up to 6.",
-        "already_listed": "This amount is already on the list.",
-        "duration_missing": "A timer needs a running time."
+        "invalid_amount": "Please enter an amount greater than 0. IOTA, SUI and SOL can have up to 9 decimals, XRP, USDC and RLUSD up to 6, euro and dollar up to 2.",
+        "already_listed": "This price is already on the list.",
+        "duration_missing": "A timer needs a running time.",
+        "both_needs_currency": "\"Both\" is only possible for a price in euro or dollar.",
+        "wallet_already_listed": "The wallet \"{wallet}\" already has this price.",
+        "wallet_without_coin": "The wallet \"{wallet}\" cannot be paid with this coin."
       }
     }
   },
@@ -307,6 +328,9 @@
           },
           "coin": {
             "name": "Coin"
+          },
+          "currency": {
+            "name": "Currency of the price"
           }
         }
       }
@@ -518,6 +542,18 @@
       "options": {
         "fixed": "Fixed: only report what was bought",
         "timer": "Timer: report it and start a timer"
+      }
+    },
+    "currency": {
+      "options": {
+        "coin": "Coins (fixed amount)",
+        "eur": "Euro (€)",
+        "usd": "US dollar ($)"
+      }
+    },
+    "coin": {
+      "options": {
+        "both": "Both: coin of the network or stablecoin"
       }
     }
   },

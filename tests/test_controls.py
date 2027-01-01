@@ -9,7 +9,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import async_capture_events
 import voluptuous as vol
 
-from custom_components.wallet2home.items import Item, find_item
+from custom_components.wallet2home.items import Item, Offer, find_item
 
 from .test_blueprint import PURCHASES, automate
 from .test_init import poll, setup
@@ -204,7 +204,7 @@ def test_find_item():
         make("three", "3"),
         make("token", "0.7", "USDC", 2),
     ]
-    items = {(i.coin, i.amount): i for i in entries}
+    offers = [Offer(item=i, coin=i.coin, amount=i.amount) for i in entries]
     for coin, amount, name, quantity in (
         ("SUI", "3", "three", 1),  # exact before three times one
         ("SUI", "4", "two", 2),  # the fewest
@@ -216,7 +216,7 @@ def test_find_item():
         ("USDC", "1.4", "token", 2),
         ("USDC", "2", None, 1),
     ):
-        found, number = find_item(items, coin, Decimal(amount))
+        found, number = find_item(offers, coin, Decimal(amount))
         assert (found and found.name, number) == (name, quantity), amount
 
 

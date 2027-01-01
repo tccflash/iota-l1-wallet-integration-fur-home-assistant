@@ -189,7 +189,7 @@ Beispiel „SUI-Preis in Euro“.
 | Guthaben in USDC, Einnahmen in USDC | nur bei Sui und Solana, beim XRP Ledger in RLUSD | – |
 | Einnahmen heute / dieser Monat / dieses Jahr | Summe, jeweils in IOTA, Euro und Dollar | – |
 | QR-Code zum Bezahlen | Bild mit der Wallet-Adresse | Adresse, Netzwerk, Name auf dem QR-Code |
-| QR-Code je Artikel, z. B. „QR-Code Kaffee“ | Bild mit Name, Beschreibung, Preis und Netzwerk | Adresse, Netzwerk, Artikel, Beschreibung, Betrag, Coin |
+| QR-Code je Artikel, z. B. „QR-Code Kaffee“ | Bild mit Name, Beschreibung, Preis und Netzwerk | Adresse, Netzwerk, Artikel, Beschreibung, Preis, Coin, bei Euro und Dollar die Währung |
 | Timer 1 bis Timer 10 | läuft / läuft nicht | Ende, Gesamtdauer in Sekunden, bezahlte IOTA |
 | Timer 1 Ende bis Timer 10 Ende | Endzeitpunkt, sonst „unbekannt“ | – |
 | Timer starten, Laufzeit für „Timer starten“, Alle Timer stoppen | [Timer von Hand steuern](#timer-von-hand-steuern) | – |
@@ -254,28 +254,65 @@ Gut zu wissen:
 
 ## Artikelliste
 
-Mit der Artikelliste bekommt ein fester Betrag einen Namen. Jede Wallet hat ihre eigene
+Mit der Artikelliste bekommt ein Preis einen Namen. Jede Wallet hat ihre eigene
 Liste mit beliebig vielen Einträgen:
 
-| Art | Betrag | Coin | Name | Was passiert |
+| Art | Preis | Bezahlen mit | Name | Was passiert |
 |---|---|---|---|---|
-| Fest | 2 | SUI | Kaffee | „Kauf“ meldet „Kaffee“ |
-| Fest | 1 | USDC | Kaffee | „Kauf“ meldet „Kaffee“ |
-| Fest | 3 | SUI | Espresso doppelt | „Kauf“ meldet „Espresso doppelt“ |
-| Timer | 5 | SUI | Waschmaschine, 90 Minuten | „Kauf“ meldet „Waschmaschine“, ein Timer läuft 90 Minuten |
+| Fest | 1,99 $ | SUI oder USDC | Cappuccino | „Kauf“ meldet „Cappuccino“ |
+| Fest | 2 SUI | SUI | Kaffee | „Kauf“ meldet „Kaffee“ |
+| Fest | 1 USDC | USDC | Kaffee | „Kauf“ meldet „Kaffee“ |
+| Fest | 3 SUI | SUI | Espresso doppelt | „Kauf“ meldet „Espresso doppelt“ |
+| Timer | 5 SUI | SUI | Waschmaschine, 90 Minuten | „Kauf“ meldet „Waschmaschine“, ein Timer läuft 90 Minuten |
 
 **Eintragen:** Geräte & Dienste → Wallet2Home → im Menü der Wallet **Artikel hinzufügen**.
 Dort lassen sich Artikel auch ändern und löschen. Ein Neustart ist nicht nötig.
 
-- Der Betrag muss genau stimmen und kommt je Coin nur einmal vor. Derselbe Name darf
-  mehrere Preise haben. Ausnahme: [mehrere Stück auf einmal](#mehrere-stück-auf-einmal).
-- Beträge gibt es nur in den Coins der Wallet, nicht in Euro. Für einen gleichbleibenden
-  Preis eignen sich USDC und RLUSD, die ungefähr 1 US-Dollar wert sind.
+- Der Preis steht entweder fest in Coins oder in [Euro oder Dollar](#preise-in-euro-und-dollar).
+  Jeden Preis gibt es je Coin nur einmal. Derselbe Name darf mehrere Preise haben.
+- Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Ausnahme:
+  [mehrere Stück auf einmal](#mehrere-stück-auf-einmal).
 - Artikel der Art „Timer“ laufen so lange wie eingetragen. Läuft schon ein Timer, gilt
   „Zahlung bei laufendem Timer“. Der Mindestbetrag gilt für Artikel nicht.
 - **„Kauf“** ist ein Ereignis für Automationen. Es löst bei jeder Zahlung aus, auch wenn
   zweimal hintereinander dasselbe gekauft wird. **„Letzter Kauf“** zeigt den Namen im
   Dashboard.
+
+### Preise in Euro und Dollar
+
+Bei **Preis in** lässt sich Euro oder US-Dollar wählen. Wallet2Home rechnet den Preis dann mit
+dem Kurs von CoinGecko in Coins um. Ein Cappuccino für 1,99 $ kostet zum Beispiel 3,32 SUI,
+wenn 1 SUI 0,60 $ wert ist. Den aktuellen Betrag zeigt die [Dashboard-Karte](#dashboard-karte).
+
+**Bezahlen mit** legt fest, welcher Coin gilt: der Coin des Netzwerks, der Stablecoin (USDC
+oder RLUSD) oder beides.
+
+- **Der angezeigte Betrag bleibt 15 Minuten gültig**, auch wenn sich der Kurs inzwischen
+  ändert. Entscheidend ist, wann bezahlt wurde.
+- **Bis zu 2 % Abweichung** zählen noch, zum Beispiel wenn jemand rundet. Passen zwei Artikel,
+  gilt der mit dem näheren Preis. Liegen zwei Preise zu dicht beieinander, warnt Wallet2Home
+  schon beim Anlegen.
+- Beides lässt sich in den [Einstellungen](#einstellungen) der Wallet ändern.
+- Beträge werden auf drei Stellen gerundet, also 3,32 statt 3,31667 SUI. Kursänderungen unter
+  0,5 % ändern den Betrag nicht.
+- Dollar-Preise in USDC und RLUSD gelten immer 1:1, ganz ohne Kurs.
+- Gibt es seit 6 Stunden keinen neuen Kurs, ist der Artikel in diesem Coin vorübergehend nicht
+  kaufbar. Dollar-Preise in USDC und RLUSD gehen weiter.
+- Artikel aus früheren Versionen behalten ihren festen Coin-Betrag.
+
+### Ein Artikel in mehreren Wallets
+
+Unter **Auch in diesen Wallets** lassen sich weitere Wallets ankreuzen. Der Artikel wird dann
+in allen angelegt, mit demselben Namen und Preis.
+
+- **Ändern:** Die verbundenen Wallets sind beim nächsten Ändern schon angekreuzt und bekommen
+  die Änderung ebenfalls. Ohne Häkchen bleibt der Artikel dort, wie er ist, und ist nicht mehr
+  verbunden.
+- **Löschen:** Home Assistant löscht einen Artikel immer nur in einer Wallet. Die anderen
+  bitte einzeln löschen.
+- Ein fester Coin-Betrag geht nur in Wallets mit demselben Coin. Bei Euro und Dollar wird der
+  passende Coin gewählt, zum Beispiel RLUSD statt USDC. IOTA hat keinen Stablecoin: „Beides“
+  bedeutet dort nur IOTA.
 
 ### Mehrere Stück auf einmal
 
@@ -289,7 +326,7 @@ Bei Kaffee für 2 SUI und der Einstellung 5 gilt:
 | 12 SUI | Unbekannter Betrag, denn das wären 6 |
 | 5 SUI | Unbekannter Betrag |
 
-- Voreingestellt ist 1: Nur der genaue Preis zählt. Das gilt auch für Artikel aus früheren
+- Voreingestellt ist 1: Nur der einfache Preis zählt. Das gilt auch für Artikel aus früheren
   Versionen.
 - Ein Timer läuft entsprechend länger, bei 3 × 90 Minuten also 270 Minuten.
 - Die Anzahl steht als Attribut bei „Kauf“ und „Letzter Kauf“ (in Automationen `quantity`).
@@ -315,6 +352,9 @@ dem Code stehen Name und Beschreibung, darunter Preis und Netzwerk:
 - **Der Zahlende gibt den Betrag selbst ein**, und zwar genau wie angegeben. Der Code
   enthält nur die Adresse, damit ihn jede Wallet lesen kann. Alle Codes einer Wallet führen
   deshalb zur selben Adresse, den Artikel erkennt Wallet2Home am Betrag.
+- Bei einem Preis in Euro oder Dollar steht nur dieser auf dem Bild, zum Beispiel
+  „1,99 $ (SUI/USDC)“. So bleibt ein Ausdruck gültig. Wie viele Coins das gerade sind, zeigt
+  die Dashboard-Karte.
 - Ändert sich der Artikel, ändert sich auch das Bild. Ausgedruckte Codes dann neu drucken.
 - Wird der Artikel gelöscht, verschwindet auch sein Bild.
 
@@ -390,9 +430,9 @@ Mit der Karte wird ein Tablet zur Bezahlstation: Artikel antippen, Code scannen,
 Sie kommt mit der Integration, es muss nichts zusätzlich installiert werden.
 
 <p align="center">
-  <img src="docs/karte-1.png" alt="Karte mit den Artikeln Kaffee, Espresso doppelt, Wallbox und Waschmaschine" width="195">
-  <img src="docs/karte-2.png" alt="Karte fragt, womit der Kaffee bezahlt wird: 2 SUI, 1,5 USDC auf Solana oder 20 IOTA" width="195">
-  <img src="docs/karte-3.png" alt="Karte zeigt den QR-Code und den Preis 4 SUI für 2 Stück Kaffee" width="195">
+  <img src="docs/karte-1.png" alt="Karte mit den Artikeln Kaffee für 1,99 $, Espresso doppelt, Wallbox und Waschmaschine" width="195">
+  <img src="docs/karte-2.png" alt="Karte fragt, womit der Kaffee für 1,99 $ bezahlt wird: 3,32 SUI, 1,99 USDC oder 79,6 IOTA" width="195">
+  <img src="docs/karte-3.png" alt="Karte zeigt den QR-Code und den Preis 6,64 SUI, entspricht 3,98 $, für 2 Stück Kaffee" width="195">
   <img src="docs/karte-4.png" alt="Karte zeigt nach der Zahlung die Restzeit der Wallbox" width="195">
 </p>
 
@@ -408,8 +448,11 @@ die App ganz schließen und neu öffnen.
 | Titel | Leer: der Name auf dem QR-Code oder der Name der Wallet |
 | Artikel | Leer: alle. Sonst erscheinen nur die gewählten, zum Beispiel nur die Wallbox |
 
-- **Mehrere Netzwerke:** Den Artikel in jeder Wallet mit genau demselben Namen anlegen. Er
-  steht dann nur einmal in der Liste, und nach dem Antippen wählt man, womit man bezahlt.
+- **Mehrere Netzwerke:** Den Artikel [in mehreren Wallets](#ein-artikel-in-mehreren-wallets)
+  anlegen oder in jeder Wallet genau gleich nennen. Er steht dann nur einmal in der Liste, und
+  nach dem Antippen wählt man, womit man bezahlt.
+- **Preise in Euro und Dollar:** Die Liste zeigt „1,99 $“, nach dem Antippen steht der aktuelle
+  Betrag in Coins dabei. Er bleibt stehen, solange der QR-Code zu sehen ist.
 - **Nach der Zahlung** erscheint „Bezahlt“, bei Artikeln der Art „Timer“ die Restzeit. Das
   dauert je nach Abfrageintervall etwas. Bei Geräten zum Warten empfehlen sich 10 Sekunden.
 - **Ein falscher Betrag** wird angezeigt, ebenso eine Zahlung während der [Pause](#pause).
@@ -438,6 +481,8 @@ Geräte & Dienste → Wallet2Home → **Konfigurieren**
 | Einheit der Laufzeit | Sekunden | Millisekunden, Sekunden oder Minuten |
 | Mindestbetrag (0 = aus) | 0 | kleinere Zahlungen starten keinen Timer, 0 = aus |
 | Zahlung bei laufendem Timer | addieren | siehe unten |
+| Erlaubte Abweichung bei Preisen in Euro und Dollar | 2 % | 0 bis 10 %, siehe [Preise in Euro und Dollar](#preise-in-euro-und-dollar) |
+| Gültigkeit angezeigter Beträge | 15 min | 10 bis 120 min, falls sich der Kurs ändert |
 | Timer-Namen | Timer 1 … Timer 10 | frei wählbar, aber alle verschieden |
 | Name auf dem QR-Code | leer | steht im Klartext über dem [QR-Code](#qr-code-zum-bezahlen) |
 | Abfrageintervall | 60 s | 10 bis 3600 s |
@@ -612,7 +657,7 @@ Der Preis kommt alle 5 Minuten von [CoinGecko](https://www.coingecko.com), einma
 alle Wallets und Coins zusammen und ohne Konto oder Schlüssel. Ist CoinGecko nicht erreichbar,
 gilt der letzte Preis bis zu 6 Stunden weiter. Danach sind Preis und Wert „nicht
 verfügbar“. Guthaben, Transaktionen und Timer mit Preis in Coins sind davon nicht
-betroffen.
+betroffen. Artikel siehe [Preise in Euro und Dollar](#preise-in-euro-und-dollar).
 
 ### Beispiel: Nachricht bei jeder Zahlung
 

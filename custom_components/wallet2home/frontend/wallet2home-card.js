@@ -15,6 +15,8 @@ const TEXTS = {
     more: "Mehr",
     pieces: "{count} Stück",
     exact: "Genau diesen Betrag an den Code senden",
+    worth: "Entspricht {price}",
+    no_price: "Gerade kein Kurs verfügbar",
     any: "Betrag selbst wählen und an den Code senden",
     rate: "{amount} = {time}",
     minimum: "Mindestens {amount}",
@@ -56,6 +58,8 @@ const TEXTS = {
     more: "More",
     pieces: "Quantity: {count}",
     exact: "Send exactly this amount to the code",
+    worth: "Equals {price}",
+    no_price: "No market price right now",
     any: "Choose the amount and send it to the code",
     rate: "{amount} = {time}",
     minimum: "At least {amount}",
@@ -382,7 +386,8 @@ class Wallet2HomeCard extends HTMLElement {
   }
 
   _key({ index, item }) {
-    return item ? `${index} ${item.coin} ${item.amount}` : `${index}`;
+    // Without the amount, which can change with the market price.
+    return item ? `${index} ${item.id}` : `${index}`;
   }
 
   _usable() {
@@ -413,10 +418,23 @@ class Wallet2HomeCard extends HTMLElement {
 
   /* Formats */
 
-  _number(value) {
+  _number(value, options = {}) {
     const format = this._hass?.locale?.number_format;
     const language = NUMBER_LOCALES[format] || (format === "system" ? undefined : this._hass?.locale?.language);
-    return new Intl.NumberFormat(language, { maximumFractionDigits: 9, useGrouping: false }).format(value);
+    return new Intl.NumberFormat(language, { maximumFractionDigits: 9, useGrouping: false, ...options }).format(value);
+  }
+
+  /** The price in euro or dollar, if the item has one. */
+  _price(item, count = 1) {
+    return item?.currency
+      ? this._number(item.price * count, { style: "currency", currency: item.currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 2 })
+      : "";
+  }
+
+  /** The price in euro or dollar, if it is the same for all. */
+  _commonPrice(options) {
+    const prices = new Set(options.map((one) => this._price(one.item)));
+    return prices.size === 1 ? [...prices][0] : "";
   }
 
   _amount(value, coin) {
@@ -505,7 +523,9 @@ class Wallet2HomeCard extends HTMLElement {
       const chosen = options?.find((one) => this._key(one) === option);
       if (chosen) this._pay(view.name, chosen, true);
     } else if (action === "fewer" || action === "more") {
-      this._show({ ...view, count: view.count + (action === "more" ? 1 : -1) }, SHOW_CODE);
+      const chosen = (view.name === undefined ? [] : this._products().get(view.name))?.find((one) => this._key(one) === view.option);
+      const count = view.count + (action === "more" ? 1 : -1);
+      this._show({ ...view, count, amount: chosen?.item.amount ?? view.amount }, SHOW_CODE);
     } else if (action === "timer") {
       const [wallet, timer] = option.split(" ").map(Number);
       this._show({ page: "timer", wallet, timer });
@@ -518,7 +538,8 @@ class Wallet2HomeCard extends HTMLElement {
   }
 
   _pay(name, option, chosen = false) {
-    this._show({ page: "pay", name, option: this._key(option), chosen, count: 1 }, SHOW_CODE);
+    // The amount stays while someone types it in. It is valid for longer than this page.
+    this._show({ page: "pay", name, option: this._key(option), chosen, count: 1, amount: option.item?.amount }, SHOW_CODE);
   }
 
   _header(title, { back = false, network = "" } = {}) {
@@ -558,7 +579,7 @@ class Wallet2HomeCard extends HTMLElement {
       if (option) return this._code(view.name ?? title, option, view, true);
     }
     if (view.page === "choose" && options) {
-      return this._header(view.name, { back: true }) + this._choice(options);
+      return this._header(view.name, { back: true, network: this._commonPrice(options) }) + this._choice(options);
     }
     if (products.size) return header + this._timers() + this._list(products);
     if (open.length === 1) return this._code(title, open[0], { count: 1 }, false);
@@ -581,11 +602,13 @@ class Wallet2HomeCard extends HTMLElement {
       const { item } = options[0];
       const icon = options.map((one) => one.item.icon).find(Boolean) || (item.seconds ? "mdi:timer-outline" : "mdi:cart-outline");
       const details = item.description || (item.seconds ? this._duration(item.seconds, "s") : "");
-      const price = options.length === 1
-        ? `<em>${escape(this._amount(item.amount, item.coin))}</em>`
+      const common = this._commonPrice(options);
+      const missing = options.every((one) => one.item.amount === null);
+      const price = common || options.length === 1
+        ? `<em>${escape(common || this._amount(item.amount, item.coin))}</em>`
         : `<em class="coins">${escape([...new Set(options.map((one) => one.item.coin))].join(", "))}</em>`;
-      return `<button class="row" data-do="item" data-name="${escape(name)}"><ha-icon icon="${escape(icon)}"></ha-icon>
-        <span>${escape(name)}${details ? `<small>${escape(details)}</small>` : ""}</span>${price}</button>`;
+      return `<button class="row" data-do="item" data-name="${escape(name)}" ${missing ? "disabled" : ""}><ha-icon icon="${escape(icon)}"></ha-icon>
+        <span>${escape(name)}${details || missing ? `<small>${escape(missing ? this._texts.no_price : details)}</small>` : ""}</span>${price}</button>`;
     });
     return `<div class="list">${rows.join("")}</div>`;
   }
@@ -594,20 +617,22 @@ class Wallet2HomeCard extends HTMLElement {
     const rows = options.map((option) => {
       const { wallet, item } = option;
       const sameNetwork = options.some((one) => one.index !== option.index && one.wallet.network === wallet.network);
+      const missing = item?.amount === null;
       const details = [
+        missing && this._texts.no_price,
         fill(this._texts.on, { network: wallet.network }),
         sameNetwork && wallet.name,
         item?.description,
         item?.seconds && this._duration(item.seconds, "s"),
       ].filter(Boolean);
-      return `<button class="row" data-do="option" data-option="${escape(this._key(option))}">
-        <span>${escape(item ? this._amount(item.amount, item.coin) : wallet.coin)}<small>${escape(details.join(" · "))}</small></span>
+      return `<button class="row" data-do="option" data-option="${escape(this._key(option))}" ${missing ? "disabled" : ""}>
+        <span>${escape(item && !missing ? this._amount(item.amount, item.coin) : item?.coin || wallet.coin)}<small>${escape(details.join(" · "))}</small></span>
         <ha-icon icon="mdi:chevron-right"></ha-icon></button>`;
     });
     return `<p class="lead">${this._texts.which}</p><div class="list">${rows.join("")}</div>`;
   }
 
-  _code(title, { wallet, item }, { count }, back) {
+  _code(title, { wallet, item }, { count, amount: shown }, back) {
     const texts = this._texts;
     let price;
     if (item) {
@@ -617,7 +642,8 @@ class Wallet2HomeCard extends HTMLElement {
            <button data-do="more" aria-label="${texts.more}" ${count >= item.max_quantity ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button></div>`
         : "";
       const details = [item.description, item.seconds && this._duration(item.seconds * count, "s")].filter(Boolean);
-      price = `${step}<p class="price">${escape(this._amount(item.amount * count, item.coin))}</p>
+      price = `${step}<p class="price">${escape(this._amount(shown * count, item.coin))}</p>
+        ${item.currency ? `<p class="sub">${escape(fill(texts.worth, { price: this._price(item, count) }))}</p>` : ""}
         ${details.length ? `<p class="sub">${escape(details.join(" · "))}</p>` : ""}<p class="sub">${texts.exact}</p>`;
     } else {
       const { amount, currency, time, unit, minimum } = wallet.rate;

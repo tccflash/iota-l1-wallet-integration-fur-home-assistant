@@ -119,7 +119,7 @@ class PurchaseEvent(WalletEvent):
         """Initialize the event."""
         super().__init__(coordinator, "purchase")
         # Several items can share a name, for example the same coffee in two coins.
-        names = dict.fromkeys(item.name for item in coordinator.items.values())
+        names = dict.fromkeys(item.name for item in coordinator.items)
         self._attr_event_types = [*names, EVENT_UNLISTED, EVENT_PAUSED]
 
     def _describe(self, payment: Payment) -> tuple[str, dict[str, Any]]:

@@ -21,14 +21,23 @@ from .const import (
     CONF_ADDRESS,
     CONF_INCOMING_HOLD,
     CONF_NODE_URL,
+    CONF_PRICE_VALIDITY,
     CONF_SCAN_INTERVAL,
     DEFAULT_INCOMING_HOLD,
     DEFAULT_MANUAL_MINUTES,
+    DEFAULT_PRICE_VALIDITY,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
 )
 from .income import ZERO, Income, Period, Totals, add_income
-from .items import Item, find_item, items_of, unlisted_starts_timer
+from .items import (
+    Item,
+    find_item,
+    items_of,
+    offers_of,
+    tolerance_of,
+    unlisted_starts_timer,
+)
 from .networks import network_of
 from .price import Price, price_coordinator
 from .timers import (
@@ -222,6 +231,10 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         self._timers: Timers = NO_TIMERS
         self.items = items_of(entry)
         self.unlisted_starts_timer = unlisted_starts_timer(entry, self.items)
+        self._tolerance = tolerance_of(entry)
+        self._price_validity = timedelta(
+            minutes=options.get(CONF_PRICE_VALIDITY, DEFAULT_PRICE_VALIDITY)
+        )
         self._last_purchase: Purchase | None = None
         # While paused, payments count as income but start nothing.
         self.paused = False
@@ -230,7 +243,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         # For the button that starts a timer.
         self.manual_minutes: int = DEFAULT_MANUAL_MINUTES
         # Received money that cannot become time yet because the price is missing.
-        self._waiting: tuple[Money, ...] = ()
+        self._waiting: tuple[tuple[datetime, Money], ...] = ()
         self._income: Income = {}
         # Time and money of payments not yet counted in euro and dollar, because
         # the price is missing.
@@ -246,9 +259,20 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         """Return the price of one of the coins the wallet can be paid with."""
         return self.prices.get(self.network.coins[coin].price_id)
 
-    def _in_time(self, coin: str, amount: Decimal) -> Decimal | None:
+    def _find_item(
+        self, when: datetime, coin: str, amount: Decimal
+    ) -> tuple[Item | None, int]:
+        """Return what a payment of this time buys."""
+        offers = offers_of(
+            self.items,
+            self.network,
+            lambda one: self.prices.rates_at(one.price_id, when, self._price_validity),
+        )
+        return find_item(offers, coin, amount, self._tolerance)
+
+    def _in_time(self, when: datetime, coin: str, amount: Decimal) -> Decimal | None:
         """Return how many seconds a payment buys, or None if the price is missing."""
-        item, quantity = find_item(self.items, coin, amount)
+        item, quantity = self._find_item(when, coin, amount)
         if item:
             if not item.duration:
                 return ZERO
@@ -284,11 +308,17 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                 Timer.from_json(timer) if timer else None for timer in stored["timers"]
             )
             # Before 0.8.0 only the amount was stored.
-            self._waiting = tuple(
-                (self.network.coin, Decimal(entry))
-                if isinstance(entry, str)
-                else (entry[0], Decimal(entry[1]))
+            waiting = (
+                (self.network.coin, entry) if isinstance(entry, str) else entry
                 for entry in stored.get("waiting", ())
+            )
+            # Before 0.15.0 without the time.
+            self._waiting = tuple(
+                (
+                    datetime.fromisoformat(when[0]) if when else dt_util.utcnow(),
+                    (coin, Decimal(amount)),
+                )
+                for coin, amount, *when in waiting
             )
             self.paused = stored.get("paused", False)
             if purchase := stored.get("last_purchase"):
@@ -314,6 +344,9 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
 
     @callback
     def _price_updated(self) -> None:
+        if any(item.currency for item in self.items):
+            # The dashboard card shows the new amounts.
+            self.async_update_listeners()
         if (self._waiting or self._unvalued) and self.price:
             self.config_entry.async_create_task(
                 self.hass, self.async_request_refresh(), "process waiting payments"
@@ -321,11 +354,11 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
 
     def _start_timers(self, now: datetime) -> None:
         """Turn the waiting payments into running time if possible."""
-        waiting: list[Money] = []
-        for coin, amount in self._waiting:
-            seconds = self._in_time(coin, amount)
+        waiting: list[tuple[datetime, Money]] = []
+        for when, (coin, amount) in self._waiting:
+            seconds = self._in_time(when, coin, amount)
             if seconds is None:
-                waiting.append((coin, amount))
+                waiting.append((when, (coin, amount)))
             elif seconds:
                 native, token = self._split(coin, amount)
                 self._timers = add_payment(
@@ -427,7 +460,9 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         self, transaction: Transaction, paused: bool, now: datetime
     ) -> Payment:
         price = self.price_of(transaction.coin)
-        item, quantity = find_item(self.items, transaction.coin, transaction.amount)
+        item, quantity = self._find_item(
+            transaction.timestamp, transaction.coin, transaction.amount
+        )
         return Payment(
             transaction=transaction,
             price=price,
@@ -449,7 +484,10 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                 "progress": {k: v.to_json() for k, v in self._progress.items()},
                 "timers": [timer and timer.to_json() for timer in self._timers],
                 "paused": self.paused,
-                "waiting": [(coin, str(amount)) for coin, amount in self._waiting],
+                "waiting": [
+                    (coin, str(amount), when.isoformat())
+                    for when, (coin, amount) in self._waiting
+                ],
                 "income": {k: v.to_json() for k, v in self._income.items()},
                 "unvalued": [
                     (when.isoformat(), str(amount), coin)
@@ -525,16 +563,17 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             payments = []
         if payments:
             incoming_until = now + self._hold
+            new = tuple((p.timestamp, (p.coin, p.amount)) for p in payments)
             if not paused:
-                self._waiting += tuple((p.coin, p.amount) for p in payments)
-            self._unvalued += tuple((p.timestamp, (p.coin, p.amount)) for p in payments)
+                self._waiting += new
+            self._unvalued += new
             for payment in payments:
                 native, token = self._split(payment.coin, payment.amount)
                 self._income = add_income(
                     self._income, payment.timestamp, coins=native, token=token
                 )
-            item, quantity = find_item(
-                self.items, payments[-1].coin, payments[-1].amount
+            item, quantity = self._find_item(
+                payments[-1].timestamp, payments[-1].coin, payments[-1].amount
             )
             self._last_purchase = Purchase(
                 name=item.name if item else None,
@@ -557,7 +596,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                 _LOGGER.warning(
                     "Payment received, but the %s price is unknown. "
                     "The timer starts once it is available",
-                    self._waiting[-1][0],
+                    self._waiting[-1][1][0],
                 )
 
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}

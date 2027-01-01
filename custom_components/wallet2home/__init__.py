@@ -14,6 +14,7 @@ from .coordinator import (
     Wallet2HomeCoordinator,
     wallet_store,
 )
+from .price import price_coordinator
 from .services import async_setup_services
 
 PLATFORMS = [
@@ -66,3 +67,5 @@ async def async_remove_entry(
 ) -> None:
     """Delete the stored data of a removed wallet."""
     await wallet_store(hass, entry.entry_id).async_remove()
+    if not any(e is not entry for e in hass.config_entries.async_entries(DOMAIN)):
+        await price_coordinator(hass).async_forget()

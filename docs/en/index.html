@@ -85,7 +85,7 @@
 
 <section class="band soft" id="items">
   <h2>One amount, one name: 2 SUI = coffee</h2>
-  <p class="lead">Create your own list for every wallet. When exactly this amount arrives, Home Assistant reports what was bought.</p>
+  <p class="lead">Create your own list for every wallet. When this amount arrives, Home Assistant reports what was bought.</p>
   <div class="scroll" tabindex="0" role="region" aria-label="One amount, one name: 2 SUI = coffee"><table>
     <tr><th>Amount</th><th>Reported as</th><th>What happens</th></tr>
     <tr><td>2 SUI</td><td>Coffee</td><td>Your automation makes the coffee</td></tr>
@@ -96,6 +96,7 @@
   <div class="two">
     <p><b>Easy to read.</b> The “Purchase” event fires for every payment, even for two coffees in a row. “Last purchase” shows the name on the dashboard.</p>
     <p><b>Dollar coins work too.</b> Sui and Solana wallets also recognize USDC, XRP Ledger wallets RLUSD. Both are worth about 1 US dollar, which keeps your price stable. The address and QR code stay the same.</p>
+    <p><b>A fixed price in euro or dollar.</b> A cappuccino for $1.99 stays at $1.99, and Wallet2Home keeps converting it to coins. Amounts shown stay valid for 15 minutes, and small differences still count. If you like, you can add the item to several wallets at once.</p>
     <p><b>Three coffees at once?</b> Set how many of an item can be bought at once. Then 6 SUI count as 3 × coffee, and a timer runs longer accordingly.</p>
     <p><b>Machine broken?</b> Pause the wallet. Payments still count as income but no longer trigger a purchase or a timer.</p>
   </div>
@@ -106,7 +107,7 @@
     <h2>QR codes for the wallet and every item</h2>
     <p class="lead">Every wallet gets its own picture, for the dashboard, a tablet or to print and put next to the socket.</p>
     <p><b>The name is up to you.</b> Enter “Carport charger” in the settings, for example, and it appears in plain text above the code.</p>
-    <p><b>Every item has its own code.</b> Name, description, price and network are added automatically. If the price changes, the picture changes too.</p>
+    <p><b>Every item has its own code.</b> Name, description, price and network are added automatically. If the price changes, the picture changes too. With prices in euro or dollar, a printed code stays valid when the market price changes.</p>
     <p><b>The network is always shown.</b> IOTA and Sui addresses look the same. This way everyone can see what to pay with. The payer enters the amount in their own wallet.</p>
     <p class="fine">Example pictures: these two codes lead to this website, not to a wallet.</p>
   </div>
@@ -117,10 +118,10 @@
   <h2>A tablet becomes a payment station</h2>
   <p class="lead">The dashboard card is included. Add the card, choose a wallet, done.</p>
   <div class="cards">
-    <figure><img src="karte-1.png" width="760" height="1184" loading="lazy" alt="Card with the items coffee, double espresso, wall box and washing machine"><figcaption><b>Tap an item</b>The list comes straight from your wallets.</figcaption></figure>
-    <figure><img src="karte-2.png" width="760" height="1184" loading="lazy" alt="Card asks what to pay for the coffee with: 2 SUI, 1.5 USDC on Solana or 20 IOTA"><figcaption><b>Choose a coin</b>Items of the same name in several wallets are listed once.</figcaption></figure>
-    <figure><img src="karte-3.png" width="760" height="1184" loading="lazy" alt="Card shows the QR code and the price of 4 SUI for two coffees"><figcaption><b>Scan and pay</b>The price for several is worked out for you.</figcaption></figure>
-    <figure><img src="karte-4.png" width="760" height="1184" loading="lazy" alt="Card shows the remaining time of the wall box after the payment"><figcaption><b>See the payment</b>“Paid” or the remaining time appears by itself.</figcaption></figure>
+    <figure><img src="karte-1.png" width="760" height="1240" loading="lazy" alt="Card with the items coffee for $1.99, double espresso, wall box and washing machine"><figcaption><b>Tap an item</b>The list comes straight from your wallets.</figcaption></figure>
+    <figure><img src="karte-2.png" width="760" height="1240" loading="lazy" alt="Card asks what to pay for the coffee for $1.99 with: 3.32 SUI, 1.99 USDC or 79.6 IOTA"><figcaption><b>Choose a coin</b>The amount follows the market price. Items of the same name in several wallets are listed once.</figcaption></figure>
+    <figure><img src="karte-3.png" width="760" height="1240" loading="lazy" alt="Card shows the QR code and the price of 6.64 SUI, equal to $3.98, for two coffees"><figcaption><b>Scan and pay</b>The price for several is worked out for you.</figcaption></figure>
+    <figure><img src="karte-4.png" width="760" height="1240" loading="lazy" alt="Card shows the remaining time of the wall box after the payment"><figcaption><b>See the payment</b>“Paid” or the remaining time appears by itself.</figcaption></figure>
   </div>
   <p>While a wallet is paused, the QR code disappears. The card shows no balance and no income, because anyone can stand in front of the tablet. The QR code in the picture leads to this website.</p>
 </section>

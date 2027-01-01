@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .const import CONF_QR_NAME, SUBENTRY_ITEM
 from .coordinator import Wallet2HomeConfigEntry, Wallet2HomeCoordinator
 from .entity import Wallet2HomeEntity
-from .items import Item
+from .items import SYMBOLS, Item, coins_of
 from .qr import draw, drawable
 
 PARALLEL_UPDATES = 0
@@ -130,7 +130,14 @@ class ItemQrCode(AddressQrCode):
         amount = f"{item.amount.normalize():f}"
         if self._german:
             amount = amount.replace(".", ",")
-        self._price = f"{amount} {item.coin}"
+        coins = [coin.symbol for coin in coins_of(item, coordinator.network)]
+        # The amount in coins changes with the market price, the picture does not.
+        self._price = (
+            f"{amount} {SYMBOLS[item.currency]} ({'/'.join(coins)})"
+            if item.currency
+            else f"{amount} {item.coin}"
+        )
+        self._coins = ", ".join(coins)
         self._attr_unique_id = f"{coordinator.wallet_id}_{ITEM_KEY}_{subentry_id}"
         self._attr_translation_placeholders = {
             "item": f"{item.name} ({self._price})" if name_is_shared else item.name
@@ -145,7 +152,10 @@ class ItemQrCode(AddressQrCode):
             "item": self._item.name,
             "description": self._item.description or None,
             "amount": float(self._item.amount),
-            "coin": self._item.coin,
+            "coin": self._coins,
+            **(
+                {"currency": self._item.currency.upper()} if self._item.currency else {}
+            ),
         }
 
     @cached_property
