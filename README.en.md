@@ -262,7 +262,10 @@ entries as you like:
 You can also change and delete items there. No restart is needed.
 
 - The price is either a fixed amount of coins or in [euro or dollar](#prices-in-euro-and-dollar).
-  Each price can be listed only once per coin. The same name can have several prices.
+  The same name can have several prices.
+- **Several items may cost the same** if they are chosen on the
+  [dashboard card](#dashboard-card). Without a choice, for example with a printed QR code, such a
+  payment cannot be assigned: "Unknown amount".
 - With a fixed amount of coins, the payment must match exactly. Exception:
   [several at once](#several-at-once).
 - Items of the kind "Timer" run for the time you enter. If a timer is already running,
@@ -445,6 +448,9 @@ completely and open it again.
   choose what to pay with.
 - **Prices in euro and dollar:** the list shows "$1.99", and after tapping it you see the
   current amount of coins. It stays the same as long as the QR code is shown.
+- **The choice counts:** the next matching payment buys exactly the item that was tapped. So all kinds
+  of coffee may cost the same. The choice counts for 5 minutes and ends with the payment or with
+  "Back". The [manual](MANUAL.en.md#choice-on-the-card) has the details.
 - **After the payment** the card shows "Paid", or the remaining time for items of the kind
   "Timer". This takes a moment, depending on the polling interval. Where people wait for a
   device, 10 seconds are a good choice.

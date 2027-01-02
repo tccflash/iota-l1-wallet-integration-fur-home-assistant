@@ -357,15 +357,15 @@ async def test_not_possible(hass, node, entry, sui, sui_entry):
         (item("x", 5, "both"), {"coin": "both_needs_currency"}),
         (priced("x", 1.999), {"amount": "invalid_amount"}),
         (priced("x", 0), {"amount": "invalid_amount"}),
-        (priced("x", 2), {"amount": "already_listed"}),
-        (priced("x", 2, coin="USDC"), {"amount": "already_listed"}),
+        (priced("Tee", 2), {"amount": "already_listed"}),
+        (priced("Tee", 2, coin="USDC"), {"amount": "already_listed"}),
         (priced("x", 9, coin="USDC", wallets=iota), {"wallets": "wallet_without_coin"}),
         (item("x", 9, "SUI") | {"wallets": iota}, {"wallets": "wallet_without_coin"}),
     ):
         result = await submit(hass, sui_entry, data)
         assert result["errors"] == errors, data
     result = await submit(
-        hass, entry, priced("x", 2, coin="IOTA", wallets=[sui_entry.entry_id])
+        hass, entry, priced("Tee", 2, coin="IOTA", wallets=[sui_entry.entry_id])
     )
     assert result["errors"] == {"wallets": "wallet_already_listed"}
     assert result["description_placeholders"]["wallet"] == "Sui wallet"

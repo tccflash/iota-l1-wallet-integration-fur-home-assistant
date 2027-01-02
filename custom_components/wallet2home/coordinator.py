@@ -33,6 +33,9 @@ from .const import (
 from .income import ZERO, Income, Period, Totals, add_income
 from .items import (
     Item,
+    Offer,
+    coins_of,
+    difference_to,
     find_item,
     items_of,
     offers_of,
@@ -67,6 +70,47 @@ type Wallet2HomeConfigEntry = ConfigEntry[Wallet2HomeCoordinator]
 def wallet_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
     """Return the store for what must survive a restart."""
     return Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+
+
+# Someone who chose an item on a dashboard card has this long to pay for it, the same as
+# the card shows the QR code.
+CHOICE_VALIDITY = timedelta(minutes=5)
+# The clocks of the networks are not exact, and a payment that was sent in time can be
+# recorded a little later.
+CHOICE_EARLY = timedelta(seconds=10)
+CHOICE_LATE = timedelta(seconds=60)
+MAX_CHOICES = 100
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Choice:
+    """An item that was chosen on a dashboard card.
+
+    It counts for one payment made between `since` and `until`. That can be noticed much
+    later, so it is kept for a while after its end.
+    """
+
+    card: str
+    item_id: str
+    coin: str
+    quantity: int
+    since: datetime
+    until: datetime
+
+    def to_json(self) -> dict[str, Any]:
+        """Return a storable form."""
+        return asdict(self) | {
+            "since": self.since.isoformat(),
+            "until": self.until.isoformat(),
+        }
+
+    @classmethod
+    def from_json(cls, data: dict[str, Any]) -> Choice:
+        """Restore the choice."""
+        return cls(
+            **data
+            | {key: datetime.fromisoformat(data[key]) for key in ("since", "until")}
+        )
 
 
 # Coin and amount.
@@ -145,6 +189,7 @@ class Payment:
     quantity: int  # how many of the item
     paused: bool  # if nothing may happen
     noticed: datetime
+    card: str | None = None  # on which the item was chosen
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -243,6 +288,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         self.recent_payments: tuple[Payment, ...] = ()
         # For the button that starts a timer.
         self.manual_minutes: int = DEFAULT_MANUAL_MINUTES
+        self._choices: tuple[Choice, ...] = ()
         # Received money that cannot become time yet because the price is missing. Only
         # for payments that are not on the list: items have their own running time.
         self._waiting: tuple[tuple[datetime, Money], ...] = ()
@@ -261,16 +307,90 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         """Return the price of one of the coins the wallet can be paid with."""
         return self.prices.get(self.network.coins[coin].price_id)
 
-    def _find_item(
+    def _take_choice(
+        self, offers: Iterable[Offer], when: datetime, coin: str, amount: Decimal
+    ) -> tuple[Choice, Item] | None:
+        """Return the choice a payment was made for, and use it up."""
+        found = []
+        for choice in self._choices:
+            if choice.coin != coin or not (
+                choice.since - CHOICE_EARLY <= when <= choice.until + CHOICE_LATE
+            ):
+                continue
+            for offer in offers:
+                if offer.coin != coin or offer.item.id != choice.item_id:
+                    continue
+                difference = difference_to(offer, choice.quantity, amount)
+                if difference > (self._tolerance if offer.item.currency else ZERO):
+                    continue
+                # Someone who changed their mind pays for what they chose last. Of two
+                # tablets, the one that waits longer comes first.
+                is_over = not choice.since <= when <= choice.until
+                rank = (is_over, difference, choice.since)
+                found.append((rank, choice, offer.item))
+        if not found:
+            return None
+        _, used, item = min(found, key=lambda one: one[0])
+        self._choices = tuple(
+            choice
+            for choice in self._choices
+            if choice.card != used.card or choice.since > used.since
+        )
+        return used, item
+
+    def end_choice(self, card: str) -> bool:
+        """Forget what was chosen on a card, except for payments already made.
+
+        Return whether there was something, which then has to be saved.
+        """
+        now = dt_util.utcnow()
+        ended = tuple(
+            replace(choice, until=now)
+            if choice.card == card and choice.until > now
+            else choice
+            for choice in self._choices
+        )
+        changed = ended != self._choices
+        self._choices = ended
+        return changed
+
+    def choose(self, card: str, item_id: str, coin: str, quantity: int) -> bool:
+        """Remember what the next payment is for. Return whether that is possible.
+
+        It has to be saved afterwards.
+        """
+        item = next((item for item in self.items if item.id == item_id), None)
+        if (
+            item is None
+            or coin not in [one.symbol for one in coins_of(item, self.network)]
+            or not 1 <= quantity <= item.max_quantity
+        ):
+            return False
+        now = dt_util.utcnow()
+        choice = Choice(
+            card=card,
+            item_id=item_id,
+            coin=coin,
+            quantity=quantity,
+            since=now,
+            until=now + CHOICE_VALIDITY,
+        )
+        self._choices = (*self._choices, choice)[-MAX_CHOICES:]
+        return True
+
+    def _decide(
         self, when: datetime, coin: str, amount: Decimal
-    ) -> tuple[Item | None, int]:
-        """Return what a payment of this time buys."""
+    ) -> tuple[Item | None, int, str | None]:
+        """Return what a payment of this time buys, and on which card it was chosen."""
         offers = offers_of(
             self.items,
             self.network,
             lambda one: self.prices.rates_at(one.price_id, when, self._price_validity),
         )
-        return find_item(offers, coin, amount, self._tolerance)
+        if taken := self._take_choice(offers, when, coin, amount):
+            choice, item = taken
+            return item, choice.quantity, choice.card
+        return *find_item(offers, coin, amount, self._tolerance), None
 
     def _in_time(
         self, coin: str, amount: Decimal, item: Item | None, quantity: int
@@ -326,6 +446,9 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             self.paused = stored.get("paused", False)
             if purchase := stored.get("last_purchase"):
                 self._last_purchase = Purchase.from_json(purchase)
+            self._choices = tuple(
+                Choice.from_json(choice) for choice in stored.get("choices", ())
+            )
             self._income = {
                 Period(period): Totals.from_json(totals)
                 for period, totals in stored.get("income", {}).items()
@@ -475,7 +598,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
     ) -> Payment:
         price = self.price_of(transaction.coin)
         # Decided once. Everything that follows from the payment relies on it.
-        item, quantity = self._find_item(
+        item, quantity, card = self._decide(
             transaction.timestamp, transaction.coin, transaction.amount
         )
         return Payment(
@@ -489,9 +612,10 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
             quantity=quantity,
             paused=paused,
             noticed=now,
+            card=card,
         )
 
-    async def _async_save(self) -> None:
+    async def async_save(self) -> None:
         """Store what must survive a restart."""
         assert self._progress is not None
         await self._store.async_save(
@@ -509,6 +633,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                     for when, (coin, amount) in self._unvalued
                 ],
                 "last_purchase": self._last_purchase and self._last_purchase.to_json(),
+                "choices": [choice.to_json() for choice in self._choices],
             }
         )
 
@@ -518,7 +643,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         # The rest stays: this is no news about the wallet or the node.
         self.data = replace(self.data, timers=timers)
         self.async_update_listeners()
-        await self._async_save()
+        await self.async_save()
 
     async def async_start_timer(
         self, duration: timedelta, index: int | None = None
@@ -548,7 +673,7 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
         """Pause the wallet or let it go on."""
         self.paused = paused
         self.async_update_listeners()
-        await self._async_save()
+        await self.async_save()
 
     async def _async_update_data(self) -> WalletData:
         """Fetch the wallet."""
@@ -610,10 +735,16 @@ class Wallet2HomeCoordinator(DataUpdateCoordinator[WalletData]):
                     self._waiting[-1][1][0],
                 )
 
+        # What was paid for these would have been seen by now.
+        self._choices = tuple(
+            choice
+            for choice in self._choices
+            if choice.until + CHOICE_LATE > now - OVERLAP
+        )
         progress = {Direction.OUTGOING: outgoing, Direction.INCOMING: incoming}
         if progress != self._progress or before != (self._waiting, self._unvalued):
             self._progress = progress
-            await self._async_save()
+            await self.async_save()
 
         self._client.all_handled(self.address)
         self.recent_payments = (*self.recent_payments, *described)[-RECENT_PAYMENTS:]

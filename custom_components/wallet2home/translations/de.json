@@ -126,7 +126,7 @@
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
-            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Jeden Preis gibt es pro Coin nur einmal.",
+            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Bei Artikeln mit demselben Preis zählt, was auf der Dashboard-Karte angetippt wurde.",
             "currency": "Bei Euro und Dollar rechnet Wallet2Home den Preis laufend mit dem Kurs von CoinGecko in Coins um. Den aktuellen Betrag zeigt die Dashboard-Karte.",
             "coin": "„Beides“ geht nur bei einem Preis in Euro oder Dollar. Auf der Dashboard-Karte wählt man dann den Coin.",
             "wallets": "Legt denselben Artikel auch dort an.",
@@ -153,7 +153,7 @@
             "name": "Zum Beispiel „Kaffee“. Automationen reagieren auf genau diesen Namen.",
             "description": "Steht auf dem QR-Code des Artikels, zum Beispiel „Großer Becher, mit Milch“. Höchstens 100 Zeichen, ohne Emojis.",
             "icon": "Optional, erscheint auf der Dashboard-Karte neben dem Artikel.",
-            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Jeden Preis gibt es pro Coin nur einmal.",
+            "amount": "Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Bei Artikeln mit demselben Preis zählt, was auf der Dashboard-Karte angetippt wurde.",
             "currency": "Bei Euro und Dollar rechnet Wallet2Home den Preis laufend mit dem Kurs von CoinGecko in Coins um. Den aktuellen Betrag zeigt die Dashboard-Karte.",
             "coin": "„Beides“ geht nur bei einem Preis in Euro oder Dollar. Auf der Dashboard-Karte wählt man dann den Coin.",
             "wallets": "Übernimmt die Änderung auch dort. Ohne Häkchen bleibt der Artikel der anderen Wallet, wie er ist. Gelöscht wird er in jeder Wallet einzeln.",
@@ -162,8 +162,8 @@
           }
         },
         "similar": {
-          "title": "Fast derselbe Preis",
-          "description": "„{item}“ kostet zurzeit fast genauso viel wie:\n\n{similar}\n\nWeicht eine Zahlung etwas ab, gilt der Artikel mit dem näheren Preis. Das kann dann der falsche sein. Sicherer ist ein größerer Abstand.\n\nDu kannst den Artikel trotzdem speichern. Zum Ändern dieses Fenster schließen und neu beginnen."
+          "title": "Gleicher oder fast gleicher Preis",
+          "description": "„{item}“ kostet zurzeit gleich viel oder fast so viel wie:\n\n{similar}\n\n**Mit der Dashboard-Karte ist das kein Problem:** Was dort angetippt wurde, zählt.\n\n**Ohne Auswahl auf der Karte**, zum Beispiel bei einem ausgedruckten QR-Code, entscheidet der Betrag. Bei gleichem Preis meldet Wallet2Home dann „Unbekannter Betrag“. Bei fast gleichem Preis gilt der nähere, und das kann der falsche sein.\n\nZum Ändern dieses Fenster schließen und neu beginnen."
         }
       },
       "error": {
@@ -172,10 +172,10 @@
         "description_too_long": "Die Beschreibung darf höchstens 100 Zeichen lang sein.",
         "invalid_description": "Bitte nur Buchstaben, Ziffern und übliche Zeichen verwenden, keine Emojis.",
         "invalid_amount": "Bitte einen Betrag größer als 0 eingeben. Möglich sind bei IOTA, SUI und SOL bis zu 9 Nachkommastellen, bei XRP, USDC und RLUSD bis zu 6, bei Euro und Dollar bis zu 2.",
-        "already_listed": "Dieser Preis steht schon auf der Liste.",
+        "already_listed": "Diesen Artikel gibt es zu diesem Preis schon.",
         "duration_missing": "Für einen Timer wird eine Laufzeit gebraucht.",
         "both_needs_currency": "„Beides“ geht nur bei einem Preis in Euro oder Dollar.",
-        "wallet_already_listed": "Diesen Preis gibt es in der Wallet „{wallet}“ schon.",
+        "wallet_already_listed": "In der Wallet „{wallet}“ gibt es diesen Artikel zu diesem Preis schon.",
         "wallet_without_coin": "Mit diesem Coin kann die Wallet „{wallet}“ nicht bezahlt werden."
       }
     }
@@ -289,6 +289,9 @@
           },
           "quantity": {
             "name": "Anzahl"
+          },
+          "selected": {
+            "name": "Auf der Karte gewählt"
           }
         }
       }

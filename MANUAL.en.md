@@ -2,7 +2,7 @@
 
 [Deutsch](HANDBUCH.md) · **English** · [Short guide and installation](README.en.md) · [Website](https://tccflash.github.io/wallet2home/en/)
 
-All functions and settings to look up. As of version 0.15.1.
+All functions and settings to look up. As of version 0.16.0.
 
 1. [Overview](#1-overview)
 2. [Set up a wallet](#2-set-up-a-wallet)
@@ -97,11 +97,13 @@ flowchart TD
 
 **How the item is found.** The first match counts, and the coin must always be the right one:
 
-1. An item that costs exactly this amount.
-2. An exact multiple, as far as the item allows it. If several match, the smallest quantity counts.
-3. Only for prices in euro and dollar: an amount within the accepted difference, also as a multiple.
+1. The item that was [tapped on the dashboard card](#choice-on-the-card), if the amount matches its
+   price and quantity.
+2. An item that costs exactly this amount.
+3. An exact multiple, as far as the item allows it. If several match, the smallest quantity counts.
+4. Only for prices in euro and dollar: an amount within the accepted difference, also as a multiple.
    If several match, the closest price counts.
-4. Otherwise: "Unknown amount".
+5. Otherwise: "Unknown amount". This also applies if several items fit equally well without a choice.
 
 - A payment is never split between different items.
 - What was bought is decided once, when the payment arrives. The event, "Last purchase" and the
@@ -189,8 +191,9 @@ delete items there, without a restart.
 
 **Rules**
 
-- Each price exists only once per wallet and coin. So two kinds at the same price cannot be told
-  apart.
+- Several items may have the same price. Only the [choice on the dashboard card](#choice-on-the-card)
+  tells them apart. Without a choice, for example with a printed QR code, "Unknown amount" is reported.
+- The same name with the same price and coin exists only once per wallet.
 - The same name may have several prices, for example "Coffee" for 2 SUI and for 1 USDC.
 - A fixed coin amount must match **exactly**. The accepted difference does not apply to it.
 - The minimum amount does not apply to items.
@@ -228,6 +231,9 @@ Wallet2Home converts such prices into coins at the rate from CoinGecko. The
 | No new rate | The last one applies for 6 hours. After that the item cannot be bought in this coin, but dollar prices in USDC/RLUSD still can. |
 
 ### How close can prices be?
+
+If people always buy with the dashboard card, the gap does not matter, and prices may even be the same.
+Without a choice on the card:
 
 If two prices are so close that a payment could match both, Wallet2Home warns you when you add the
 item. You can save it anyway. The difference from which there is no more warning:
@@ -361,6 +367,7 @@ quantity". In the event, the attribute `quantity` holds the quantity.
 | `paused` | yes | – | during a pause |
 | `item`, `quantity` | – | yes | item and quantity |
 | `kind` | – | yes | `fixed` or `timer` |
+| `selected` | – | yes | chosen on the dashboard card |
 
 ```yaml
 alias: Wallet2Home make coffee
@@ -425,9 +432,28 @@ close the app completely.
 - Items with the same name from several wallets appear only once in the list.
 - Plus and minus appear if the item allows several at once.
 - Without items, the card shows the QR code of the wallet and the price for the timer.
-- **The card only displays.** Home Assistant does not learn what was tapped. Only the amount of the
-  payment counts.
 - The card does not show the balance or income, because anyone can stand in front of the tablet.
+
+### Choice on the card
+
+As soon as the QR code of an item is shown, Wallet2Home remembers the item, quantity and coin. The next
+matching payment buys exactly that. So seven kinds of coffee may have the same price.
+
+| Question | Answer |
+|---|---|
+| How long does the choice count? | 5 minutes. A payment up to 1 minute later still counts. |
+| When is it gone? | After a matching payment, with "Back" or a new choice on the same tablet |
+| What if someone has already paid? | What counts is when the payment was made, not when Home Assistant sees it. |
+| Wrong amount? | Then the amount decides, as without a choice. The choice stays until it expires. |
+| Two tablets, same price? | The older choice gets the first payment. With different prices, the matching one counts. |
+| Restart of Home Assistant? | The choice is kept. |
+| Dashboard closed or page reloaded? | The choice still counts until it expires. |
+
+- With two tablets and the same prices, there is no way to see who paid. If the second person pays first,
+  the two purchases are reported the other way round. If the first person leaves without paying, the
+  second one gets their item. To rule this out, use a separate wallet for each tablet.
+- The attribute `selected` of the "Purchase" event shows whether it was chosen on the card.
+- Without items there is nothing to choose. Then only the amount counts.
 
 ## 12. QR codes
 
@@ -473,7 +499,8 @@ close the app completely.
 | Automation | one per machine: timer 1 for the first, timer 2 for the second |
 
 The first payment starts timer 1, the second one timer 2 while timer 1 is still running. This does
-not let anyone choose a machine. For that, set up a separate wallet for each machine.
+not let anyone choose a machine. For that, set up a separate wallet for each machine and put both on one
+dashboard card.
 
 ## 14. Troubleshooting
 
@@ -485,6 +512,7 @@ recognized.
 | No timer although the payment arrived | For older wallets that were never configured, it only runs 1 second per coin: set the amount and running time. Or "Payments that are not on the list" is set to "Nothing", which is the default with items. |
 | No timer with USDC or RLUSD | Set "Trigger timers by" to euro or US dollar, or add an item |
 | "Unknown amount" instead of an item | Wrong coin, amount not exact, too many at once, display older than its validity, or no rate |
+| "Unknown amount" although the price is right | Several items cost the same, and nothing was chosen on the card or the choice had expired |
 | Wrong item | Prices are too close, see [minimum gap](#how-close-can-prices-be) |
 | "Paused" | The "Pause" switch is on |
 | The payment does not arrive at all | Compare the network and address. For RLUSD, set up the trust line. Open the explorer page of the wallet ("Visit" on the device page). |
@@ -497,18 +525,18 @@ recognized.
 
 | Message | Solution |
 |---|---|
-| This price is already on the list. | Choose another price or change the existing item |
+| This item already exists at this price. | Choose another name or price, or change the existing item |
 | "Both" is only possible for a price in euro or dollar. | Change "Price in" or choose one coin |
 | The wallet … cannot be paid with this coin. | Remove the tick, or choose a price in euro or dollar with a suitable coin. IOTA has no stablecoin. |
-| Almost the same price | Only a warning, see [minimum gap](#how-close-can-prices-be) |
+| Same or almost the same price | Only a hint, see [minimum gap](#how-close-can-prices-be) |
 
 ## 15. Limits and security
 
 - **Read only:** Wallet2Home cannot send, return or refuse money.
-- **The amount decides.** Whoever sends the right amount triggers the item, no matter where they are.
+- **Amount and choice decide.** Whoever sends the right amount triggers the item, no matter where they are.
 - **Public:** Anyone who knows the address can see the balance and all payments of the wallet.
 - **What others see:** The node sees your address and IP address, CoinGecko only the IP address.
-- **Remembered** are timers, pause, income, the last purchase and waiting payments, even after a
+- **Remembered** are timers, pause, income, the last purchase, the choice on the card and waiting payments, even after a
   restart. They are part of the Home Assistant backup.
 - **Not meant for safety:** Do not let doors, heaters or other critical things depend on a payment
   alone.

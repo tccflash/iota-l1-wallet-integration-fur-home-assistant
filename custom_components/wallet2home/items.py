@@ -51,9 +51,10 @@ class Item:
     currency: str | None = None  # of the amount, None if that is the coin
     duration: timedelta | None  # None if it starts no timer
     max_quantity: int = DEFAULT_MAX_QUANTITY  # that one payment can buy
+    id: str = ""  # of the subentry
 
     @classmethod
-    def from_data(cls, data: Mapping[str, Any]) -> Item:
+    def from_data(cls, data: Mapping[str, Any], item_id: str = "") -> Item:
         """Read a subentry."""
         currency = data.get(CONF_CURRENCY, CURRENCY_COIN)
         return cls(
@@ -67,6 +68,7 @@ class Item:
             if data[CONF_KIND] == KIND_TIMER
             else None,
             max_quantity=int(data.get(CONF_MAX_QUANTITY, DEFAULT_MAX_QUANTITY)),
+            id=item_id,
         )
 
 
@@ -85,6 +87,7 @@ class Offer:
     item: Item
     coin: str
     amount: Decimal
+    age: int = 0  # of the rate, 0 for the latest
 
 
 def coins_of(item: Item, network: Network) -> tuple[Coin, ...]:
@@ -114,12 +117,14 @@ def offers_of(
 ) -> list[Offer]:
     """Return what the items cost, at each of the rates."""
     return [
-        Offer(item=item, coin=coin.symbol, amount=amount)
+        Offer(item=item, coin=coin.symbol, amount=amount, age=age)
         for item in items
         for coin in coins_of(item, network)
         # Without a repetition if the rate does not matter.
-        for amount in dict.fromkeys(
-            amount_in(item, coin, rate) for rate in (*rates_of(coin), None)
+        for age, amount in enumerate(
+            dict.fromkeys(
+                amount_in(item, coin, rate) for rate in (*rates_of(coin), None)
+            )
         )
         if amount is not None
     ]
@@ -128,38 +133,36 @@ def offers_of(
 def find_item(
     offers: Iterable[Offer], coin: str, amount: Decimal, tolerance: Decimal = Decimal(0)
 ) -> tuple[Item | None, int]:
-    """Return what a payment buys and how many of it, None if it is not on the list.
+    """Return what a payment buys and how many of it, None if that is not clear.
 
     An item of exactly this amount comes first. Otherwise it can be several of one item,
     and if that fits more than one, the fewest: 4 are two of 2 rather than four of 1.
-    Only after that, items in euro and dollar may differ a little. The closest one counts.
+    Only after that, items in euro and dollar may differ a little. The closest one counts,
+    and of the same amounts the one of the latest rate. Different items that fit equally
+    well cannot be told apart.
     """
-    offers = [offer for offer in offers if offer.coin == coin]
+    fits: list[tuple[tuple[int, Decimal, int], Item, int]] = []
     for offer in offers:
-        if offer.amount == amount:
-            return offer.item, 1
-    found: tuple[Item | None, int] = (None, 1)
-    for offer in offers:
-        if amount % offer.amount:
+        if offer.coin != coin:
             continue
-        quantity = int(amount // offer.amount)
-        if not 1 <= quantity <= offer.item.max_quantity:
-            continue
-        if found[0] is None or quantity < found[1]:
-            found = (offer.item, quantity)
-    if found[0]:
-        return found
-    closest = tolerance
-    for offer in offers:
-        if offer.item.currency is None:
-            continue
+        item = offer.item
         quantity = int((amount / offer.amount).to_integral_value(ROUND_HALF_UP))
-        quantity = min(max(quantity, 1), offer.item.max_quantity)
-        difference = abs(amount / (offer.amount * quantity) - 1)
-        if difference < closest or (difference == closest and found[0] is None):
-            closest = difference
-            found = (offer.item, quantity)
-    return found
+        quantity = min(max(quantity, 1), item.max_quantity)
+        difference = difference_to(offer, quantity, amount)
+        if not difference:
+            fits.append(((0, Decimal(quantity), offer.age), item, quantity))
+        elif item.currency and difference <= tolerance:
+            fits.append(((1, difference, offer.age), item, quantity))
+    if not fits:
+        return None, 1
+    best = min(rank for rank, _, _ in fits)
+    found = [(item, quantity) for rank, item, quantity in fits if rank == best]
+    return found[0] if len({item.name for item, _ in found}) == 1 else (None, 1)
+
+
+def difference_to(offer: Offer, quantity: int, amount: Decimal) -> Decimal:
+    """Return how far a payment is from the price, as a fraction."""
+    return abs(amount / (offer.amount * quantity) - 1)
 
 
 def are_similar(one: Offer, other: Offer, tolerance: Decimal) -> bool:
@@ -177,7 +180,7 @@ def tolerance_of(entry: ConfigEntry) -> Decimal:
 def items_of(entry: ConfigEntry) -> Items:
     """Return the list of a wallet."""
     return tuple(
-        Item.from_data(subentry.data)
+        Item.from_data(subentry.data, subentry.subentry_id)
         for subentry in entry.subentries.values()
         if subentry.subentry_type == SUBENTRY_ITEM
     )

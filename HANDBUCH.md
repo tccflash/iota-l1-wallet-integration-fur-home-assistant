@@ -2,7 +2,7 @@
 
 **Deutsch** · [English](MANUAL.en.md) · [Kurzanleitung und Installation](README.md) · [Webseite](https://tccflash.github.io/wallet2home/)
 
-Alle Funktionen und Einstellungen zum Nachschlagen. Stand: Version 0.15.1.
+Alle Funktionen und Einstellungen zum Nachschlagen. Stand: Version 0.16.0.
 
 1. [Überblick](#1-überblick)
 2. [Wallet einrichten](#2-wallet-einrichten)
@@ -100,11 +100,13 @@ flowchart TD
 
 **So wird der Artikel gesucht.** Der erste Treffer gilt, der Coin muss immer stimmen:
 
-1. Ein Artikel, der genau diesen Betrag kostet.
-2. Ein genaues Vielfaches, soweit beim Artikel erlaubt. Passen mehrere, gilt die kleinste Anzahl.
-3. Nur bei Preisen in Euro und Dollar: ein Betrag innerhalb der erlaubten Abweichung, auch als
+1. Der Artikel, der auf der [Dashboard-Karte angetippt](#auswahl-auf-der-karte) wurde, wenn der
+   Betrag zu Preis und Stückzahl passt.
+2. Ein Artikel, der genau diesen Betrag kostet.
+3. Ein genaues Vielfaches, soweit beim Artikel erlaubt. Passen mehrere, gilt die kleinste Anzahl.
+4. Nur bei Preisen in Euro und Dollar: ein Betrag innerhalb der erlaubten Abweichung, auch als
    Vielfaches. Passen mehrere, gilt der nächste Preis.
-4. Sonst: „Unbekannter Betrag“.
+5. Sonst: „Unbekannter Betrag“. Das gilt auch, wenn ohne Auswahl mehrere Artikel gleich gut passen.
 
 - Eine Zahlung wird nie auf verschiedene Artikel aufgeteilt.
 - Was gekauft wurde, wird einmal beim Eingang entschieden. Ereignis, „Letzter Kauf“ und Timer
@@ -193,8 +195,10 @@ geht dort auch, ohne Neustart.
 
 **Regeln**
 
-- Jeden Preis gibt es je Wallet und Coin nur einmal. Zwei Sorten zum gleichen Preis lassen sich
-  deshalb nicht unterscheiden.
+- Mehrere Artikel dürfen denselben Preis haben. Unterschieden werden sie nur durch die
+  [Auswahl auf der Dashboard-Karte](#auswahl-auf-der-karte). Ohne Auswahl, etwa beim ausgedruckten
+  QR-Code, wird „Unbekannter Betrag“ gemeldet.
+- Denselben Namen mit demselben Preis und Coin gibt es je Wallet nur einmal.
 - Derselbe Name darf mehrere Preise haben, zum Beispiel „Kaffee“ für 2 SUI und für 1 USDC.
 - Ein fester Coin-Betrag muss **genau** stimmen, die erlaubte Abweichung gilt dort nicht.
 - Der Mindestbetrag gilt für Artikel nicht.
@@ -233,6 +237,9 @@ zeigt die [Dashboard-Karte](#11-dashboard-karte).
 | Kein neuer Kurs | 6 Stunden gilt der letzte. Danach ist der Artikel in diesem Coin nicht kaufbar, Dollar-Preise in USDC/RLUSD schon. |
 
 ### Wie nah dürfen Preise beieinanderliegen?
+
+Wird immer über die Dashboard-Karte gekauft, spielt der Abstand keine Rolle, die Preise dürfen sogar
+gleich sein. Ohne Auswahl auf der Karte gilt:
 
 Liegen zwei Preise so nah, dass eine Zahlung zu beiden passen könnte, warnt Wallet2Home beim
 Anlegen. Speichern ist trotzdem möglich. Abstand, ab dem keine Warnung mehr kommt:
@@ -365,6 +372,7 @@ für „Letzter Kauf Anzahl“. Im Ereignis steht die Anzahl im Attribut `quanti
 | `paused` | ja | – | während einer Pause |
 | `item`, `quantity` | – | ja | Artikel und Anzahl |
 | `kind` | – | ja | `fixed` oder `timer` |
+| `selected` | – | ja | auf der Dashboard-Karte gewählt |
 
 ```yaml
 alias: Wallet2Home Kaffee ausgeben
@@ -429,9 +437,28 @@ senden → „Bezahlt“ oder die Restzeit.
 - Gleichnamige Artikel aus mehreren Wallets stehen nur einmal in der Liste.
 - Plus und Minus erscheinen, wenn beim Artikel mehrere Stück erlaubt sind.
 - Ohne Artikel zeigt die Karte den QR-Code der Wallet und den Preis für den Timer.
-- **Die Karte zeigt nur an.** Was angetippt wurde, erfährt Home Assistant nicht. Es zählt allein der
-  Betrag der Zahlung.
 - Guthaben und Einnahmen zeigt die Karte nicht, denn vor dem Tablet kann jeder stehen.
+
+### Auswahl auf der Karte
+
+Sobald der QR-Code eines Artikels zu sehen ist, merkt sich Wallet2Home Artikel, Stückzahl und Coin. Die
+nächste passende Zahlung kauft genau das. So dürfen sieben Kaffeesorten denselben Preis haben.
+
+| Frage | Antwort |
+|---|---|
+| Wie lange gilt die Auswahl? | 5 Minuten. Eine Zahlung bis zu 1 Minute danach zählt noch. |
+| Wann ist sie weg? | Nach einer passenden Zahlung, bei „Zurück“ oder einer neuen Auswahl auf demselben Tablet |
+| Und wenn vorher schon bezahlt wurde? | Entscheidend ist, wann bezahlt wurde, nicht wann Home Assistant es sieht. |
+| Falscher Betrag? | Dann entscheidet der Betrag wie ohne Auswahl. Die Auswahl bleibt bis zum Ablauf. |
+| Zwei Tablets, gleicher Preis? | Die ältere Auswahl bekommt die erste Zahlung. Bei verschiedenen Preisen gilt der passende. |
+| Neustart von Home Assistant? | Die Auswahl bleibt erhalten. |
+| Dashboard geschlossen oder Seite neu geladen? | Die Auswahl gilt weiter, bis sie abläuft. |
+
+- Bei zwei Tablets mit gleichen Preisen lässt sich nicht erkennen, wer bezahlt hat. Zahlt der Zweite
+  zuerst, werden die beiden Käufe vertauscht gemeldet. Geht der Erste ohne zu bezahlen weg, bekommt der
+  Zweite dessen Artikel. Wer das ausschließen will, nimmt je Tablet eine eigene Wallet.
+- Ob ein Kauf auf der Karte gewählt wurde, steht im Ereignis „Kauf“ im Attribut `selected`.
+- Ohne Artikel gibt es nichts auszuwählen. Dann zählt nur der Betrag.
 
 ## 12. QR-Codes
 
@@ -477,7 +504,8 @@ senden → „Bezahlt“ oder die Restzeit.
 | Automation | je Maschine eine: Timer 1 für die erste, Timer 2 für die zweite |
 
 Die erste Zahlung startet Timer 1, die zweite Timer 2, solange Timer 1 noch läuft. Welche Maschine
-gemeint ist, lässt sich so nicht auswählen. Dafür je Maschine eine eigene Wallet anlegen.
+gemeint ist, lässt sich so nicht auswählen. Dafür je Maschine eine eigene Wallet anlegen und beide auf
+eine Dashboard-Karte nehmen.
 
 ## 14. Fehlersuche
 
@@ -489,6 +517,7 @@ wurde.
 | Kein Timer, obwohl die Zahlung ankam | Bei älteren, nie konfigurierten Wallets läuft er nur 1 Sekunde je Coin: Betrag und Laufzeit einstellen. Oder „Zahlungen, die nicht auf der Liste stehen“ steht auf „Nichts“, was mit Artikeln der Standard ist. |
 | Kein Timer bei USDC oder RLUSD | „Timer auslösen nach“ auf Euro oder US-Dollar stellen oder einen Artikel anlegen |
 | „Unbekannter Betrag“ statt Artikel | Falscher Coin, Betrag nicht genau, zu viele Stück, Anzeige älter als die Gültigkeit oder kein Kurs |
+| „Unbekannter Betrag“, obwohl der Preis stimmt | Mehrere Artikel kosten gleich viel, und auf der Karte wurde nichts gewählt oder die Auswahl war abgelaufen |
 | Falscher Artikel | Preise liegen zu nah beieinander, siehe [Mindestabstand](#wie-nah-dürfen-preise-beieinanderliegen) |
 | „Pausiert“ | Der Schalter „Pause“ ist an |
 | Zahlung kommt gar nicht an | Netzwerk und Adresse vergleichen. Bei RLUSD die Trust Line freischalten. Explorer-Link der Wallet öffnen („Besuchen“ auf der Geräteseite). |
@@ -501,19 +530,19 @@ wurde.
 
 | Meldung | Lösung |
 |---|---|
-| Dieser Preis steht schon auf der Liste. | Anderen Preis wählen oder den vorhandenen Artikel ändern |
+| Diesen Artikel gibt es zu diesem Preis schon. | Anderen Namen oder Preis wählen oder den vorhandenen Artikel ändern |
 | „Beides“ geht nur bei einem Preis in Euro oder Dollar. | „Preis in“ umstellen oder einen Coin wählen |
 | Mit diesem Coin kann die Wallet … nicht bezahlt werden. | Häkchen entfernen oder einen Preis in Euro oder Dollar mit passendem Coin wählen. IOTA hat keinen Stablecoin. |
-| Fast derselbe Preis | Nur eine Warnung, siehe [Mindestabstand](#wie-nah-dürfen-preise-beieinanderliegen) |
+| Gleicher oder fast gleicher Preis | Nur ein Hinweis, siehe [Mindestabstand](#wie-nah-dürfen-preise-beieinanderliegen) |
 
 ## 15. Grenzen und Sicherheit
 
 - **Nur lesen:** Wallet2Home kann kein Geld senden, zurückgeben oder ablehnen.
-- **Der Betrag entscheidet.** Wer den richtigen Betrag sendet, löst den Artikel aus, egal wo er
+- **Betrag und Auswahl entscheiden.** Wer den richtigen Betrag sendet, löst den Artikel aus, egal wo er
   steht.
 - **Öffentlich:** Wer die Adresse kennt, sieht Guthaben und alle Zahlungen der Wallet.
 - **Was andere sehen:** Der Node sieht Adresse und IP, CoinGecko nur die IP.
-- **Gemerkt** werden Timer, Pause, Einnahmen, letzter Kauf und wartende Zahlungen, auch über einen
+- **Gemerkt** werden Timer, Pause, Einnahmen, letzter Kauf, Auswahl auf der Karte und wartende Zahlungen, auch über einen
   Neustart. Sie sind im Backup von Home Assistant enthalten.
 - **Nicht für Sicherheit gedacht:** Türen, Heizgeräte oder andere kritische Dinge nicht allein von
   einer Zahlung abhängig machen.

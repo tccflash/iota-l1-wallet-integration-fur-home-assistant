@@ -439,7 +439,6 @@ class _Change:
     current: ConfigSubentry | None
     data: dict[str, Any]
     title: str
-    unique_id: str
 
 
 class ItemFlow(ConfigSubentryFlow):
@@ -581,7 +580,8 @@ class ItemFlow(ConfigSubentryFlow):
                     change.current,
                     data=change.data,
                     title=change.title,
-                    unique_id=change.unique_id,
+                    # Before 0.16.0 each price could only exist once.
+                    unique_id=None,
                 )
             else:
                 self.hass.config_entries.async_add_subentry(
@@ -590,19 +590,17 @@ class ItemFlow(ConfigSubentryFlow):
                         data=MappingProxyType(change.data),
                         subentry_type=SUBENTRY_ITEM,
                         title=change.title,
-                        unique_id=change.unique_id,
+                        unique_id=None,
                     ),
                 )
         if own.current is None:
-            return self.async_create_entry(
-                title=own.title, data=own.data, unique_id=own.unique_id
-            )
+            return self.async_create_entry(title=own.title, data=own.data)
         return self.async_update_and_abort(
             own.entry,
             own.current,
             title=own.title,
             data=own.data,
-            unique_id=own.unique_id,
+            unique_id=None,
         )
 
 
@@ -655,7 +653,8 @@ def _plan(
         if subentry is current:
             continue
         other = Item.from_data(subentry.data)
-        if (other.currency, other.amount) == (
+        if (other.name, other.currency, other.amount) == (
+            item.name,
             item.currency,
             item.amount,
         ) and not coins.isdisjoint(coins_of(other, network)):
@@ -666,7 +665,6 @@ def _plan(
         current=current,
         data=data,
         title=f"{item.name}: {amount} {SYMBOLS[item.currency] if item.currency else coin}",
-        unique_id=f"{coin}_{amount}" + (f"_{item.currency}" if item.currency else ""),
     )
 
 

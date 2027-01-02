@@ -126,7 +126,7 @@
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "icon": "Optional, shown next to the item on the dashboard card.",
-            "amount": "With a fixed amount of coins, the payment must match exactly. Each price exists only once per coin.",
+            "amount": "With a fixed coin amount, the payment must match exactly. For items at the same price, what was tapped on the dashboard card counts.",
             "currency": "For euro and dollar, Wallet2Home keeps converting the price to coins at the market price from CoinGecko. The dashboard card shows the current amount.",
             "coin": "\"Both\" is only possible for a price in euro or dollar. The coin is then chosen on the dashboard card.",
             "wallets": "Adds the same item there as well.",
@@ -153,7 +153,7 @@
             "name": "For example \"Coffee\". Automations react to exactly this name.",
             "description": "Shown on the QR code of the item, for example \"Large cup, with milk\". At most 100 characters, no emojis.",
             "icon": "Optional, shown next to the item on the dashboard card.",
-            "amount": "With a fixed amount of coins, the payment must match exactly. Each price exists only once per coin.",
+            "amount": "With a fixed coin amount, the payment must match exactly. For items at the same price, what was tapped on the dashboard card counts.",
             "currency": "For euro and dollar, Wallet2Home keeps converting the price to coins at the market price from CoinGecko. The dashboard card shows the current amount.",
             "coin": "\"Both\" is only possible for a price in euro or dollar. The coin is then chosen on the dashboard card.",
             "wallets": "Applies the change there as well. Without a check mark, the item of the other wallet stays as it is. It is deleted in each wallet separately.",
@@ -162,8 +162,8 @@
           }
         },
         "similar": {
-          "title": "Almost the same price",
-          "description": "\"{item}\" currently costs almost as much as:\n\n{similar}\n\nIf a payment differs a little, the item with the closer price counts. That can be the wrong one. A larger difference is safer.\n\nYou can save the item anyway. To change it, close this window and start again."
+          "title": "Same or almost the same price",
+          "description": "\"{item}\" currently costs the same or almost as much as:\n\n{similar}\n\n**With the dashboard card, this is no problem:** what was tapped there counts.\n\n**Without a choice on the card**, for example with a printed QR code, the amount decides. At the same price, Wallet2Home then reports \"Unknown amount\". At almost the same price, the closer one counts, which can be the wrong one.\n\nTo change the item, close this window and start again."
         }
       },
       "error": {
@@ -172,10 +172,10 @@
         "description_too_long": "The description can have at most 100 characters.",
         "invalid_description": "Please use only letters, digits and common characters, no emojis.",
         "invalid_amount": "Please enter an amount greater than 0. IOTA, SUI and SOL can have up to 9 decimals, XRP, USDC and RLUSD up to 6, euro and dollar up to 2.",
-        "already_listed": "This price is already on the list.",
+        "already_listed": "This item already exists at this price.",
         "duration_missing": "A timer needs a running time.",
         "both_needs_currency": "\"Both\" is only possible for a price in euro or dollar.",
-        "wallet_already_listed": "The wallet \"{wallet}\" already has this price.",
+        "wallet_already_listed": "The wallet \"{wallet}\" already has this item at this price.",
         "wallet_without_coin": "The wallet \"{wallet}\" cannot be paid with this coin."
       }
     }
@@ -289,6 +289,9 @@
           },
           "quantity": {
             "name": "Quantity"
+          },
+          "selected": {
+            "name": "Chosen on the card"
           }
         }
       }

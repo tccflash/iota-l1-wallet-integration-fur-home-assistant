@@ -77,7 +77,7 @@ async def test_edit_the_list(hass, sui, sui_entry):
     assert types == ["Kaffee", "Waschmaschine", "unlisted", "paused"]
 
     for data, errors in (
-        (item("Tee", 2.0, "SUI"), {"amount": "already_listed"}),
+        (item("Kaffee", 2.0, "SUI"), {"amount": "already_listed"}),
         (item("Tee", 0, "SUI"), {"amount": "invalid_amount"}),
         (item("Tee", 0.0000001, "USDC"), {"amount": "invalid_amount"}),
         (item(" ", 3, "SUI"), {"name": "invalid_item_name"}),
@@ -89,7 +89,7 @@ async def test_edit_the_list(hass, sui, sui_entry):
         assert (await submit(hass, sui_entry, data))["errors"] == errors
 
     first = next(iter(sui_entry.subentries))
-    result = await submit(hass, sui_entry, item("Tee", 1, "USDC"), first)
+    result = await submit(hass, sui_entry, item("Kaffee", 1, "USDC"), first)
     assert result["errors"] == {"amount": "already_listed"}
     # The same amount is no conflict with itself.
     result = await submit(hass, sui_entry, item("Tee", 2, "SUI"), first)

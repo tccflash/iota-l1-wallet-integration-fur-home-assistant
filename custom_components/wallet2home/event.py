@@ -129,9 +129,10 @@ class PurchaseEvent(WalletEvent):
                 "item": item.name,
                 "quantity": payment.quantity,
                 "kind": KIND_TIMER if item.duration else KIND_FIXED,
+                "selected": payment.card is not None,
             }
         else:
             event_type = EVENT_UNLISTED
-            details = {"item": None, "quantity": None, "kind": None}
+            details = {"item": None, "quantity": None, "kind": None, "selected": False}
         # Then no automation for the item may run.
         return EVENT_PAUSED if payment.paused else event_type, details

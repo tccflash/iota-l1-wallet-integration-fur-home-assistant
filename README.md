@@ -273,7 +273,10 @@ Liste mit beliebig vielen Einträgen:
 Dort lassen sich Artikel auch ändern und löschen. Ein Neustart ist nicht nötig.
 
 - Der Preis steht entweder fest in Coins oder in [Euro oder Dollar](#preise-in-euro-und-dollar).
-  Jeden Preis gibt es je Coin nur einmal. Derselbe Name darf mehrere Preise haben.
+  Derselbe Name darf mehrere Preise haben.
+- **Mehrere Artikel dürfen gleich viel kosten**, wenn sie auf der
+  [Dashboard-Karte](#dashboard-karte) ausgewählt werden. Ohne Auswahl, etwa beim ausgedruckten
+  QR-Code, lässt sich eine solche Zahlung nicht zuordnen: „Unbekannter Betrag“.
 - Bei einem festen Coin-Betrag muss die Zahlung genau stimmen. Ausnahme:
   [mehrere Stück auf einmal](#mehrere-stück-auf-einmal).
 - Artikel der Art „Timer“ laufen so lange wie eingetragen. Läuft schon ein Timer, gilt
@@ -458,6 +461,9 @@ die App ganz schließen und neu öffnen.
   nach dem Antippen wählt man, womit man bezahlt.
 - **Preise in Euro und Dollar:** Die Liste zeigt „1,99 $“, nach dem Antippen steht der aktuelle
   Betrag in Coins dabei. Er bleibt stehen, solange der QR-Code zu sehen ist.
+- **Die Auswahl zählt:** Die nächste passende Zahlung kauft genau den angetippten Artikel. So dürfen
+  alle Kaffeesorten gleich viel kosten. Die Auswahl gilt 5 Minuten und endet mit der Zahlung oder mit
+  „Zurück“. Einzelheiten stehen im [Handbuch](HANDBUCH.md#auswahl-auf-der-karte).
 - **Nach der Zahlung** erscheint „Bezahlt“, bei Artikeln der Art „Timer“ die Restzeit. Das
   dauert je nach Abfrageintervall etwas. Bei Geräten zum Warten empfehlen sich 10 Sekunden.
 - **Ein falscher Betrag** wird angezeigt, ebenso eine Zahlung während der [Pause](#pause).

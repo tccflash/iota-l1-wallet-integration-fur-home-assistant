@@ -26,7 +26,8 @@ const TEXTS = {
     paid: "Bezahlt",
     paid_item: "{item} für {amount}",
     received: "Zahlung erhalten",
-    unlisted: "{amount} passt zu keinem Artikel.",
+    unlisted: "{amount} lässt sich keinem Artikel zuordnen.",
+    not_chosen: "Die Auswahl kam nicht an. Bitte noch nichts bezahlen, sondern zurückgehen und neu wählen.",
     no_timer: "Für {amount} läuft kein Timer.",
     received_paused: "Wegen der Pause wurde für {amount} nichts gestartet.",
     paused: "Gerade nicht verfügbar",
@@ -69,7 +70,8 @@ const TEXTS = {
     paid: "Paid",
     paid_item: "{item} for {amount}",
     received: "Payment received",
-    unlisted: "{amount} does not match any item.",
+    unlisted: "{amount} cannot be assigned to an item.",
+    not_chosen: "The choice did not arrive. Please do not pay yet, but go back and choose again.",
     no_timer: "No timer runs for {amount}.",
     received_paused: "Because of the pause, nothing was started for {amount}.",
     paused: "Not available right now",
@@ -94,9 +96,13 @@ const SHOW_PROBLEM = 20_000;
 // Someone who walked away should not leave a QR code for the next one.
 const SHOW_CODE = 300_000;
 const RETRY = 5_000;
+// Home Assistant has to know the choice before someone can have paid.
+const CONFIRM = 3_000;
 // A payment is still shown if the card was away for this long, for example during a restart.
 const RECENT = 120_000;
 
+// Names of the cards, by their settings. Kept in the browser as well.
+const cardNames = new Map();
 // Payments that were shown long enough. Outside of the card, because Home Assistant builds
 // the dashboard anew after a restart, sometimes while the card shows a payment.
 const done = new Set();
@@ -321,6 +327,9 @@ class Wallet2HomeCard extends HTMLElement {
         if (this._seen.has(payment.id)) continue;
         this._seen.add(payment.id);
         const recent = now - payment.noticed < RECENT / 1000;
+        // Someone else paid at another tablet, while somebody uses this one.
+        const isOther = payment.card && payment.card !== this._id;
+        if (isOther && this._view.page !== "list") continue;
         if (!recent || done.has(this._doneKey(payment)) || !this._concerns(payment)) continue;
         if (news) done.add(this._doneKey(news.payment));
         news = { payment, index };
@@ -329,6 +338,54 @@ class Wallet2HomeCard extends HTMLElement {
     if (news) this._arrived(news, before?.[news.index], wallets[news.index]);
     else if (loaded.length) this._check();
     this._render();
+  }
+
+  /** Names this card to Home Assistant. A card that is built again keeps its name. */
+  get _id() {
+    const key = `wallet2home ${JSON.stringify(this._config)}`;
+    let id = cardNames.get(key);
+    try {
+      id ||= sessionStorage.getItem(key);
+    } catch (err) {
+      // Not allowed in this browser.
+    }
+    if (!id) {
+      id = Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 8)).join("-");
+      try {
+        sessionStorage.setItem(key, id);
+      } catch (err) {
+        // Then it lasts until the page is loaded again.
+      }
+    }
+    cardNames.set(key, id);
+    return id;
+  }
+
+  /** Tell Home Assistant what the next payment is for, or that nothing is chosen. */
+  async _choose(view) {
+    const option = view && this._find(view);
+    if (view && !option?.item) return;
+    const item = option && {
+      device: this._config.wallets[option.index],
+      id: option.item.id,
+      coin: option.item.coin,
+      quantity: view.count,
+    };
+    const sent = this._hass.callWS({ type: "wallet2home/choose", card: this._id, ...(item ? { item } : {}) });
+    try {
+      // Without a connection, there may never be an answer.
+      await Promise.race([sent, new Promise((_, reject) => setTimeout(reject, CONFIRM))]);
+    } catch (err) {
+      if (view && view === this._view) {
+        view.failed = true;
+        this._render();
+      }
+    }
+  }
+
+  _find({ name, option }) {
+    const options = name === undefined ? this._open() : this._products().get(name);
+    return options?.find((one) => this._key(one) === option);
   }
 
   _doneKey(payment) {
@@ -355,7 +412,11 @@ class Wallet2HomeCard extends HTMLElement {
   _show(view, time) {
     clearTimeout(this._leaving);
     if (this._view.payment) done.add(this._doneKey(this._view.payment));
+    const before = this._view;
     this._view = view;
+    if (view.page === "pay") this._choose(view);
+    // After a payment there is nothing to take back: it was used, or the amount was wrong.
+    else if (before.page === "pay" && before.name !== undefined && !view.payment) this._choose();
     if (time) {
       this._leaving = setTimeout(() => {
         this._show({ page: "list" });
@@ -387,7 +448,7 @@ class Wallet2HomeCard extends HTMLElement {
 
   _key({ index, item }) {
     // Without the amount, which can change with the market price.
-    return item ? `${index} ${item.id}` : `${index}`;
+    return item ? `${index} ${item.id} ${item.coin}` : `${index}`;
   }
 
   _usable() {
@@ -575,6 +636,7 @@ class Wallet2HomeCard extends HTMLElement {
     const open = this._open();
     const options = view.name === undefined ? open : products.get(view.name);
     if (view.page === "pay") {
+      if (view.failed) return this._header(view.name ?? title, { back: true }) + note(texts.not_chosen);
       const option = options?.find((one) => this._key(one) === view.option);
       if (option) return this._code(view.name ?? title, option, view, true);
     }

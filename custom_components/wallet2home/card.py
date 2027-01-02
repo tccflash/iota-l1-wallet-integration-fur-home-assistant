@@ -54,6 +54,7 @@ URL = f"/{DOMAIN}/{FILE}"
 
 async def async_setup_card(hass: HomeAssistant) -> None:
     """Offer the card on all dashboards."""
+    websocket_api.async_register_command(hass, _choose)
     websocket_api.async_register_command(hass, _item_names)
     websocket_api.async_register_command(hass, _subscribe)
     await hass.http.async_register_static_paths(
@@ -78,7 +79,7 @@ def _describe_item(
     amount = amount_in(item, coin, coordinator.prices.rate(coin.price_id))
     return {
         # Stays the same when the amount changes with the price.
-        "id": f"{item.currency or ''} {item.amount.normalize():f} {coin.symbol}",
+        "id": item.id,
         "name": item.name,
         "description": item.description,
         "icon": item.icon,
@@ -102,6 +103,7 @@ def _describe_payment(payment: Payment) -> dict[str, Any]:
         "paused": payment.paused,
         "noticed": payment.noticed.timestamp(),
         "fixed": bool(payment.item and not payment.item.duration),
+        "card": payment.card,
     }
 
 
@@ -180,6 +182,56 @@ def _item_names(
         for item in entry.runtime_data.items
     }
     connection.send_result(msg["id"], sorted(names, key=str.casefold))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/choose",
+        vol.Required("card"): vol.All(str, vol.Length(min=1, max=64)),
+        # Without it, the card only takes back what was chosen before.
+        vol.Optional("item"): {
+            vol.Required("device"): str,
+            vol.Required("id"): str,
+            vol.Required("coin"): str,
+            vol.Required("quantity"): vol.All(int, vol.Range(min=1)),
+        },
+    }
+)
+@websocket_api.async_response
+async def _choose(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Remember what the next payment is for."""
+    item = msg.get("item")
+    # All of this without waiting in between. Otherwise, the next message of the card
+    # could come first, and its choice would be ended here.
+    changed = [
+        entry.runtime_data
+        for entry in hass.config_entries.async_loaded_entries(DOMAIN)
+        if entry.runtime_data.end_choice(msg["card"])
+    ]
+    possible = True
+    if item:
+        entry = _find_entry(hass, item["device"])
+        possible = (
+            entry is not None
+            and entry.state is ConfigEntryState.LOADED
+            and entry.runtime_data.choose(
+                msg["card"], item["id"], item["coin"], item["quantity"]
+            )
+        )
+        if possible and entry.runtime_data not in changed:
+            changed.append(entry.runtime_data)
+    for coordinator in changed:
+        await coordinator.async_save()
+    if not possible:
+        connection.send_error(
+            msg["id"], websocket_api.ERR_NOT_FOUND, "This item cannot be chosen"
+        )
+        return
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command(

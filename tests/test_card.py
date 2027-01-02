@@ -90,6 +90,7 @@ async def test_what_a_visitor_sees(
     _, (wallet,) = await view(
         hass, hass_ws_client, entry, access_token=hass_read_only_access_token
     )
+    first, second = entry.subentries
     assert wallet.pop("qr_code").startswith("data:image/svg+xml")
     assert wallet == {
         "name": "Wallet",
@@ -101,7 +102,7 @@ async def test_what_a_visitor_sees(
         "address": ME,
         "items": [
             {
-                "id": " 2 IOTA",
+                "id": first,
                 "name": "Kaffee",
                 "description": "Groß",
                 "icon": "mdi:coffee",
@@ -113,7 +114,7 @@ async def test_what_a_visitor_sees(
                 "max_quantity": 3,
             },
             {
-                "id": " 0.5 IOTA",
+                "id": second,
                 "name": "Wallbox",
                 "description": "",
                 "icon": "",
@@ -155,6 +156,7 @@ async def test_payments(hass, node, entry, freezer, hass_ws_client):
         "coin": "IOTA",
         "paused": False,
         "fixed": True,
+        "card": None,
     }
     noticed = wallet["payments"][0].pop("noticed")
     assert noticed == pytest.approx(dt_util.utcnow().timestamp())
